@@ -145,7 +145,7 @@ at least 2 steps after the first chaos.
 apps); a longer window counts as chaos. cascade: 7 words (was 15, none
 waits now); talk: 5 (was 13); overview: unchanged (16).
 
-### 44. oscillator/ lyapunov — the floor of −1.5 against the tone's harmonics
+### 44. oscillator/ lyapunov — the floor of −1.5 against the tone's harmonics — DONE 2026-10-31
 
 **Decide:** the spec sets the floor to −1.5 with 1 octave per unit λ. Then
 the λ tone's 2nd harmonic passes through the 220 Hz reference at λ = −1
@@ -155,6 +155,13 @@ for exactly this (its decision 6: 2nd harmonic a tritone above the
 reference, correction within +3.3 dB). Options: a floor above −1 (e.g.
 −0.9), 0.6 octave per unit (clearance positive down to −1.5), or a λ
 tone without the 2nd harmonic in oscillator/.
+
+**Done:** the floor default is −0.5, as in dynamical (`oscillator/config.json`
+`sonification.lyapunov.floor` and the fallback in main.wl). `lyapunov` with
+`talk`, rerun: the λ1 tone runs from 155.6 to 303.9 Hz (was 77.8 to 303.9),
+the A-weighting correction from −2.7 to +3.3 dB, the harmonic-crossing
+warning no longer appears, the WAV is 121.3 s (unchanged), checks 18–21
+pass, 198 s to run.
 
 ### 45. oscillator/ experiments.wl — iterate presets only
 

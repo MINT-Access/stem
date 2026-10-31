@@ -412,7 +412,7 @@ Which[
     lySPS       = N @ GetCfg[cfg, {"sonification", "lyapunov", "seconds_per_step"}, 0.64];
     lyRefHz     = N @ GetCfg[cfg, {"sonification", "lyapunov", "reference_hz"}, 220];
     lyOPU       = N @ GetCfg[cfg, {"sonification", "lyapunov", "octaves_per_unit"}, 1.0];
-    lyFloor     = N @ GetCfg[cfg, {"sonification", "lyapunov", "floor"}, -1.5];
+    lyFloor     = N @ GetCfg[cfg, {"sonification", "lyapunov", "floor"}, -0.5];
     lyAnnounce  = TrueQ @ GetCfg[cfg, {"sonification", "lyapunov", "announcements"}, True];
     lyGammas    = SweepGrid[lyStart, lyEnd, lyStep];
     lyName = "lyapunov_" <> lyPreset;

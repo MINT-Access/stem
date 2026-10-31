@@ -292,10 +292,12 @@ Units: per unit time = per drive period (T = 1).
   0.01, 1000 leave 2e-3, 3000 leave 1e-4 (check 19 uses 3000).
 - The sound is dynamical's (stem-core `STEMLyapunovTones`), one γ step
   per 0.64 s like sweep, with the sweep's markers and words at the same
-  steps. The floor is −1.5 (spec); with 1 octave per unit that puts the
-  λ tone's 2nd harmonic through the reference at λ = −1 (a false beat;
-  the console warns) and the A-weighting correction up to +11.5 dB at
-  78 Hz (dynamical's −0.5 floor keeps it within +3.3 dB).
+  steps. The floor is −0.5, as in dynamical (its decision 6): the
+  λ tone stays at or above 155.6 Hz, its 2nd harmonic a tritone above the
+  reference, and the A-weighting correction within +3.3 dB. The first
+  spec's −1.5 put the 2nd harmonic through the reference at λ = −1 (a
+  false beat; the console warned) and the correction up to +11.5 dB at
+  78 Hz (pre-release item 44).
 
 ## The nine correctness checks
 

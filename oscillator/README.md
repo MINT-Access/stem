@@ -113,9 +113,8 @@ At each gamma of a sweep preset the largest Lyapunov exponent is heard
 as a gliding tone against a steady 220 Hz tone (zero): below it the
 motion is orderly, above it chaotic, and where they meet they beat. The
 markers and words are the sweep's, at the same times, so the two modes
-can be played side by side. Below −1.5 the tone holds at the floor; its
-second harmonic meets the steady tone at λ = −1, so a beat there is not
-a zero crossing (the console says so).
+can be played side by side. Below −0.5 the tone holds at the floor
+(155.6 Hz), so the only beat against the steady tone is at zero.
 
 ## Outputs
 

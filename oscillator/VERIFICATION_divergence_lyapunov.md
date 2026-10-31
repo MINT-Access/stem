@@ -219,7 +219,7 @@ The outros now state the bisected values: "the period doubled at gamma 1.0664, 1
 ### Sound
 
 - Dynamical's lyapunov sound: a 220 Hz reference and the λ1 tone at 1 octave per unit, with harmonics 1, 0.25 and 0.12.
-- Floor: −1.5.
+- Floor: −1.5 (set to −0.5 afterwards; see the addendum at the end).
 - One γ step lasts 0.64 s, the same as sweep mode.
 - The markers and words are the sweep's (same plan); for example cascade "period two" is at γ 1.0664 in both modes.
 
@@ -316,3 +316,21 @@ Result: PASS.
 4. **The intro's padding was reported as a pause.** The timing line said "0.5 s pause" when the intro was padded to its slot. `PrintTiming` now counts the padding as part of the intro.
 5. **Rolling's |Δφ| grows past 2π.** It reaches 53 rad because it uses unwrapped angles. Taylor's footnote (Δφ < 2π) applies to wrapped angles. The separation voice holds at π either way.
 6. **Open items added:** 44 (the floor) and 45 (`experiments.wl` covers iterate presets only). Item 39 was extended to the new modes. Items 41, 42 and 43 are marked done.
+
+## Addendum: lyapunov floor −0.5 (item 44)
+
+The floor default is now −0.5, as in dynamical. Rerun:
+
+```sh
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov --simulation.oscillator.lyapunov.preset=talk
+```
+
+- Exit code: 0.
+- Run time: 197.7 s.
+- λ1 tone: 155.6 to 303.9 Hz (was 77.8 to 303.9 Hz).
+- A-weighting correction: −2.7 to +3.3 dB (was up to +11.5 dB at the floor).
+- Harmonic-crossing warning: not printed.
+- WAV: 121.288 s (unchanged).
+- GIF: 243 frames, 0.212 s longer than the WAV.
+- Loudness: −17 LUFS integrated, peak −10.56 dBFS.
+- Checks 1–9 and 18–21: all PASS.

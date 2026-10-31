@@ -61,7 +61,7 @@
       "seconds_per_step": 0.64,
       "reference_hz": 220,
       "octaves_per_unit": 1.0,
-      "floor": -1.5,
+      "floor": -0.5,
       "announcements": true
     },
     "pitch": {
