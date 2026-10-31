@@ -268,8 +268,8 @@ experiment. Things to know before changing it:
 ### 9. Narration: population framing, intros, outros, sentence cache
 
 Every mode's WAV is spoken intro, 0.4 s pause, notes, 0.4 s pause,
-spoken outro (`ExportNarratedWAV` in output.wl, which also returns the
-timing that `PrintTimingLine` prints). The rules, for any new text:
+spoken outro (stem-core `ExportNarratedWAV`, narration.wl, which also
+returns the timing that `PrintTimingLine` prints). The rules, for any new text:
 
 - **Every sentence starts with a capital letter and ends with a full
   stop.** Never begin a sentence with "r" or a digit ("Here r is 2.8.",
@@ -309,9 +309,9 @@ timing that `PrintTimingLine` prints). The rules, for any new text:
   `iterate_data.csv`. demo.wl expects `iterate_period3_window_*`.
   experiments.wl names its iterate experiments `iterate_<preset>` too, so
   it writes the same file names as main.wl with that preset.
-- **Sentence cache**: `SpeakNarration` splits text into sentences and
-  synthesises each distinct sentence once per run
-  (`$dynamicalSpeechCache`), joining them with 0.2 s of silence, about
+- **Sentence cache**: stem-core `SpeakNarration` (narration.wl) splits
+  text into sentences and synthesises each distinct sentence once per run
+  (`$STEMSpeechCache`), joining them with 0.2 s of silence, about
   the pause `say` leaves between sentences. main.wl prints how many
   sentences were requested, synthesised and reused.
 - **Sweep and iterate GIFs follow the lyapunov timing contract**: the
@@ -395,8 +395,8 @@ dynamical/
                             DivergenceSeparationHz, DivergenceNoteMapping,
                             DivergenceNoteBuffer, SonifyDivergence ($divergenceSaturationMarker)
     speech.wl                — narration texts (audio via stem-core STEMSpeakToBuffer),
-                            sentence cache (NarrationSentences, SpeakSentence, SpeakNarration),
-                            NarrationConventionIssues, SpokenDec/SpokenFixed/SpokenList,
+                            SpokenDec/SpokenFixed/SpokenList (sentence cache and
+                            NarrationConventionIssues: stem-core narration.wl),
                             BuildSweepIntroText/OutroText, BuildIterateIntroText/OutroText,
                             FixedPointSentences, BuildLyapunovIntroText, BuildLyapunovOutroText,
                             SpokenSmall, DivergenceNarration
@@ -410,7 +410,7 @@ dynamical/
                             PrintLyapunovCurveCheck, ExportLyapunovCSV, PrintLyapunovSummary,
                             PrintLoudnessLine, PrintDivergenceCheck,
                             ExportDivergenceCSV, PrintDivergenceSummary,
-                            ExportNarratedWAV, PrintTimingLine, PrintNarration
+                            PrintTimingLine, PrintNarration (ExportNarratedWAV: stem-core)
   tests/
     test_model.wl            — unit tests (fixed point, period-2, Feigenbaum, Lyapunov, presets,
                               lyapunov mode incl. the config-driven false-unison guard,

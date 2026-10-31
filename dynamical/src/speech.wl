@@ -3,7 +3,9 @@
 
    Narration audio comes from stem-core's STEMSpeakToBuffer
    (SpeechSynthesize[] -> platform TTS -> text printed after a
-   warning); this file holds only the app's narration text.
+   warning), one cached sentence at a time through stem-core's
+   SpeakNarration (narration.wl); this file holds only the app's
+   narration text.
 
    Narration conventions (all modes): every sentence starts with a
    capital letter and ends with a full stop (NarrationConventionIssues
@@ -11,53 +13,6 @@
    mode has a spoken intro and a spoken outro, the outro being the
    audible end marker.
    ======================================================== *)
-
-
-(* ── Sentence cache ────────────────────────────────────────────────
-   Narration is synthesised one sentence at a time, and each distinct
-   sentence only once per run: SpeakNarration looks every sentence up in
-   $dynamicalSpeechCache before calling STEMSpeakToBuffer. Divergence mode
-   synthesises the narration of all four presets to pad them to the same
-   length, and they share their opening sentences. Sentences are joined
-   with $dynamicalSentenceGap of silence, about the pause `say` leaves
-   between sentences of one text (measured: two sentences 8.07 s apart,
-   8.29 s together), and the joined narration is normalised to 0.95 peak,
-   as a whole text was before. *)
-
-$dynamicalSpeechCache    = <||>;
-$dynamicalSpeechCalls    = 0;    (* sentences sent to TTS this run *)
-$dynamicalSpeechRequests = 0;    (* sentences asked for, cached or not *)
-$dynamicalSentenceGap    = 0.2;  (* s *)
-
-(* NarrationSentences — split after each full stop that ends a sentence
-   (a full stop followed by white space; "3.449" does not split). *)
-NarrationSentences[text_String] :=
-  Select[StringTrim /@ StringSplit[text, RegularExpression["(?<=\\.)\\s+"]], # =!= "" &];
-
-(* NarrationConventionIssues — sentences that do not start with a capital
-   letter or do not end with a full stop. {} when the text is clean. *)
-NarrationConventionIssues[text_String] :=
-  Select[NarrationSentences[text],
-    !(UpperCaseQ[StringTake[#, 1]] && StringEndsQ[#, "."]) &];
-
-SpeakSentence[sentence_String, sr_Integer] :=
-  (
-    $dynamicalSpeechRequests++;
-    If[KeyExistsQ[$dynamicalSpeechCache, {sentence, sr}],
-      $dynamicalSpeechCache[{sentence, sr}],
-      $dynamicalSpeechCalls++;
-      $dynamicalSpeechCache[{sentence, sr}] = STEMSpeakToBuffer[sentence, sr]]
-  );
-
-(* SpeakNarration — the whole text as one buffer, {} if nothing could be
-   synthesised. *)
-SpeakNarration[text_String, sr_Integer] :=
-  Module[{bufs, gap},
-    bufs = Select[SpeakSentence[#, sr] & /@ NarrationSentences[text], Length[#] > 0 &];
-    If[bufs === {}, Return[{}]];
-    gap = ConstantArray[0.0, Round[$dynamicalSentenceGap * sr]];
-    NormalizeBuffer[Join @@ Riffle[bufs, {gap}], 0.95]
-  ];
 
 
 (* ── Spoken numbers ──────────────────────────────────────────────────── *)

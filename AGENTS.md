@@ -26,6 +26,7 @@ Per-project AGENTS files:
 - [`scattering/AGENTS.md`](scattering/AGENTS.md)
 - [`resonance/AGENTS.md`](resonance/AGENTS.md)
 - [`fluid/AGENTS.md`](fluid/AGENTS.md)
+- [`oscillator/AGENTS.md`](oscillator/AGENTS.md)
 
 ---
 
@@ -55,6 +56,7 @@ stem/
   scattering/       Rutherford alpha-particle scattering (single trajectory, beam, Thomson vs Rutherford)
   resonance/        Orbital resonance (Galilean 4:2:1 Laplace resonance, Kirkwood gaps, Cassini Division)
   fluid/            Karman vortex street (vortex shedding, Strouhal sweep, flag flutter)
+  oscillator/       Driven damped pendulum (iterate mode: period doubling, chaos, Taylor ch. 12 checks)
   config/           Global config defaults (config.json)
   docs/             Workflow guides
 ```
@@ -142,6 +144,8 @@ wolframscript -file resonance/main.wl -- --simulation.mode=saturn
 wolframscript -file fluid/main.wl                                        # karman, Re=150 (default)
 wolframscript -file fluid/main.wl -- --simulation.mode=strouhal
 wolframscript -file fluid/main.wl -- --simulation.mode=flag
+wolframscript -file oscillator/main.wl                                   # driven damped pendulum, period2 (default)
+wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=chaos   # presets: linear period1 period2 period4 period8 subharmonic period3 chaos window rolling
 ```
 
 `asteroids/main.wl` and `asteroids/experiment.wl` accept `[-- YYYY-MM-DD YYYY-MM-DD [Scale]]`.
@@ -181,6 +185,7 @@ wolframscript -file bayes/tests/test_model.wl
 wolframscript -file scattering/tests/test_model.wl
 wolframscript -file resonance/tests/test_model.wl
 wolframscript -file fluid/tests/test_model.wl
+wolframscript -file oscillator/tests/test_oscillator.wl
 wolframscript -file stem-core/tests/test_gifsync.wl
 wolframscript -file stem-core/tests/test_loudness.wl
 wolframscript -file stem-core/tests/test_speech.wl
@@ -244,6 +249,7 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `STEMTimingLine[<\|"intro", "introPause", "notes", "outroPause", "outro"\|>]` | accessibility | Print the WAV's structure (zero parts stated) |
 | `$STEMSpeakEnabled` | accessibility | Boolean flag; `True` when `STEM_SPEAK=1` env var is set at load time |
 | `STEMSay[text]` | accessibility | Print text + optionally speak via `say` |
+| `SpeakNarration[text, sr]` / `ExportNarratedWAV[outWAV, intro, left, right, outro, sr, introSlot, outroSlot]` | narration | Narration one cached sentence at a time; the narrated WAV (intro, 0.4 s, notes, 0.4 s, outro, −17 LUFS, optional speech slots); also `NarrationSentences`, `NarrationConventionIssues`, `SpeakSentence` |
 | `STEMSpeakToBuffer[text, sr]` | speech | Narration PCM: SpeechSynthesize[] -> platform tool (UTF-8 text file) -> `{}` with one warning sentence |
 | `STEMRunApp[appDir, args, opts]` / `STEMRunExperiments[appDir, runs]` | runapp | Run a main.wl in this kernel (demo.wl's Block + Get pattern), record status, messages and new files; used by experiments.wl files and tools/smoke_test.wl |
 | `STEMSpeechAvailable[]` | speech | `True` when a speech tier can produce audio (`False` under `STEM_SPEECH_OFF=1`) |
@@ -324,7 +330,7 @@ All code must run correctly via `wolframscript -file` with no display server.
 
 ## Demo script (demo.wl)
 
-`demo.wl` at the repo root runs all 32 apps with their most compelling presets and
+`demo.wl` at the repo root runs all 33 apps with their most compelling presets and
 collects every output into `demo/<appname>/`. It also writes `demo/demo-report.md`
 (machine-readable run report) and `demo/README.md` (listening guide).
 
@@ -441,7 +447,9 @@ one warning sentence naming the app, the tiers tried and the seconds of
 narration lost, and `{}` returned so the app still writes its WAV without
 the segment (`signal/` substitutes 0.5 s of silence). Never a hard error.
 Apps keep only their narration text and how they place the buffer (pause,
-normalisation); they must not carry their own TTS code. `STEMSpeechAvailable[]`
+normalisation); they must not carry their own TTS code. Apps that narrate
+sentence by sentence use stem-core `SpeakNarration` (a per-run sentence
+cache) and `ExportNarratedWAV` (narration.wl), as dynamical and oscillator do. `STEMSpeechAvailable[]`
 says whether a tier can speak; `STEM_SPEECH=platform|synthesize|off` forces a
 tier (or none) for testing. This is distinct from `STEMSay[text]` (stem-core), which is a
 *console-only* announcement (spoken via the OS's TTS command when

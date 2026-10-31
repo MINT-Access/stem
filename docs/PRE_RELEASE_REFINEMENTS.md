@@ -4,6 +4,83 @@ This document tracks small issues, wording improvements, and polish items to add
 
 ---
 
+## oscillator/ app — post-implementation items (target: v1.7.0)
+
+Added after task 1 of 3 (model, `iterate` mode, eight correctness
+checks); `sweep`, `divergence` and `lyapunov` follow. demo.wl already
+runs oscillator/ (period4, entry 26 after henon/), and the smoke test's
+`--quick` list includes it.
+
+### 33. docs/APPS.md and root README.md — add oscillator/
+
+**Fix:** APPS.md entry (iterate mode, the ten presets, config keys
+`simulation.oscillator.*`, `sonification.seconds_per_period`, output
+names `iterate_<preset>_*`); README layout line, Quick Start commands and
+a Projects subsection (driven damped pendulum, Taylor ch. 12, period
+doubling in a differential equation after the logistic map). Wait until
+the remaining modes exist, so the entries are written once.
+
+### 34. demo_html.wl — add oscillator/
+
+**Fix:** appMeta entry for oscillator/ (primary WAV
+`iterate_period4_audio.wav`, GIF `iterate_period4.gif`), matching the
+demo.wl entry and its listening text.
+
+### 35. stem-core — one copy of the narration sentence cache and narrated WAV export — DONE 2026-10-31
+
+**Fix:** `SpeakNarration` / `SpeakSentence` / `NarrationSentences` /
+`NarrationConventionIssues` (speech.wl) and `ExportNarratedWAV`
+(output.wl) now exist in both dynamical/ and oscillator/ (copied, with
+app-named globals). Move one copy to stem-core and have both apps use
+it; dynamical/'s divergence mode needs the slot-padding arguments.
+
+**Done:** stem-core `src/narration.wl` holds `NarrationSentences`,
+`NarrationConventionIssues`, `SpeakSentence`, `SpeakNarration` and
+`ExportNarratedWAV` (with dynamical's `introSlot`/`outroSlot`); both apps
+use it and keep no copy. dynamical's four modes give byte-identical WAVs
+(`cmp`). See `oscillator/VERIFICATION_followup.md`.
+
+### 36. oscillator/ `rolling` preset — phi(0) = 0 or −π/2? — DONE 2026-10-31
+
+**Decide:** the spec gives (1.503, 0) with "13 clockwise rotations in the
+first 18 cycles". Measured: phi(0) = 0 gives 1 net clockwise rotation in
+18 cycles, phi(0) = −π/2 gives exactly 13. The preset was kept at 0 and
+the console prints the measured count next to Taylor's 13; switch it to −π/2 if the
+preset should reproduce Taylor's figure.
+
+**Done:** `chaos`, `window` and `rolling` start from −π/2 (Taylor's
+figures 12.14 and 12.15 use the cascade's initial conditions); `rolling`
+makes 13 clockwise rotations in the first 18 cycles, now check 9.
+
+### 37. oscillator/ — periodic presets test periods only up to 15
+
+**Decide:** with 60 drive periods and a transient of 30, a period k is
+tested only when the 31 samples after the transient hold two of its
+cycles, so the detector tests up to 15 (the 100-period presets test up
+to 32). The narration says "no period up to 15" in that case. If "up to
+32" should hold for every preset, the periodic presets need 94 drive
+periods (or a shorter transient).
+
+### 38. oscillator/ — one `rolling` run took 3671 s instead of ~76 s — CLOSED 2026-10-31, not reproduced
+
+**Investigate:** in a batch of ten back-to-back preset runs on
+2026-10-30, `rolling` spent an hour before writing its WAV (started
+23:08:51, WAV at 00:09:08); the system did not sleep. A rerun with
+per-line timestamps took 76 s. Not reproduced; the speech tier (`say`,
+since `SpeechSynthesize` returns no audio on this machine) is the
+likeliest suspect. See `oscillator/VERIFICATION_iterate_mode.md`,
+finding 6.
+
+**Closed:** the ten presets were run back to back again with per-line
+timestamps (52–76 s each, 9 min 54 s in all); it did not recur. The speech
+suspicion does not hold up: every narration in both batches went through
+`SpeechSynthesize[]` with Samantha, and its intermittent failure
+(`SpeechSynthesize::interr`, about 1 call in 10, in the Claude Code shell
+and in Terminal alike) returns in 0.2 s, not after an hour. See
+`oscillator/VERIFICATION_followup.md`.
+
+---
+
 ## To be triaged (noticed but not yet fully specified)
 
 *(Add items here as they come up during development — move to a numbered section above once the fix is clear)*

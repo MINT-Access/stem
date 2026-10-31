@@ -3,7 +3,7 @@
 (* ================================================================
    demo.wl  —  STEM project showcase and regression test
 
-   Runs all 32 apps with their most compelling presets, collects
+   Runs all 33 apps with their most compelling presets, collects
    all outputs into demo/, and writes demo/demo-report.md.
 
    Each app is loaded inline via Get+Block rather than spawning
@@ -122,6 +122,18 @@ $demoApps = {
                    "model of a Poincar\[EAcute] section through the Lorenz attractor. Pan " <>
                    "tracks x, pitch tracks y, and accent tones mark each turning point where " <>
                    "the trajectory folds back on itself"
+  |>,
+  <|
+    "name"      -> "oscillator",
+    "preset"    -> "driven damped pendulum, period-4 (gamma=1.081), Taylor's period-doubling cascade",
+    "cliArgs"   -> {"main.wl", "--", "--simulation.oscillator.preset=period4"},
+    "expected"  -> {"output/iterate_period4_audio.wav",
+                    "output/iterate_period4.gif",
+                    "output/iterate_period4_data.csv"},
+    "listenFor" -> "From maps to a real physical system: a pendulum pushed by a periodic drive. " <>
+                   "A click marks every push; after the transient (an 880 Hz marker) the swing " <>
+                   "repeats only every fourth click \[LongDash] the period-doubling cascade the " <>
+                   "logistic map showed, here in a differential equation"
   |>,
   <|
     "name"      -> "asteroids",
@@ -828,7 +840,7 @@ If[!$checkOnly,
 
   dl["# STEM Demo"]; dl[""];
   dl["This directory contains outputs from a single run of `../demo.wl`,"];
-  dl["which exercises all 32 STEM apps with their most scientifically and"];
+  dl["which exercises all 33 STEM apps with their most scientifically and"];
   dl["acoustically compelling presets."]; dl[""];
   dl["Generated: " <> DateString[]]; dl[""];
   dl["## Contents"]; dl[""];
@@ -959,34 +971,39 @@ If[!$checkOnly,
   dl["   Michel H\[EAcute]non's simplified model of a Poincar\[EAcute] section through the"];
   dl["   Lorenz attractor heard a few entries up. Pan tracks x, pitch tracks y, and"];
   dl["   accent tones mark each fold in the fractal structure."]; dl[""];
-  dl["26. **asteroids** \[LongDash] any `asteroids_*.wav`"];
+  dl["26. **oscillator** \[LongDash] `iterate_period4_audio.wav`"];
+  dl["   From the H\[EAcute]non map to a real physical system: a driven damped pendulum."];
+  dl["   Pitch follows the angle, a click marks every push of the drive, and an 880 Hz"];
+  dl["   marker the end of the transient. After it the swing repeats only every fourth"];
+  dl["   click \[LongDash] the period-doubling cascade, now in a differential equation."]; dl[""];
+  dl["27. **asteroids** \[LongDash] any `asteroids_*.wav`"];
   dl["   Each note is one asteroid this week: pitch = miss distance,"];
   dl["   bright timbre = hazardous. Live data, always different."]; dl[""];
-  dl["27. **lagrange** \[LongDash] `l4_audio.wav`"];
+  dl["28. **lagrange** \[LongDash] `l4_audio.wav`"];
   dl["   A test particle librating around Jupiter's L4 Trojan point in the Sun-Jupiter"];
   dl["   co-rotating frame. Pitch follows angular velocity; pan sweeps with x-position."];
   dl["   Accent tones mark the libration rhythm. The particle stays bounded \[LongDash]"];
   dl["   the reason real Trojan asteroids exist at L4 and L5 but not L1."]; dl[""];
-  dl["28. **resonance** \[LongDash] `galilean_audio.wav`"];
+  dl["29. **resonance** \[LongDash] `galilean_audio.wav`"];
   dl["   From the L4/L5 1:1 resonance to an exact 4:2:1 lock: Io, Europa, and Ganymede"];
   dl["   playing C3, C4, and C5 \[LongDash] a two-octave chord held in place by gravity"];
   dl["   for billions of years. Count 4 Io notes and 2 Europa notes between each"];
   dl["   Ganymede note."]; dl[""];
-  dl["29. **images** \[LongDash] `images_brightness_audio.wav`"];
+  dl["30. **images** \[LongDash] `images_brightness_audio.wav`"];
   dl["   A 2D Gaussian cloud sonified via Hilbert curve traversal."];
   dl["   Dark edges map to low pitch; the bright central peak maps to high pitch."];
   dl["   Spatial structure becomes temporal structure \[LongDash] the Hilbert"];
   dl["   locality property means nearby pixels sound nearby in time."]; dl[""];
-  dl["30. **mandelbrot** \[LongDash] `mandelbrot_mandelbrot.wav`"];
+  dl["31. **mandelbrot** \[LongDash] `mandelbrot_mandelbrot.wav`"];
   dl["   The same Hilbert-traversal technique, now sonifying escape-iteration"];
   dl["   count instead of brightness: calm, steady stretches deep inside or far"];
   dl["   outside the Mandelbrot set, giving way to a rapid, chaotic pitch blur"];
   dl["   right at the boundary \[LongDash] measured to be over 5 times jumpier"];
   dl["   than the interior and nearly 58 times jumpier than the exterior."]; dl[""];
-  dl["31. **relativity** \[LongDash] `chirp.wav`"];
+  dl["32. **relativity** \[LongDash] `chirp.wav`"];
   dl["   Binary black hole merger (GW150914). Rising pitch and amplitude,"];
   dl["   abrupt merger, fading ringdown. This is what LIGO heard on 14 Sep 2015."]; dl[""];
-  dl["32. **cosmology** \[LongDash] `cmb_spectrum_audio.wav`"];
+  dl["33. **cosmology** \[LongDash] `cmb_spectrum_audio.wav`"];
   dl["   The CMB angular power spectrum from l=2 to l=2000. Hear the"];
   dl["   Sachs-Wolfe plateau give way to the first acoustic peak (l\[TildeEqual]220),"];
   dl["   then the second and third harmonics fading into the Silk damping tail."];
@@ -1019,6 +1036,7 @@ If[!$checkOnly,
   dl[DemoPlayLine["demo/lorenz/output/rossler_audio.wav"]];
   dl[DemoPlayLine["demo/dynamical/output/sweep_audio.wav"]];
   dl[DemoPlayLine["demo/henon/output/henon_attractor.wav"]];
+  dl[DemoPlayLine["demo/oscillator/output/iterate_period4_audio.wav"]];
   dl[DemoPlayLine["demo/asteroids/output/*.wav"]];
   dl[DemoPlayLine["demo/lagrange/output/l4_audio.wav"]];
   dl[DemoPlayLine["demo/resonance/output/galilean_audio.wav"]];

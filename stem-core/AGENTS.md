@@ -19,17 +19,19 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 ```
 
 `init.wl` resolves its own location from `$InputFileName`, sets `$stemCoreRoot`,
-sets `$CharacterEncoding = "UTF8"`, and loads the eleven modules in dependency order:
+sets `$CharacterEncoding = "UTF8"`, and loads the twelve modules in dependency order:
 
 ```
 utils.wl  →  scales.wl  →  synth.wl  →  export.wl  →  accessibility.wl
-  →  speech.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
+  →  speech.wl  →  narration.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
   →  sonification.wl
 ```
 
 `synth.wl` and `export.wl` both call `EnsureDir` from `utils.wl`;
 `accessibility.wl` calls `FmtN`/`FmtDec` from `utils.wl`; `speech.wl` calls `STEMSay`
-from `accessibility.wl` and `FmtDec`; `runapp.wl` calls `FmtDec`. `config.wl` calls `DeepMerge`
+from `accessibility.wl` and `FmtDec`; `narration.wl` calls `STEMSpeakToBuffer` and the
+voice and rate settings from `speech.wl`, `NormalizeBuffer`/`NormalizeToLoudness` and
+`EnsureDir`; `runapp.wl` calls `FmtDec`. `config.wl` calls `DeepMerge`
 internally. Nothing requires a later module, so the order is fixed and must not
 be changed.
 
@@ -280,6 +282,27 @@ tool name (`"say"`, `"afconvert"`, `"espeak-ng"`, `"espeak"`, `"powershell"`)
 to its executable, so pointing one at a missing path forces it unavailable
 (`Block` both). `STEM_SPEECH_OFF=1` in the environment skips every tier, for an
 end-to-end run of the no-speech path. See `tests/test_speech.wl`.
+
+
+---
+
+### narration.wl — Narration sentences and the narrated WAV
+
+The layer between an app's narration text and `STEMSpeakToBuffer`, moved
+here from `dynamical/` and `oscillator/` (which each carried a copy).
+
+| Symbol | Purpose |
+|---|---|
+| `NarrationSentences[text]` | Split after each full stop followed by white space (`"3.449"` does not split) |
+| `NarrationConventionIssues[text]` | Sentences that do not start with a capital letter or end with a full stop; `{}` when clean |
+| `SpeakSentence[sentence, sr]` | One sentence through `STEMSpeakToBuffer`, cached per app run; the key holds the sentence, the sample rate and the `simulation.speech` voice and rate |
+| `SpeakNarration[text, sr]` | The sentences joined with `$STEMSentenceGap` (0.2 s) of silence, normalised to 0.95 peak; `{}` when nothing was synthesised |
+| `ExportNarratedWAV[outWAV, introBuf, leftBuf, rightBuf, outroBuf, sr, introSlot, outroSlot, targetLUFS]` | intro, `$STEMNarrationPause` (0.4 s), notes, pause, outro, normalised to `targetLUFS` (default −17) and written; a speech buffer is padded with silence to its slot (in samples, default 0) when the slot is longer, so presets of one mode can share a length (dynamical's divergence mode); a missing buffer drops its pause. Returns `<\|"introSpeech", "intro", "notes", "outro", "outroSpeech", "total"\|>` in seconds (`"intro"` = time of the first note) |
+
+`$STEMSpeechCache`, `$STEMSpeechCalls` (sentences sent to TTS) and
+`$STEMSpeechRequests` (sentences asked for) are reset whenever `init.wl`
+is loaded, so once per app run, also inside `demo.wl`. Apps print the
+counts in their own narration line.
 
 
 ---
@@ -809,6 +832,7 @@ init.wl
  ├── export.wl         ← utils.wl  (EnsureDir)
  ├── accessibility.wl  ← utils.wl  (FmtN)
  ├── speech.wl         ← accessibility.wl (STEMSay), utils.wl (FmtDec)
+ ├── narration.wl      ← speech.wl (STEMSpeakToBuffer), synth.wl (NormalizeBuffer, NormalizeToLoudness), utils.wl (EnsureDir)
  ├── runapp.wl         ← utils.wl (FmtDec)
  ├── hilbert.wl        (no deps)
  ├── platform.wl       (no deps)

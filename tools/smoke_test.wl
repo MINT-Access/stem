@@ -5,7 +5,7 @@
 
    Usage (from anywhere; paths come from this file's location):
      wolframscript -file tools/smoke_test.wl                 all apps + demo.wl
-     wolframscript -file tools/smoke_test.wl -- --quick      6 apps + demo.wl --quick
+     wolframscript -file tools/smoke_test.wl -- --quick      7 apps + demo.wl --quick
      wolframscript -file tools/smoke_test.wl -- --out=<path> report path
      wolframscript -file tools/smoke_test.wl -- --demo-timeout-seconds=7200
                                                  time limit for demo.wl
@@ -81,7 +81,7 @@ $smokeResumed = If[$smokeResume && FileExistsQ[$smokeOut],
         Select[lines[[i + 1 ;; j - 1]], StringContainsQ[#, " | "] &]]]],
   <||>];
 If[$smokeResume, Print["  --resume: ", Length[$smokeResumed], " app lines kept from ", $smokeOut]];
-$smokeQuickApps = {"pendulum", "dynamical", "henon", "images", "mandelbrot", "signal"};
+$smokeQuickApps = {"pendulum", "dynamical", "henon", "images", "mandelbrot", "oscillator", "signal"};
 $smokeTimeLimit = 600;
 $smokeDemoTimeLimit = With[{o = Select[$smokeArgs, StringStartsQ[#, "--demo-timeout-seconds="] &]},
   If[o === {}, 3600,

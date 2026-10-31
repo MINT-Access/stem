@@ -25,6 +25,9 @@
                         $STEMSpeakEnabled, STEMSay
      speech.wl        — STEMSpeakToBuffer, STEMSpeechAvailable,
                         STEMResampleLinear (tiered narration TTS)
+     narration.wl     — SpeakNarration (sentence cache), SpeakSentence,
+                        NarrationSentences, NarrationConventionIssues,
+                        ExportNarratedWAV
      runapp.wl        — STEMRunApp, STEMRunExperiments (run a main.wl
                         in this kernel, as demo.wl does)
      hilbert.wl       — HilbertTraversalOrder
@@ -48,6 +51,7 @@ Get[FileNameJoin[{$stemCoreRoot, "src", "synth.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "export.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "accessibility.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "speech.wl"}]];
+Get[FileNameJoin[{$stemCoreRoot, "src", "narration.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "runapp.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "hilbert.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "platform.wl"}]];

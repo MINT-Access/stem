@@ -196,38 +196,12 @@ PrintIterateSummary[iterateModel_Association] :=
 
 (* ── Narrated WAV (all modes) ──────────────────────────────────────── *)
 
-$dynamicalSpeechPause = 0.4;   (* s of silence between speech and notes *)
-
-(* ExportNarratedWAV
-   Joins intro speech, a pause, the notes, a pause and outro speech,
-   normalises to targetLUFS and writes the WAV. Speech buffers are padded
-   with silence to introSlot / outroSlot samples when those are larger
-   (divergence mode pads its presets to the same length); a missing
-   speech buffer drops its pause too. Returns the timing of the parts in
-   seconds: <|"introSpeech", "intro" (speech slot + pause, i.e. the time
-   of the first note), "notes", "outro" (pause + speech slot),
-   "outroSpeech", "total"|>. *)
-ExportNarratedWAV[outWAV_String, introBuf_List, leftBuf_List, rightBuf_List, outroBuf_List,
-                  sr_Integer, Optional[introSlot_Integer, 0], Optional[outroSlot_Integer, 0],
-                  Optional[targetLUFS_?NumericQ, -17.0]] :=
-  Module[{pause = ConstantArray[0.0, Round[sr * $dynamicalSpeechPause]], introPart, outroPart,
-          left, right},
-    introPart = If[Length[introBuf] > 0,
-      Join[PadRight[introBuf, Max[introSlot, Length[introBuf]], 0.0], pause], {}];
-    outroPart = If[Length[outroBuf] > 0,
-      Join[pause, PadRight[outroBuf, Max[outroSlot, Length[outroBuf]], 0.0]], {}];
-    left  = Join[introPart, leftBuf,  outroPart];
-    right = Join[introPart, rightBuf, outroPart];
-    EnsureDir[outWAV];
-    Export[outWAV, Sound[SampledSoundList[NormalizeToLoudness[{left, right}, targetLUFS, 0.97, sr], sr]], "WAV"];
-    <|"introSpeech" -> N[Length[introBuf]] / sr, "intro" -> N[Length[introPart]] / sr,
-      "notes" -> N[Length[leftBuf]] / sr, "outro" -> N[Length[outroPart]] / sr,
-      "outroSpeech" -> N[Length[outroBuf]] / sr, "total" -> N[Length[left]] / sr|>
-  ];
+(* ExportNarratedWAV (intro, pause, notes, pause, outro; speech slots
+   padded for divergence mode) is stem-core's (narration.wl). *)
 
 (* PrintTimingLine — where the parts of the WAV lie, one sentence. *)
 PrintTimingLine[t_Association] :=
-  Module[{p = $dynamicalSpeechPause, introSlot, outroSlot, padded},
+  Module[{p = $STEMNarrationPause, introSlot, outroSlot, padded},
     introSlot = If[t["intro"] > 0, t["intro"] - p, 0.0];
     outroSlot = If[t["outro"] > 0, t["outro"] - p, 0.0];
     padded[slot_, speech_] := If[slot > speech + 10^-9, " padded to " <> FmtDec[slot, 2] <> " s", ""];
@@ -244,8 +218,8 @@ PrintNarration[introText_String, outroText_String] :=
   Module[{issues = Join[NarrationConventionIssues[introText], NarrationConventionIssues[outroText]]},
     Print["  Spoken intro: ", introText];
     Print["  Spoken outro: ", outroText];
-    Print["  Speech synthesis: ", $dynamicalSpeechRequests, " sentences requested so far in this run, ",
-          $dynamicalSpeechCalls, " synthesised and ", $dynamicalSpeechRequests - $dynamicalSpeechCalls,
+    Print["  Speech synthesis: ", $STEMSpeechRequests, " sentences requested so far in this run, ",
+          $STEMSpeechCalls, " synthesised and ", $STEMSpeechRequests - $STEMSpeechCalls,
           " taken from the cache."];
     Scan[Print["  [WARNING] This narration sentence does not start with a capital letter ",
                "and end with a full stop: \"", #, "\""] &, issues];

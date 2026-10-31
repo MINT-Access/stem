@@ -408,8 +408,8 @@ dynamical/
                           OverlayEvent), SonifySweep, SonifyIterate, SonifyLyapunov
                           (continuous λ and reference tones, A-weighting compensation)
     speech.wl             — Spoken intro/outro synthesis (SpeechSynthesize -> platform TTS ->
-                          text-only fallback), per-sentence cache (SpeakNarration),
-                          narration text for all four modes, NarrationConventionIssues
+                          text-only fallback) through stem-core's per-sentence cache
+                          (SpeakNarration, narration.wl); narration text for all four modes
     animate.wl             — AnimateSweepBifurcation, AnimateIterateTimeSeries, AnimateLyapunov
     output.wl              — ExportSweepCSV, ExportIterateCSV, ExportLyapunovCSV,
                           correctness-check printing, PrintLyapunovSummary, PrintLoudnessLine
