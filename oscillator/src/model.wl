@@ -559,6 +559,29 @@ SweepThresholdCheck[fs_Association, sweep_Association, Optional[width_?NumericQ,
       "pass" -> AllTrue[res, #["pass"] &]|>
   ];
 
+(* CascadeThresholds — gamma1..gamma4 for the cascade from phi(0) = -Pi/2,
+   phi'(0) = 0, independent of any sweep grid: ThresholdBisection in the
+   brackets of check 10, each seeded with the state after a run of
+   nPeriods at the bracket's lower end. Sweep and lyapunov modes speak
+   their doubling words here. Returns {<|"k", "gamma" or Missing, ...|>}. *)
+CascadeThresholds[p_Association, Optional[nPeriods_Integer, 600], Optional[width_?NumericQ, 10^-5]] :=
+  Module[{sys = DDPSystem[p, nPeriods], fs = DDPFlowSystem[p]},
+    Map[Function[b,
+      Module[{run = DDPRun[sys, b[[2]], -Pi / 2.0], tEnd = nPeriods * p["T"], t},
+        t = ThresholdBisection[fs, b[[2]], b[[3]], {WrapAngle[run["phi"][tEnd]], run["dphi"][tEnd]}, b[[1]], width];
+        <|"k" -> b[[1]], "bracket" -> b[[2 ;; 3]], "result" -> t,
+          "gamma" -> If[AssociationQ[t], t["gamma"], Missing["NotFound"]]|>]],
+      $sweepThresholdBrackets]
+  ];
+
+(* CascadeAnchors — the words those thresholds move ("period two" to
+   gamma1, ... "period sixteen" to gamma4); <||> unless the sweep starts
+   from the cascade's initial condition, whose thresholds they are. *)
+CascadeAnchors[th_List, phi0_?NumericQ, dphi0_?NumericQ] :=
+  If[Abs[phi0 + Pi / 2] > 10^-9 || Abs[dphi0] > 10^-12, <||>,
+    Association[Cases[Transpose[{{"period two", "period four", "period eight", "period sixteen"}, th[[All, "gamma"]]}],
+      {w_, g_?NumericQ} :> (w -> g)]]];
+
 (* Check 11: the Feigenbaum ratios (g2 - g1)/(g3 - g2) and
    (g3 - g2)/(g4 - g3) against delta = 4.6692. Each ratio's range is
    taken over every combination of g_i +- its bracket half-width. Pass:
@@ -636,3 +659,145 @@ OverviewCheck[sweep_Association] :=
     <|"period3" -> p3, "period1" -> p1, "rotationPerCycle" -> rot,
       "pass" -> p3 === 3 && p1 === 1 && NumericQ[rot] && Abs[rot + 1] < 10^-6|>
   ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+(* Two pendulums from phi(0) = -Pi/2 and -Pi/2 + delta, phi'(0) = 0
+   (Taylor 12.4-12.6, figures 12.11-12.14). |delta phi| is the difference
+   of the unwrapped angles, as in Taylor's figures and checks 7-8. *)
+$divergencePresets = <|
+  "chaos"   -> <|"gamma" -> 1.105, "delta" -> 10^-4, "spoken" -> "chaos",
+                 "listen" -> "the two channels drifting apart until they move independently"|>,
+  "window"  -> <|"gamma" -> 1.13,  "delta" -> 10^-3, "spoken" -> "window",
+                 "listen" -> "the two channels drawing together until they move as one"|>,
+  "rolling" -> <|"gamma" -> 1.503, "delta" -> 10^-3, "spoken" -> "rolling",
+                 "listen" -> "the two channels drifting apart while both roll over the top"|>,
+  "period2" -> <|"gamma" -> 1.078, "delta" -> 10^-3, "spoken" -> "period-2",
+                 "listen" -> "the two channels drawing together on the same period-2 swing"|>,
+  "linear"  -> <|"gamma" -> 0.2,   "delta" -> 10^-3, "spoken" -> "linear",
+                 "listen" -> "the two channels drawing together on one small, steady swing"|>
+|>;
+$divergencePeriods = 40;
+
+(* DivergenceRuns — the two runs of a preset (or any gamma, delta). *)
+DivergenceRuns[sys_Association, gamma_?NumericQ, delta_?NumericQ] :=
+  <|"a" -> DDPRun[sys, gamma, -Pi / 2.0], "b" -> DDPRun[sys, gamma, -Pi / 2.0 + delta], "delta" -> N[delta],
+    "gamma" -> N[gamma]|>;
+
+(* DivergenceAnalysis — |delta phi| on a grid of T / 1000; the first time
+   it exceeds 1 and pi; the cycle peaks E_n (largest |delta phi| in cycle
+   n); the least-squares slope of ln|delta phi| ("slope", per period): if
+   it exceeds 1, at its local peaks over the growth phase (t = 0 to that
+   time, as check 7); otherwise at the cycle peaks from the largest one
+   to the last one above the numerical floor 1e-7 (a decay rate; the
+   local peaks of a converging run are mostly the noise floor); the
+   plateau (median of the last 10 cycle peaks) and the levelling cycle
+   (the first cycle whose peak reaches half the plateau), the latter only
+   when the plateau is at least 10 times the first cycle's peak. *)
+DivergenceAnalysis[dr_Association] :=
+  Module[{T = dr["a"]["T"], nP = dr["a"]["periods"], ts, d, first, peaks, tEx, tPi, cyc, plateau, lev, slope},
+    {ts, d} = DeltaPhi[dr["a"], dr["b"], nP T];
+    first[c_] := With[{i = FirstPosition[d, x_ /; x > c, {Missing[]}, {1}][[1]]}, If[IntegerQ[i], ts[[i]], Missing["Never"]]];
+    tEx = first[1.0]; tPi = first[N[Pi]];
+    cyc = Table[Max[Pick[d, UnitStep[ts - n T] UnitStep[(n + 1) T - ts], 1]], {n, 0, nP - 1}];
+    peaks = If[NumericQ[tEx], Select[LocalPeaks[ts, d], #[[1]] <= tEx &],
+      With[{im = First[Ordering[cyc, -1]], il = Max[Flatten[Position[cyc, x_ /; x > 10^-7]]]},
+        Table[{n - 1 + 0.5, cyc[[n]]}, {n, im, Max[im, il]}]]];
+    slope = If[Length[peaks] >= 2, LogSlope[peaks], Missing[]];
+    plateau = Median[Take[cyc, -10]];
+    lev = If[plateau >= 10 cyc[[1]], FirstPosition[cyc, x_ /; x >= plateau / 2, {Missing[]}, {1}][[1]] - 1, Missing["NoLevelling"]];
+    <|"ts" -> ts, "d" -> d, "tExceed1" -> tEx, "slopeKind" -> If[NumericQ[tEx], "growth", "decay"], "tPi" -> tPi, "cyclePeaks" -> cyc, "slope" -> slope,
+      "nPeaks" -> Length[peaks], "plateau" -> plateau, "levelCycle" -> lev, "maxDelta" -> Max[d]|>
+  ];
+
+(* Check 16: chaos (gamma 1.105, delta 1e-4): |delta phi| exceeds 1 by
+   cycle 16 and the peak slope is positive (Taylor fig. 12.13: about 3.5
+   at t = 16). Check 17: window (1.13, 1e-3): the cycle peak falls by at
+   least four orders from cycle 8 to cycle 20 (Taylor: six). Both are
+   computed from the 40-period runs divergence mode plays; checks 7 and 8
+   test the same with 100-period runs on every run of the app. *)
+DivergenceChaosCheck[an_Association] :=
+  <|"tExceed1" -> an["tExceed1"], "at16" -> Missing[], "slope" -> an["slope"], "nPeaks" -> an["nPeaks"],
+    "pass" -> NumericQ[an["tExceed1"]] && an["tExceed1"] <= 16 && NumericQ[an["slope"]] && an["slope"] > 0|>;
+
+DivergenceWindowCheck[an_Association] :=
+  With[{p8 = an["cyclePeaks"][[9]], p20 = an["cyclePeaks"][[21]]},
+    <|"peak8" -> p8, "peak20" -> p20, "orders" -> Log10[p8 / p20], "pass" -> Log10[p8 / p20] >= 4|>];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+(* DDPLyapunov — lambda1 and lambda2 (per unit time; T = 1, so per drive
+   period too) by stem-core STEMLyapunovSpectrum: one step is one drive
+   period of DDPFlowSystem (state and variational matrix), from the state
+   x0 at a drive maximum, averaged over nPeriods. *)
+DDPLyapunov[fs_Association, gamma_?NumericQ, x0_List, nPeriods_Integer] :=
+  Module[{T = fs["params"]["T"], step},
+    step = Function[x, With[{f = fs["flow"][N[gamma], x[[1]], x[[2]], T]}, {{f[[1]], f[[2]]}, f[[3]]}]];
+    STEMLyapunovSpectrum[step, x0, nPeriods, T]
+  ];
+
+(* DDPLyapunovAt — the same after a transient of `transient` periods
+   from phi(0) = -Pi/2 (one DDPRun). *)
+DDPLyapunovAt[p_Association, fs_Association, gamma_?NumericQ, transient_Integer, nPeriods_Integer] :=
+  Module[{run = DDPRun[DDPSystem[p, transient], gamma, -Pi / 2.0], t = transient * p["T"]},
+    DDPLyapunov[fs, gamma, {run["phi"][t], run["dphi"][t]}, nPeriods]];
+
+(* LyapunovSweepDDP — lambda1, lambda2 at every gamma of a sweep
+   (SweepRun output), each from the sweep's first recorded sample (the
+   state after its transient), averaged over nPeriods. Prints progress
+   by tenths. *)
+LyapunovSweepDDP[fs_Association, sweep_Association, nPeriods_Integer] :=
+  Module[{gs = sweep["gammas"], t0 = AbsoluteTime[], out = {}, k, m},
+    m = Max[1, Ceiling[Length[gs] / 10]];
+    Do[
+      With[{s = sweep["samples"][[i, 1]]},
+        AppendTo[out, DDPLyapunov[fs, gs[[i]], {s[[3]], s[[4]]}, nPeriods]["exponents"]]];
+      If[Mod[i, m] == 0 || i == Length[gs],
+        Print["  Computed the exponents at ", i, " of ", Length[gs], " gamma values in ",
+              FmtDec[AbsoluteTime[] - t0, 1], " s."]],
+      {i, Length[gs]}];
+    <|"lambda1" -> out[[All, 1]], "lambda2" -> out[[All, 2]], "seconds" -> AbsoluteTime[] - t0|>
+  ];
+
+(* Check 18: lambda1 + lambda2 = -2 beta at every grid point within 1e-3
+   (the phase-space volume shrinks at the damping rate). *)
+ExponentSumCheck[p_Association, l1_List, l2_List, gammas_List] :=
+  Module[{err = Abs[l1 + l2 + 2 p["beta"]], i},
+    i = First[Ordering[err, -1]];
+    <|"worst" -> err[[i]], "worstGamma" -> gammas[[i]], "reference" -> -2 p["beta"], "pass" -> Max[err] <= 10^-3|>];
+
+(* Check 19: linear, gamma = 0.2: lambda1 = lambda2 = -beta within 1e-3.
+   The period-1 orbit's multipliers are a complex pair of modulus
+   e^(-beta T), so the finite-time exponents approach -beta only as 1/N;
+   3000 periods get within 1e-4 (1000 leave 2e-3). *)
+LinearExponentCheck[p_Association, fs_Association, Optional[nPeriods_Integer, 3000]] :=
+  Module[{e = DDPLyapunovAt[p, fs, $oscillatorPresets["linear"]["gamma"], 100, nPeriods]["exponents"]},
+    <|"lambda1" -> e[[1]], "lambda2" -> e[[2]], "reference" -> -p["beta"], "periods" -> nPeriods,
+      "pass" -> Max[Abs[e + p["beta"]]] <= 10^-3|>];
+
+(* Check 20: lambda1 = 0 within 0.02 at gamma1..gamma4; the sign of
+   lambda1 at Taylor's named values: < 0 at 1.065, 1.078, 1.081 (periodic),
+   > 0 at 1.105 (chaos), < 0 at 1.13 (window), > 0 at 1.503 (rolling
+   chaos). Each from -Pi/2 after the sweep's transient, over nPeriods. *)
+$lyapunovNamedSigns = {{1.065, -1}, {1.078, -1}, {1.081, -1}, {1.105, 1}, {1.13, -1}, {1.503, 1}};
+
+ExponentPointsCheck[p_Association, fs_Association, thresholds_List, transient_Integer, nPeriods_Integer] :=
+  Module[{th, named},
+    th = Map[If[NumericQ[#], <|"gamma" -> #, "lambda1" -> DDPLyapunovAt[p, fs, #, transient, nPeriods]["exponents"][[1]]|>,
+                <|"gamma" -> #, "lambda1" -> Missing[]|>] &, thresholds];
+    named = Map[<|"gamma" -> #[[1]], "sign" -> #[[2]],
+                  "lambda1" -> DDPLyapunovAt[p, fs, #[[1]], transient, nPeriods]["exponents"][[1]]|> &, $lyapunovNamedSigns];
+    <|"thresholds" -> th, "named" -> named, "periods" -> nPeriods,
+      "pass" -> AllTrue[th, NumericQ[#["lambda1"]] && Abs[#["lambda1"]] <= 0.02 &] &&
+                AllTrue[named, Sign[#["lambda1"]] == #["sign"] &]|>
+  ];
+
+(* Check 21: lambda1 at 1.105 against divergence mode's peak-envelope
+   slope for the chaos preset and against Taylor's "four orders of
+   magnitude in 16 cycles", ln(10^4)/16 = 0.576 per period. Pass: all
+   three positive (the same sign); their sizes are printed, not judged. *)
+ChaosRateCheck[lambda1_?NumericQ, slope_, Optional[taylor_?NumericQ, N[Log[10^4] / 16]]] :=
+  <|"lambda1" -> lambda1, "slope" -> slope, "taylor" -> taylor,
+    "pass" -> lambda1 > 0 && NumericQ[slope] && slope > 0 && taylor > 0|>;

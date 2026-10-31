@@ -70,10 +70,11 @@ BuildSweepIntroText[presetName_String, g0_?NumericQ, g1_?NumericQ, phi0_?Numeric
       " at each drive maximum as notes. Listen for the number of notes in each repeating group."];
 
 (* SweepThresholdsFound — the doublings before the first chaos and the
-   chaos onset, from the announcement plan: {{"period two", gamma}, ...}. *)
+   chaos onset, from the announcement plan: {{period, gamma}, ...}, the
+   bisected threshold for a word moved there, else the grid's gamma. *)
 SweepThresholdsFound[plan_List, gammas_List] :=
   Module[{pre = TakeWhile[plan, #["text"] =!= "chaos" &], chaos = SelectFirst[plan, #["text"] === "chaos" &, Missing[]]},
-    <|"doublings" -> ({#["period"], gammas[[#["step"]]]} & /@ Select[pre, IntegerQ[#["period"]] &]),
+    <|"doublings" -> ({#["period"], Lookup[#, "anchorValue", gammas[[#["step"]]]]} & /@ Select[pre, IntegerQ[#["period"]] &]),
       "chaos" -> If[MissingQ[chaos], Missing[], gammas[[chaos["step"]]]]|>];
 
 (* BuildSweepOutroText — the thresholds found on the sweep's grid. *)
@@ -89,3 +90,45 @@ BuildSweepOutroText[th_Association] :=
       ch =!= "", ch <> ".",
       True, "the period did not change in this range."]
   ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+(* SpokenSmall — 0.0001 as "one ten-thousandth", 0.001 "one thousandth";
+   other values as decimals. *)
+SpokenSmall[x_?NumericQ] :=
+  Which[Abs[x - 10^-4] < 10^-12, "one ten-thousandth", Abs[x - 10^-3] < 10^-12, "one thousandth",
+        Abs[x - 10^-2] < 10^-12, "one hundredth", True, SpokenDec[x, 6]];
+
+(* BuildDivergenceIntroText — preset, gamma, the two starting angles and
+   what to listen for, in two sentences. *)
+BuildDivergenceIntroText[presetName_String, gamma_?NumericQ, delta_?NumericQ] :=
+  "The " <> If[KeyExistsQ[$divergencePresets, presetName], $divergencePresets[presetName]["spoken"] <> " divergence run", "divergence run"] <>
+  " drives two pendulums with gamma " <> SpokenDec[gamma] <> ", the left one started at minus pi over two and the right one " <>
+  SpokenSmall[delta] <> " of a radian further. Listen for " <>
+  If[KeyExistsQ[$divergencePresets, presetName], $divergencePresets[presetName]["listen"], "whether the two channels drift apart or draw together"] <>
+  ", and for the centre tone, which rises as they separate.";
+
+(* BuildDivergenceOutroText — what the separation did. *)
+BuildDivergenceOutroText[an_Association] :=
+  "End of the run: " <> Which[
+    NumericQ[an["tExceed1"]],
+      "the separation passed one radian in drive cycle " <> ToString[Floor[an["tExceed1"]] + 1] <>
+      If[IntegerQ[an["levelCycle"]], " and levelled off by cycle " <> ToString[an["levelCycle"] + 1], ""] <> ".",
+    True,
+      "from its largest, the separation shrank by " <> ToString[Round[Log10[Max[an["cyclePeaks"]] / Min[an["cyclePeaks"]]]]] <>
+      " orders of magnitude."];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+BuildLyapunovIntroText[presetName_String, g0_?NumericQ, g1_?NumericQ] :=
+  "The " <> If[KeyExistsQ[$sweepPresets, presetName], $sweepPresets[presetName]["spoken"] <> " ", ""] <>
+  "Lyapunov sweep raises gamma from " <> SpokenDec[g0] <> " to " <> SpokenDec[g1] <>
+  ". The steady tone is zero; the gliding tone is the largest exponent, an octave higher for every unit, " <>
+  "so it beats against the steady tone where the motion turns chaotic.";
+
+BuildLyapunovOutroText[l1_List, gs_List] :=
+  Module[{pos = Count[l1, x_ /; x > 0]},
+    "End of the Lyapunov sweep: the largest exponent was positive at " <> ToString[pos] <> " of " <>
+    ToString[Length[gs]] <> " values of gamma, and reached " <> SpokenDec[Max[l1], 2] <> " per drive cycle."];

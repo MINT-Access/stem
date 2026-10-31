@@ -1,5 +1,10 @@
 #!/usr/bin/env wolframscript
 
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "harness.wl"}]];
+STEMTestGuard[];
+
 (* stem-core/tests/test_loudness.wl — ITU-R BS.1770-4 integrated loudness
    (MeasureIntegratedLoudness) against signals whose loudness is known
    analytically, not against another meter.

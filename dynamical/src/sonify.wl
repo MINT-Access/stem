@@ -120,6 +120,12 @@ SonifySweep[sweepModel_Association, noteDuration_?NumericQ, sr_Integer] :=
   ];
 
 
+(* The logistic map's period doublings and the onset of chaos, where the
+   sweep speaks them: r1 = 3 and r2 = 1 + Sqrt[6] exactly, r3, r4 and the
+   onset (Feigenbaum's accumulation point) to four decimals. *)
+$logisticCascadeWords = <|"period two" -> 3.0, "period four" -> N[1 + Sqrt[6]], "period eight" -> 3.5441,
+                          "period sixteen" -> 3.5644, "chaos" -> 3.5699|>;
+
 (* AnnounceSweep — the spoken period changes of a sweep ("period two",
    "chaos", "window, period three"; stem-core bifurcation.wl), the same
    words oscillator/'s sweep mode speaks. The period at each r step is
@@ -128,6 +134,11 @@ SonifySweep[sweepModel_Association, noteDuration_?NumericQ, sr_Integer] :=
    settings["maxPeriod"]; a change counts once it holds for
    settings["minSteps"] steps. With settings["enabled"] False the buffers
    are returned unchanged (byte-identical to the sweep without words).
+   The doubling words and the first "chaos" are spoken at the known
+   values of r ($logisticCascadeWords: r1 = 3, r2 = 1 + Sqrt[6], r3 =
+   3.5441, r4 = 3.5644, the onset 3.5699), not where the grid first shows
+   them; windows stay where the grid finds them, and inside the chaos
+   only windows of period <= settings["maxWindowPeriod"] are spoken.
    Returns sweepResult with the new buffers and "periods",
    "announcements" (the events heard) and "droppedAnnouncements". *)
 AnnounceSweep[sweepModel_Association, sweepResult_Association, noteDuration_?NumericQ,
@@ -135,12 +146,14 @@ AnnounceSweep[sweepModel_Association, sweepResult_Association, noteDuration_?Num
   Module[{periods, plan, stepTimes, mixed},
     periods = STEMSequencePeriod[#, settings["tolerance"], settings["maxPeriod"]]["period"] & /@
       sweepModel["attractors"];
-    plan = STEMPeriodAnnouncementPlan[periods, settings["minSteps"]];
+    plan = STEMAnchorAnnouncements[
+      STEMPeriodAnnouncementPlan[periods, settings["minSteps"], settings["maxWindowPeriod"]],
+      sweepModel["rValues"], $logisticCascadeWords];
     If[!TrueQ[settings["enabled"]],
-      Return[Join[sweepResult, <|"periods" -> periods, "announcements" -> {}, "droppedAnnouncements" -> {}|>]]];
+      Return[Join[sweepResult, <|"periods" -> periods, "plan" -> plan, "announcements" -> {}, "droppedAnnouncements" -> {}|>]]];
     stepTimes = Table[(k - 1) * $sweepNotesPerStep * noteDuration, {k, Length[periods]}];
     mixed = STEMMixAnnouncements[sweepResult["leftBuf"], sweepResult["rightBuf"], plan, stepTimes, sr];
-    Join[sweepResult, <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "periods" -> periods,
+    Join[sweepResult, <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "periods" -> periods, "plan" -> plan,
       "announcements" -> mixed["events"], "droppedAnnouncements" -> mixed["dropped"]|>]
   ];
 
@@ -184,9 +197,10 @@ SonifyIterate[iterateModel_Association, noteDuration_?NumericQ, sr_Integer] :=
    its crossing of zero is heard as beating against the reference, which
    only a continuous tone can produce (see AGENTS.md design decision 5). *)
 
-$lyapunovHarmonics = {1.0, 0.25, 0.12};   (* fundamental, 2nd, 3rd harmonic *)
-$lyapunovToneAmp   = 0.3;                 (* both tones, before loudness normalisation *)
-$lyapunovEdgeFade  = 0.02;                (* s, raised-cosine fade in/out of both tones *)
+(* $lyapunovHarmonics, $lyapunovToneAmp, $lyapunovEdgeFade and the tone
+   helpers (LyapunovToneHz, AWeightingResponse, LyapunovLoudnessGain,
+   LyapunovHarmonicClearance, LyapunovPerSample, LyapunovEdgeFade) are
+   stem-core's (tones.wl), shared with oscillator/'s lyapunov mode. *)
 
 (* LyapunovMarkers
    The marker family: the sweep mode's three events (same frequencies and
@@ -209,72 +223,9 @@ LyapunovMarkers[] :=
     }
   ];
 
-(* LyapunovToneHz — fundamental of the lambda tone. *)
-LyapunovToneHz[lambda_, refHz_?NumericQ, octavesPerUnit_?NumericQ] :=
-  refHz * 2.0^(lambda * octavesPerUnit);
-
-(* AWeightingResponse
-   Linear amplitude response of the A-weighting filter (IEC 61672-1),
-   without the +2.00 dB that normalises it to 0 dB at 1 kHz (it cancels
-   in the ratio below). Works element-wise on a list of frequencies. *)
-AWeightingResponse[f_] :=
-  (12194.0^2 * f^4) /
-    ((f^2 + 20.6^2) * Sqrt[(f^2 + 107.7^2) * (f^2 + 737.9^2)] * (f^2 + 12194.0^2));
-
-(* LyapunovLoudnessGain
-   Equal-loudness compensation for the lambda tone, using A-weighting
-   (IEC 61672-1), the standard closed-form approximation to the inverse
-   of the 40-phon ISO 226 equal-loudness contour. The tone's A-weighted
-   amplitude is the root-sum-square of its three partials, each weighted
-   at its own frequency; the gain is the ratio of that amplitude at the
-   reference frequency to its value at f, so the gain is exactly 1 when
-   lambda = 0 (the lambda tone then matches the reference in level, which
-   makes the beating near a crossing deepest) and rises as the tone falls
-   in pitch. Over the default range (lambda from -0.5 to log 2, i.e. about
-   156 to 356 Hz) it spans +3.3 dB to -3.9 dB. At listening levels
-   well above 40 phon A-weighting slightly over-corrects the low end. *)
-LyapunovLoudnessGain[f_, refHz_?NumericQ, Optional[harmonics_List, $lyapunovHarmonics]] :=
-  Module[{weighted},
-    weighted[g_] := Sqrt[Total[MapIndexed[(#1 * AWeightingResponse[#2[[1]] * g])^2 &, harmonics]]];
-    weighted[refHz] / weighted[f]
-  ];
-
-(* LyapunovHarmonicClearance
-   For each harmonic k >= 2 of the lambda tone, the smallest distance in
-   semitones between that harmonic and the reference frequency over every
-   lambda the sweep can produce (lambda >= floor, since LyapunovExponent
-   clips there). Harmonic k sits at k * refHz * 2^(lambda * octavesPerUnit),
-   lowest at lambda = floor, so the clearance is
-   12 (log2 k + floor * octavesPerUnit). A value <= 0 means the harmonic
-   passes through the reference: a false unison, heard as beating as if
-   lambda were crossing zero. With floor -0.5 and 1 octave per unit the
-   2nd harmonic stays 6 semitones (a tritone) above the reference.
-   Returns <|k -> semitones, ...|>. *)
-LyapunovHarmonicClearance[floor_?NumericQ, octavesPerUnit_?Positive,
-                          Optional[harmonics_List, $lyapunovHarmonics]] :=
-  AssociationMap[12.0 * (Log2[N[#]] + floor * octavesPerUnit) &, Range[2, Length[harmonics]]];
-
 (* LyapunovTimeOfR — seconds into the sweep at which it passes r. *)
 LyapunovTimeOfR[r_?NumericQ, rMin_?NumericQ, rMax_?NumericQ, durSec_?NumericQ] :=
   (r - rMin) / (rMax - rMin) * durSec;
-
-(* LyapunovPerSample
-   lambda at every sample, linearly interpolated between the sweep's
-   control points, which sit at t_k = (k-1) * durSec / (steps - 1). *)
-LyapunovPerSample[lams_List, nS_Integer, durSec_?NumericQ, sr_Integer] :=
-  Module[{dt, pos, i0, fr},
-    dt  = durSec / (Length[lams] - 1);
-    pos = N[Range[0, nS - 1] / sr] / dt;
-    i0  = Clip[Floor[pos], {0, Length[lams] - 2}];
-    fr  = pos - i0;
-    lams[[i0 + 1]] * (1.0 - fr) + lams[[i0 + 2]] * fr
-  ];
-
-LyapunovEdgeFade[nS_Integer, sr_Integer] :=
-  Module[{nF = Round[$lyapunovEdgeFade * sr], ramp},
-    ramp = 0.5 * (1.0 - Cos[Pi * Range[0, nF - 1] / nF]);
-    Join[ramp, ConstantArray[1.0, nS - 2 nF], Reverse[ramp]]
-  ];
 
 (* SonifyLyapunov
    sweep = LyapunovSweep output {{r, lambda}, ...}. Returns buffers, not a
@@ -283,22 +234,16 @@ LyapunovEdgeFade[nS_Integer, sr_Integer] :=
 SonifyLyapunov[sweep_List, durSec_?NumericQ, refHz_?NumericQ,
                octavesPerUnit_?NumericQ, sr_Integer] :=
   Module[{rs, lams, rMin, rMax, nS, lamS, freqS, phase, fade, gainS,
-          lamTone, refTone, mono, leftBuf, rightBuf, markers},
+          tones, mono, leftBuf, rightBuf, markers},
     rs   = sweep[[All, 1]];
     lams = sweep[[All, 2]];
     rMin = First[rs]; rMax = Last[rs];
     nS   = Round[durSec * sr];
 
-    lamS  = LyapunovPerSample[lams, nS, durSec, sr];
-    freqS = LyapunovToneHz[lamS, refHz, octavesPerUnit];
-    phase = 2.0 Pi * Accumulate[freqS] / sr;
-    fade  = LyapunovEdgeFade[nS, sr];
-    gainS = LyapunovLoudnessGain[freqS, refHz];
-
-    lamTone = $lyapunovToneAmp * fade * gainS *
-      Total[MapIndexed[#1 * Sin[#2[[1]] * phase] &, $lyapunovHarmonics]];
-    refTone = $lyapunovToneAmp * fade * Sin[2.0 Pi * refHz * N[Range[0, nS - 1] / sr]];
-    mono    = lamTone + refTone;
+    (* the lambda tone and the reference tone: stem-core tones.wl *)
+    tones = STEMLyapunovTones[lams, durSec, refHz, octavesPerUnit, sr];
+    gainS = tones["gain"]; freqS = tones["freq"];
+    mono    = tones["mono"];
     leftBuf = mono; rightBuf = mono;
 
     markers = Select[LyapunovMarkers[], rMin <= #["r"] <= rMax &];
@@ -350,10 +295,12 @@ SonifyLyapunov[sweep_List, durSec_?NumericQ, refHz_?NumericQ,
    (a hollow, clarinet-like tone), sustained and gliding, against the
    plucked notes of the orbit voices. *)
 
-$divergenceLowHz          = 220.0;
-$divergenceOctaves        = 2.0;
-$divergenceSepHarmonics   = {1.0, 0.0, 0.2, 0.0, 0.08};
-$divergenceSepAmp         = 0.3;
+(* The separation voice is stem-core's (tones.wl), shared with
+   oscillator/'s divergence mode; here its top is a separation of 1. *)
+$divergenceLowHz          = $STEMSeparationLowHz;        (* 220 Hz *)
+$divergenceOctaves        = $STEMSeparationOctaves;      (* 2 *)
+$divergenceSepHarmonics   = $STEMSeparationHarmonics;
+$divergenceSepAmp         = $STEMSeparationAmp;
 $divergenceVolumeLevels   = 16;
 $divergenceNoteHarmonics  = {1.0, 0.25};   (* as SynthesizeDiscreteNotes *)
 $divergenceNoteDecay      = 0.35;           (* as SynthesizeDiscreteNotes *)
@@ -370,10 +317,7 @@ $divergenceSaturationMarker = <|"freq" -> 1320.0, "dur" -> 0.12|>;
 
 (* DivergenceSeparationHz — voice 3's pitch for a separation (or list). *)
 DivergenceSeparationHz[sep_, delta_?NumericQ] :=
-  Module[{ld = Log10[N[delta]]},
-    $divergenceLowHz * 2.0^($divergenceOctaves *
-      (Log10[Clip[sep, {N[$divergenceSeparationFloor], 1.0}]] - ld) / (-ld))
-  ];
+  STEMSeparationHz[sep, delta, 1.0, $divergenceSeparationFloor];
 
 (* DivergenceNoteMapping
    Pitch (Hz) and quantised volume of every note of both orbits.
@@ -420,7 +364,7 @@ DivergenceNoteBuffer[freqs_List, amps_List, noteDuration_?NumericQ, nSamples_Int
 SonifyDivergence[orbits_Association, noteDuration_?NumericQ, saturation_?NumericQ,
                  separationVoice_, sr_Integer] :=
   Module[{xs = orbits["x"], ys = orbits["y"], sep = orbits["separation"], n, nSamples,
-          mapping, left, right, logSep, dt, pos, i0, fr, lsS, freqS, phase, fade, sepTone,
+          mapping, left, right, sepTone,
           nSat, markerTime = Missing[]},
     n = Length[xs];
     nSamples = Round[n * noteDuration * sr] + 1;
@@ -429,19 +373,7 @@ SonifyDivergence[orbits_Association, noteDuration_?NumericQ, saturation_?Numeric
     right = DivergenceNoteBuffer[mapping["freqY"], mapping["ampY"], noteDuration, nSamples, sr];
 
     If[TrueQ[separationVoice],
-      (* Log10 of the clamped separation, linear between note onsets. *)
-      logSep = Log10[Clip[sep, {N[$divergenceSeparationFloor], 1.0}]];
-      dt  = noteDuration;
-      pos = N[Range[0, nSamples - 1] / sr] / dt;
-      i0  = Clip[Floor[pos], {0, n - 2}];
-      fr  = Clip[pos - i0, {0.0, 1.0}];
-      lsS = logSep[[i0 + 1]] * (1.0 - fr) + logSep[[i0 + 2]] * fr;
-      freqS = DivergenceSeparationHz[10.0^lsS, orbits["delta"]];
-      phase = 2.0 Pi * Accumulate[freqS] / sr;
-      fade  = LyapunovEdgeFade[nSamples, sr];
-      sepTone = $divergenceSepAmp * fade *
-        Total[MapIndexed[#1 * Sin[#2[[1]] * phase] &, $divergenceSepHarmonics]] /
-        Total[$divergenceSepHarmonics];
+      sepTone = STEMSeparationTone[sep, orbits["delta"], 1.0, $divergenceSeparationFloor, noteDuration, nSamples, sr];
       left  += Sqrt[0.5] * sepTone;
       right += Sqrt[0.5] * sepTone];
 

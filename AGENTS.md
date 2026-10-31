@@ -56,7 +56,7 @@ stem/
   scattering/       Rutherford alpha-particle scattering (single trajectory, beam, Thomson vs Rutherford)
   resonance/        Orbital resonance (Galilean 4:2:1 Laplace resonance, Kirkwood gaps, Cassini Division)
   fluid/            Karman vortex street (vortex shedding, Strouhal sweep, flag flutter)
-  oscillator/       Driven damped pendulum (iterate and sweep modes: period doubling, bifurcation diagram, Feigenbaum, Taylor ch. 12 checks)
+  oscillator/       Driven damped pendulum (iterate, sweep, divergence, lyapunov: period doubling, bifurcation diagram, Feigenbaum, Lyapunov exponents, Taylor ch. 12 checks)
   config/           Global config defaults (config.json)
   docs/             Workflow guides
 ```
@@ -148,6 +148,8 @@ wolframscript -file oscillator/main.wl                                   # drive
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=chaos   # presets: linear period1 period2 period4 period8 subharmonic period3 chaos window rolling
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep             # bifurcation diagram over gamma, cascade preset
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview   # sweep presets: cascade overview talk
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence        # two pendulums 1e-4 apart, chaos (presets: chaos window rolling period2 linear)
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov          # lambda1, lambda2 over gamma, cascade (presets: cascade talk overview)
 ```
 
 `asteroids/main.wl` and `asteroids/experiment.wl` accept `[-- YYYY-MM-DD YYYY-MM-DD [Scale]]`.
@@ -212,6 +214,9 @@ console file, a heartbeat file every 10 s, and one line appended to the
 report with the exit code and signal when wolframscript ends.
 
 `cellular`, `signal`, `quantum`, `primes`, and `relativity` do not have test files. All existing test files exit 0 on success, 1 on failure.
+Every test file starts with `Get[.../stem-core/tests/harness.wl]; STEMTestGuard[];`, so a file that stops
+before its Results line (syntax error, abort, uncaught `Throw`) also exits 1 (see `stem-core/AGENTS.md`,
+"Test harness"); new test files take the same two lines first.
 
 ---
 
@@ -253,7 +258,8 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `STEMSay[text]` | accessibility | Print text + optionally speak via `say` |
 | `SpeakNarration[text, sr]` / `ExportNarratedWAV[outWAV, intro, left, right, outro, sr, introSlot, outroSlot]` | narration | Narration one cached sentence at a time; the narrated WAV (intro, 0.4 s, notes, 0.4 s, outro, −17 LUFS, optional speech slots); also `NarrationSentences`, `NarrationConventionIssues`, `SpeakSentence` |
 | `SynthesizeDiscreteNotes[...]` / `OverlayEvent[...]` | notes | Discrete note bursts (one note per attractor point) and accent tones, shared by dynamical and oscillator |
-| `STEMSequencePeriod` / `STEMBisectThreshold` / `STEMPeriodAnnouncementPlan` / `STEMMixAnnouncements` | bifurcation | Period of a sample sequence, model-agnostic threshold bisection, spoken period changes ("period two", "chaos", "window, period six") in a sweep |
+| `STEMSequencePeriod` / `STEMBisectThreshold` / `STEMPeriodAnnouncementPlan` / `STEMAnchorAnnouncements` / `STEMMixAnnouncements` / `STEMLyapunovSpectrum` | bifurcation | Period of a sample sequence, model-agnostic threshold bisection, spoken period changes ("period two", "chaos", "window, period six") in a sweep, doubling words moved to known thresholds, Lyapunov exponents by Benettin's method |
+| `STEMLyapunovTones` / `STEMSeparationTone` | tones | The Lyapunov tone against its reference, and the separation voice of divergence modes (dynamical and oscillator) |
 | `STEMSpeakToBuffer[text, sr]` | speech | Narration PCM: SpeechSynthesize[] -> platform tool (UTF-8 text file) -> `{}` with one warning sentence |
 | `STEMRunApp[appDir, args, opts]` / `STEMRunExperiments[appDir, runs]` | runapp | Run a main.wl in this kernel (demo.wl's Block + Get pattern), record status, messages and new files; used by experiments.wl files and tools/smoke_test.wl |
 | `STEMSpeechAvailable[]` | speech | `True` when a speech tier can produce audio (`False` under `STEM_SPEECH_OFF=1`) |

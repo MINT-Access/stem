@@ -1,3 +1,8 @@
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "harness.wl"}]];
+STEMTestGuard[];
+
 (* ========================================================
    stem-core/tests/test_gifsync.wl — GIFFramePlan, ExportGIF (plan
    form), GIFFrameDelays, WAVDuration, PadWAVWithSilence, SyncWAVToGIF,

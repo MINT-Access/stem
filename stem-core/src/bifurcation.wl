@@ -18,10 +18,14 @@
          unsettled (Missing["Unsettled"])
      STEMPeriodIntervals[params, periods]
          consecutive steps of one period as <|"from", "to", "period", "steps"|>
-     STEMPeriodAnnouncementPlan[periods, minSteps]
+     STEMPeriodAnnouncementPlan[periods, minSteps, maxWindowPeriod]
          where a sweep says "period two", "chaos", "window, period six"
+     STEMAnchorAnnouncements[plan, params, anchors]
+         the doubling words moved to known thresholds
      STEMMixAnnouncements[left, right, plan, stepTimes, sr, opts]
          those words spoken into the sweep's buffers
+     STEMLyapunovSpectrum[step, x0, n, dt]
+         Lyapunov exponents by Benettin's method (QR renormalisation)
 
    Requires: narration.wl (SpeakNarration)
    ======================================================== *)
@@ -120,13 +124,17 @@ STEMPeriodIntervals[params_List, periods_List] :=
    announced; the intro describes it). The words: "chaos" for no period;
    "period two" for a period before the first chaos; "window, period
    six" for a period after it (a window of order inside the chaos).
+   maxWindowPeriod (default Infinity): after the first chaos, a window of
+   a longer period is not a change at all — it counts as part of the
+   chaos, so neither it nor the "chaos" after it is spoken.
    Returns a list of <|"step", "period", "text"|>. *)
-STEMPeriodAnnouncementPlan[periods_List, minSteps_Integer] :=
+STEMPeriodAnnouncementPlan[periods_List, minSteps_Integer, Optional[maxWindowPeriod_, Infinity]] :=
   Module[{runs, start = 1, current, seenChaos = False, plan = {}, key, text},
     runs = SplitBy[periods, STEMPeriodKey];
     current = None;
     Do[
       key = STEMPeriodKey[First[run]];
+      If[seenChaos && IntegerQ[key] && key > maxWindowPeriod, key = "none"];
       If[Length[run] >= minSteps && key =!= current,
         If[current =!= None,
           text = Which[
@@ -139,6 +147,25 @@ STEMPeriodAnnouncementPlan[periods_List, minSteps_Integer] :=
       start += Length[run],
       {run, runs}];
     plan
+  ];
+
+(* STEMAnchorAnnouncements — moves words of a plan to known thresholds.
+   anchors maps a word to a parameter value, e.g. <|"period two" -> 3.0,
+   "period four" -> 1 + Sqrt[6], "chaos" -> 3.5699|>: the first entry
+   with that word moves to the first grid step at or past the value
+   (params ascending). A word the plan does not hold is not added, and a
+   value outside the grid moves nothing. Every entry gets "detectedStep"
+   (where the grid first showed it) and "anchored" (True if moved by an
+   anchor); the plan is returned in step order. Windows are never
+   anchored: their place is wherever the grid finds them. *)
+STEMAnchorAnnouncements[plan_List, params_List, anchors_Association] :=
+  Module[{out = Map[Join[#, <|"detectedStep" -> #["step"], "anchored" -> False|>] &, plan], i, k},
+    KeyValueMap[Function[{word, value},
+      i = FirstPosition[out[[All, "text"]], word, {Missing[]}][[1]];
+      k = FirstPosition[params, x_ /; x >= value, {Missing[]}, {1}][[1]];
+      If[IntegerQ[i] && IntegerQ[k] && value >= First[params],
+        out[[i]] = Join[out[[i]], <|"step" -> k, "anchored" -> True, "anchorValue" -> value|>]]], anchors];
+    SortBy[out, #["step"] &]
   ];
 
 (* STEMAnnouncementSentence — "window, period six" -> "Window, period six."
@@ -184,4 +211,32 @@ STEMMixAnnouncements[left_List, right_List, plan_List, stepTimes_List, sr_Intege
         l[[s ;; s + Length[b] - 1]] += gain Sqrt[0.5] b;
         r[[s ;; s + Length[b] - 1]] += gain Sqrt[0.5] b]], events];
     <|"left" -> l, "right" -> r, "events" -> events, "dropped" -> dropped|>
+  ];
+
+
+(* ── Lyapunov spectrum (Benettin) ─────────────────────────────── *)
+
+(* STEMLyapunovSpectrum — the Lyapunov exponents of a map or flow by the
+   standard Benettin method. step[x] returns {xNext, J}: the state one
+   step of length dt later and the Jacobian of that step (for a flow, the
+   variational matrix integrated over dt). The tangent vectors start as
+   the identity; after each step they are mapped by J and orthonormalised
+   (QR, i.e. Gram-Schmidt), the logs of |R_ii| are accumulated, and the
+   sums divided by n dt. Model-agnostic: the tests run it on a constant
+   2x2 matrix. Returns <|"exponents" (largest first), "state" (the final
+   x), "sumLogDet" (the accumulated Log|det J|, so exponents summing to
+   sumLogDet / (n dt) is the Gram-Schmidt bookkeeping)|>. *)
+STEMLyapunovSpectrum[step_, x0_List, n_Integer, dt_?NumericQ] :=
+  Module[{x = N[x0], d, Q, s, sd = 0.0, xj, q, r, sg},
+    d = Length[x0]; Q = IdentityMatrix[d, WorkingPrecision -> MachinePrecision]; s = ConstantArray[0.0, d];
+    Do[
+      xj = step[x];
+      {q, r} = QRDecomposition[xj[[2]] . Q];   (* q holds the orthonormal vectors as rows *)
+      sg = Sign[Diagonal[r]] /. 0 -> 1;
+      s += Log[Abs[Diagonal[r]]];
+      sd += Log[Abs[Det[xj[[2]]]]];
+      Q = Transpose[q] . DiagonalMatrix[sg];
+      x = xj[[1]],
+      {n}];
+    <|"exponents" -> Reverse[Sort[s / (n dt)]], "state" -> x, "sumLogDet" -> sd / (n dt)|>
   ];

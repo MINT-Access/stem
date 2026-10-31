@@ -177,11 +177,13 @@ ExportIterateCSV[run_Association, samples_List, transient_Integer, introSec_?Num
 (* ExportNarratedWAV (intro, 0.4 s, notes, 0.4 s, outro, -17 LUFS) is
    stem-core's (narration.wl). *)
 
-(* PrintTiming — stem-core's timing sentence for this WAV. *)
+(* PrintTiming — stem-core's timing sentence for this WAV. The intro and
+   outro parts include any padding to a speech slot (divergence mode), so
+   the pauses are ExportNarratedWAV's $STEMNarrationPause. *)
 PrintTiming[t_Association] :=
-  STEMTimingLine[<|"intro" -> t["introSpeech"], "introPause" -> t["intro"] - t["introSpeech"],
-                   "notes" -> t["notes"], "outroPause" -> t["outro"] - t["outroSpeech"],
-                   "outro" -> t["outroSpeech"]|>];
+  With[{pi = If[t["intro"] > 0, $STEMNarrationPause, 0.0], po = If[t["outro"] > 0, $STEMNarrationPause, 0.0]},
+    STEMTimingLine[<|"intro" -> t["intro"] - pi, "introPause" -> pi, "notes" -> t["notes"],
+                     "outroPause" -> po, "outro" -> t["outro"] - po|>]];
 
 PrintNarration[introText_String, outroText_String] :=
   Module[{issues = Join[NarrationConventionIssues[introText], NarrationConventionIssues[outroText]]},
@@ -211,9 +213,18 @@ PrintSweepParameters[p_Association, s_Association] :=
     Print["  The plotted and played quantity is ", If[s["quantity"] === "phi", "phi, wrapped to (-Pi, Pi]", "phi'"], "."];
     Print["  Each gamma step plays ", s["notesPerStep"], " notes of ", FmtDec[s["noteDuration"], 3], " s, ",
           FmtDec[s["notesPerStep"] s["noteDuration"], 3], " s per step."];
-    Print["  A period change is spoken once it holds for ", s["minSteps"], If[s["minSteps"] == 1, " step.", " steps."]];
+    Print["  A period change is spoken once it holds for ", s["minSteps"], If[s["minSteps"] == 1, " step", " steps"],
+          ", and inside the chaos only windows of period ", s["maxWindow"], " or less are spoken."];
     Print["  The integrator is ", $ddpMethodDescription, "."];
   );
+
+(* PrintAnchors — where the doubling words are spoken. *)
+PrintAnchors[anchors_Association, g0_?NumericQ, g1_?NumericQ] :=
+  If[anchors === <||>,
+    Print["  The doubling words are spoken where the grid first shows each period (the bisected thresholds belong to the cascade from phi(0) = -Pi/2, phi'(0) = 0)."],
+    Print["  The doubling words are spoken at the bisected thresholds (Floquet multiplier through -1): ",
+          StringRiffle[KeyValueMap[#1 <> " at gamma = " <> FmtDec[#2, 6] &, anchors], ", "],
+          "; those outside gamma ", FmtDec[g0, 4], " to ", FmtDec[g1, 4], " are not spoken."]];
 
 (* PrintSweepIntervals — every run of equal detected periods, in order. *)
 PrintSweepIntervals[sweep_Association] :=
@@ -236,8 +247,12 @@ PrintSweepAnnouncements[sweep_Association, snd_Association, introSec_?NumericQ] 
       snd["markers"]];
     If[snd["markers"] === <||>, Print["  No marker falls inside this gamma range."]];
     If[snd["announcements"] === {} && snd["dropped"] === {}, Print["  No period change is spoken in this gamma range."]];
-    Scan[Print["  At gamma = ", FmtN[gs[[#["step"]]], {6, 4}], " the sweep says \"", #["text"], "\", ",
-               FmtDec[introSec + #["time"], 2], " s into the audio."] &, snd["announcements"]];
+    Scan[Function[e, With[{pl = SelectFirst[snd["plan"], #["step"] === e["step"] && #["text"] === e["text"] &]},
+      Print["  At gamma = ", FmtN[gs[[e["step"]]], {6, 4}], " the sweep says \"", e["text"], "\", ",
+            FmtDec[introSec + e["time"], 2], " s into the audio",
+            If[TrueQ[pl["anchored"]], ", at its threshold " <> FmtDec[pl["anchorValue"], 6] <>
+              " (the grid first shows it at gamma = " <> FmtN[gs[[pl["detectedStep"]]], {6, 4}] <> ")", ""], "."]]],
+      snd["announcements"]];
     Scan[Print["  The announcement \"", #, "\" was left out because it would have run past the end of the notes."] &,
       snd["dropped"]];
   ];
@@ -248,11 +263,11 @@ PrintSweepThresholds[sweep_Association, plan_List] :=
   Module[{gs = sweep["gammas"], pre = TakeWhile[plan, #["text"] =!= "chaos" &], ch},
     ch = SelectFirst[plan, #["text"] === "chaos" &, Missing[]];
     If[pre === {} && MissingQ[ch], Print["  The sweep finds no period change before chaos in this range."]];
-    Scan[Print["  On the grid, ", STEMPeriodName[#["period"]], " begins between gamma = ", FmtN[gs[[#["step"] - 1]], {6, 4}],
-               " and ", FmtN[gs[[#["step"]]], {6, 4}], "."] &, Select[pre, #["step"] > 1 &]];
-    If[!MissingQ[ch] && ch["step"] > 1,
-      Print["  On the grid, chaos (no period) begins between gamma = ", FmtN[gs[[ch["step"] - 1]], {6, 4}], " and ",
-            FmtN[gs[[ch["step"]]], {6, 4}], "."]];
+    Scan[Print["  On the grid, ", STEMPeriodName[#["period"]], " begins between gamma = ", FmtN[gs[[#["detectedStep"] - 1]], {6, 4}],
+               " and ", FmtN[gs[[#["detectedStep"]]], {6, 4}], "."] &, Select[pre, #["detectedStep"] > 1 &]];
+    If[!MissingQ[ch] && ch["detectedStep"] > 1,
+      Print["  On the grid, chaos (no period) begins between gamma = ", FmtN[gs[[ch["detectedStep"] - 1]], {6, 4}], " and ",
+            FmtN[gs[[ch["detectedStep"]]], {6, 4}], "."]];
   ];
 
 (* PrintSweepChecks — checks 10 to 15 that apply to this preset (10-14
@@ -335,4 +350,103 @@ ExportSweepCSV[sweep_Association, quantity_String, notesPerStep_Integer, snd_Ass
     ExportCSV[Join[{{"gamma", "period", "n", "t", "phi", "phi_wrapped", "phi_dot",
                      If[quantity === "phi", "plotted_phi_wrapped", "plotted_phi_dot"], "note", "audio_time_s"}}, rows], outCSV];
     STEMDescribeCSV[outCSV, Length[rows], 10]
+  ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+PrintDivergenceSummary[dr_Association, an_Association] :=
+  Module[{c = an["cyclePeaks"]},
+    Print["  The separation |delta phi| (difference of the unwrapped angles) starts at ", FmtN[dr["delta"], 3],
+          " rad and reaches at most ", FmtN[an["maxDelta"], 4], " rad in ", Length[c], " drive periods."];
+    Print["  " <> If[NumericQ[an["tExceed1"]],
+      "|delta phi| first exceeds 1 rad at t = " <> FmtDec[an["tExceed1"], 3] <> " T, in drive cycle " <>
+        ToString[Floor[an["tExceed1"]] + 1] <> ".",
+      "|delta phi| never exceeds 1 rad."]];
+    Print["  " <> If[NumericQ[an["tPi"]],
+      "|delta phi| first reaches Pi at t = " <> FmtDec[an["tPi"], 3] <> " T, where the saturation marker sounds.",
+      "|delta phi| never reaches Pi, so the saturation marker does not sound."]];
+    Print["  " <> If[NumericQ[an["slope"]],
+      If[an["slopeKind"] === "growth",
+        "The least-squares slope of ln|delta phi| at its " <> ToString[an["nPeaks"]] <> " peaks over the growth phase is " <>
+          FmtDec[an["slope"], 4] <> " per drive period.",
+        "The least-squares slope of ln|delta phi| at its " <> ToString[an["nPeaks"]] <> " cycle peaks, from the largest down to the 1e-7 floor, is " <>
+          FmtDec[an["slope"], 4] <> " per drive period."],
+      "There are too few peaks for a slope."]];
+    Print["  " <> If[IntegerQ[an["levelCycle"]],
+      "The cycle peaks level off at about " <> FmtN[an["plateau"], 3] <> " rad (median of the last 10 cycles), first reached within half of that in cycle " <>
+        ToString[an["levelCycle"] + 1] <> ", at t = " <> ToString[an["levelCycle"]] <> " to " <> ToString[an["levelCycle"] + 1] <> " T.",
+      "The separation does not level off at a large value: its last 10 cycle peaks have a median of " <> FmtN[an["plateau"], 3] <> " rad."]];
+    Print["  The cycle peaks are ", FmtN[c[[1]], 3], " in cycle 1, ", FmtN[c[[9]], 3], " in cycle 9 (t = 8 to 9 T), ",
+          FmtN[c[[17]], 3], " in cycle 17, ", FmtN[c[[21]], 3], " in cycle 21 (t = 20 to 21 T) and ", FmtN[c[[-1]], 3], " in the last cycle."];
+  ];
+
+PrintDivergenceChecks[c16_Association, c17_Association] :=
+  Module[{failed = {}},
+    Print["    16. ", PassFail[c16["pass"]], " For the chaos preset (gamma 1.105, delta 1e-4), |delta phi| first exceeds 1 at t = ",
+          If[NumericQ[c16["tExceed1"]], FmtDec[c16["tExceed1"], 3], "never"], " (limit 16; Taylor fig. 12.13: about 3.5 at t = 16) and the growth slope is ",
+          If[NumericQ[c16["slope"]], FmtDec[c16["slope"], 4], "undefined"], " per drive period over ", c16["nPeaks"], " peaks (must be positive)."];
+    Print["    17. ", PassFail[c17["pass"]], " For the window preset (gamma 1.13, delta 1e-3), the cycle peak falls from ", FmtN[c17["peak8"], 4],
+          " in cycle 8 (t = 8 to 9 T) to ", FmtN[c17["peak20"], 4], " in cycle 20, ", FmtDec[c17["orders"], 2], " orders of magnitude (at least 4; Taylor: six)."];
+    Print["    16-17. Checks 7 and 8 test the same with 100-period runs on every run of the app; these use the 40-period runs this mode plays."];
+    If[!TrueQ[c16["pass"]], AppendTo[failed, 16]]; If[!TrueQ[c17["pass"]], AppendTo[failed, 17]];
+    If[failed =!= {}, Print["  [FAIL] Divergence checks failed: ", StringRiffle[ToString /@ failed, ", "],
+                            ". The outputs are still written, and the run exits with code 1."]];
+    failed
+  ];
+
+(* ExportDivergenceCSV — one row per T / 20: t, both angles (unwrapped
+   and wrapped), both phi', |delta phi|, cycle, audio_time_s. *)
+ExportDivergenceCSV[dr_Association, introSec_?NumericQ, secondsPerPeriod_?NumericQ, outCSV_String] :=
+  Module[{f, a = dr["a"], b = dr["b"], T = dr["a"]["T"], ts, rows},
+    f[x_] := ToString[NumberForm[N[x], {16, 10}, ExponentFunction -> (Null &)], OutputForm];
+    ts = Range[0.0, a["periods"] T, T / 20.0];
+    rows = Table[{f[t], f[a["phi"][t]], f[WrapAngle[a["phi"][t]]], f[a["dphi"][t]], f[b["phi"][t]], f[WrapAngle[b["phi"][t]]],
+                  f[b["dphi"][t]], f[Abs[b["phi"][t] - a["phi"][t]]], Min[Floor[t / T + 10^-9] + 1, a["periods"]],
+                  f[introSec + t / T secondsPerPeriod]}, {t, ts}];
+    ExportCSV[Join[{{"t", "phi_a", "phi_a_wrapped", "phi_dot_a", "phi_b", "phi_b_wrapped", "phi_dot_b", "abs_delta_phi",
+                     "cycle", "audio_time_s"}}, rows], outCSV];
+    STEMDescribeCSV[outCSV, Length[rows], 10]
+  ];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+PrintLyapunovPoints[c20_Association] :=
+  (
+    Scan[Print["  At the bisected threshold gamma = ", FmtDec[#["gamma"], 6], " lambda1 is ",
+               If[NumericQ[#["lambda1"]], FmtN[#["lambda1"], 3], "not available"], " per drive period."] &, c20["thresholds"]];
+    Scan[Print["  At gamma = ", FmtDec[#["gamma"], 4], " lambda1 is ", FmtN[#["lambda1"], 4], " per drive period."] &, c20["named"]];
+  );
+
+PrintLyapunovChecks[c_Association] :=
+  Module[{failed = {}},
+    Print["    18. ", PassFail[c[18]["pass"]], " lambda1 + lambda2 differs from -2 beta = ", FmtDec[c[18]["reference"], 6],
+          " by at most ", FmtN[c[18]["worst"], 3], " over the grid (at gamma = ", FmtDec[c[18]["worstGamma"], 4], "; tolerance 1e-3)."];
+    Print["    19. ", PassFail[c[19]["pass"]], " For the linear preset (gamma = 0.2), lambda1 = ", FmtDec[c[19]["lambda1"], 6],
+          " and lambda2 = ", FmtDec[c[19]["lambda2"], 6], " against -beta = ", FmtDec[c[19]["reference"], 6],
+          " (tolerance 1e-3; averaged over ", c[19]["periods"], " periods)."];
+    Print["    20. ", PassFail[c[20]["pass"]], " lambda1 at the four bisected thresholds is ",
+          StringRiffle[If[NumericQ[#["lambda1"]], FmtN[#["lambda1"], 2], "missing"] & /@ c[20]["thresholds"], ", "],
+          " (each must be within 0.02 of 0), averaged over ", c[20]["periods"], " periods."];
+    Print["    20. lambda1 has the expected sign at ",
+          StringRiffle[(FmtDec[#["gamma"], 4] <> " (" <> FmtN[#["lambda1"], 3] <> ", " <> If[#["sign"] > 0, "> 0", "< 0"] <> " expected)") & /@ c[20]["named"], ", "], "."];
+    Print["    21. ", PassFail[c[21]["pass"]], " At gamma = 1.105, lambda1 = ", FmtDec[c[21]["lambda1"], 4],
+          " per drive period, the divergence mode's growth slope is ", If[NumericQ[c[21]["slope"]], FmtDec[c[21]["slope"], 4], "undefined"],
+          ", and Taylor's four orders in 16 cycles give ", FmtDec[c[21]["taylor"], 4], " (pass: all three positive; their agreement is not judged)."];
+    Do[If[!TrueQ[c[k]["pass"]], AppendTo[failed, k]], {k, 18, 21}];
+    If[failed =!= {}, Print["  [FAIL] Lyapunov checks failed: ", StringRiffle[ToString /@ failed, ", "],
+                            ". The outputs are still written, and the run exits with code 1."]];
+    failed
+  ];
+
+(* ExportLyapunovCSV — one row per gamma: gamma, lambda1, lambda2, their
+   sum, the detected period, audio_time_s (when that gamma is heard). *)
+ExportLyapunovCSV[gs_List, l1_List, l2_List, periods_List, introSec_?NumericQ, secondsPerStep_?NumericQ, outCSV_String] :=
+  Module[{f, rows},
+    f[x_] := ToString[NumberForm[N[x], {16, 10}, ExponentFunction -> (Null &)], OutputForm];
+    rows = Table[{f[gs[[k]]], f[l1[[k]]], f[l2[[k]]], f[l1[[k]] + l2[[k]]], If[IntegerQ[periods[[k]]], periods[[k]], ""],
+                  f[introSec + (k - 1) secondsPerStep]}, {k, Length[gs]}];
+    ExportCSV[Join[{{"gamma", "lambda1", "lambda2", "lambda_sum", "period", "audio_time_s"}}, rows], outCSV];
+    STEMDescribeCSV[outCSV, Length[rows], 6]
   ];

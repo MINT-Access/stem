@@ -19,11 +19,11 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 ```
 
 `init.wl` resolves its own location from `$InputFileName`, sets `$stemCoreRoot`,
-sets `$CharacterEncoding = "UTF8"`, and loads the fourteen modules in dependency order:
+sets `$CharacterEncoding = "UTF8"`, and loads the fifteen modules in dependency order:
 
 ```
 utils.wl  →  scales.wl  →  synth.wl  →  export.wl  →  accessibility.wl
-  →  speech.wl  →  narration.wl  →  notes.wl  →  bifurcation.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
+  →  speech.wl  →  narration.wl  →  notes.wl  →  bifurcation.wl  →  tones.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
   →  sonification.wl
 ```
 
@@ -329,8 +329,26 @@ oscillator over gamma).
 | `STEMBisectThreshold[test, lo, hi, width]` | Bisection on `test` (False below, True above, or a `Missing` that stops it; may keep state, called on lo, hi, then each midpoint) until `hi - lo <= width`; `Missing["BadBracket", ...]` if the ends do not straddle. Returns `<\|"value", "halfWidth", "bisections", "lo", "hi"\|>` |
 | `STEMPeriodIntervals[params, periods]` | Runs of equal period: `<\|"from", "to", "period", "steps"\|>` |
 | `STEMStablePeriods[periods, minSteps]` | Runs shorter than minSteps become `Missing["Unsettled"]` |
-| `STEMPeriodAnnouncementPlan[periods, minSteps]` | Spoken changes: "period two" before the first chaos, "chaos", "window, period six" after it; a change counts once it holds minSteps steps; the starting period is not announced |
+| `STEMPeriodAnnouncementPlan[periods, minSteps, maxWindowPeriod]` | Spoken changes: "period two" before the first chaos, "chaos", "window, period six" after it; a change counts once it holds minSteps steps; the starting period is not announced; after the first chaos a window longer than maxWindowPeriod (default Infinity; both apps use 6) counts as chaos |
+| `STEMAnchorAnnouncements[plan, params, anchors]` | Moves the first entry of each word in `anchors` (word → parameter value, e.g. `"period two" -> 3.0`) to the first grid step at or past that value; adds `"detectedStep"`, `"anchored"`, `"anchorValue"`; never adds a word, never moves windows |
+| `STEMLyapunovSpectrum[step, x0, n, dt]` | Lyapunov exponents by Benettin's method: `step[x]` returns `{xNext, J}` for one step of length dt; tangent vectors mapped by J and re-orthonormalised by QR every step, logs of the R diagonal summed over n steps. Model-agnostic (tested on constant matrices) |
 | `STEMMixAnnouncements[left, right, plan, stepTimes, sr, opts]` | Speaks the plan into the buffers (centred, `"Delay"` 0.15 s after the step, notes ducked to `"Duck"` 0.35 with 20 ms ramps, never overlapping: a word waits for the previous one plus `"Gap"` 0.15 s, and is dropped if it would pass the end) |
+
+
+---
+
+### tones.wl — Glide tones for divergence and Lyapunov modes
+
+dynamical/'s lyapunov and divergence tones, shared with oscillator/'s
+modes of the same names (dynamical's WAVs are byte-identical after the
+move).
+
+| Symbol | Purpose |
+|---|---|
+| `STEMLyapunovTones[lams, durSec, refHz, octavesPerUnit, sr]` | The λ tone (refHz·2^(λ·octavesPerUnit), harmonics 1, 0.25, 0.12, A-weighted level via `LyapunovLoudnessGain`) gliding through `lams` at equal steps over durSec, plus the reference sine at refHz; `<\|"mono", "gain", "freq"\|>` |
+| `LyapunovToneHz`, `AWeightingResponse`, `LyapunovLoudnessGain`, `LyapunovHarmonicClearance`, `LyapunovPerSample`, `LyapunovEdgeFade` | The pieces of it; `LyapunovHarmonicClearance[floor, octavesPerUnit]` gives each harmonic's distance in semitones from the reference at the floor (≤ 0: it passes through the reference and beats like a zero crossing) |
+| `STEMSeparationHz[sep, delta, top, floor]` | The separation voice's pitch: delta at 220 Hz, `top` two octaves higher, linear in Log10 (dynamical: top 1; oscillator: top π) |
+| `STEMSeparationTone[seps, delta, top, floor, noteDuration, nSamples, sr]` | That voice as a gliding tone of odd harmonics, one separation per note, interpolated between notes |
 
 
 ---
@@ -820,6 +838,31 @@ Returns `outPath`.
 
 ---
 
+## Test harness (`tests/harness.wl`)
+
+A test file run with `wolframscript -file` used to exit 0 whenever it
+stopped before its footer (`If[failed > 0, Exit[1], Exit[0]]`): a syntax
+error skips the rest of the file silently, and an `Abort[]` or an
+uncaught `Throw` ends the script the same way. `$Epilog` is not run at
+the end of a `-file` script, so no footer or exit hook can catch it.
+Every test file (37) therefore starts with
+
+```wolfram
+Get[FileNameJoin[{DirectoryName[$InputFileName], "..", "..", "stem-core", "tests", "harness.wl"}]];
+STEMTestGuard[];
+```
+
+(`"harness.wl"` alone for the files in `stem-core/tests/`).
+`STEMTestGuard[]` reads the whole file again with `Get` inside
+`CheckAbort` and `Catch`; the footer's `Exit` ends the run with its own
+code (wolframscript's `Exit` is a tagged `Throw[wsExitCode[n]]`, which
+the guard passes on). If `Get` returns instead, one `[FAIL]` sentence
+names the cause (a syntax error, an abort, an uncaught `Throw[...]`, or
+the end of the file without an `Exit`) and the run exits 1. Proven with
+a deliberately broken copy of `oscillator/tests/test_oscillator.wl`
+(exit 1; the same file without the guard: exit 0). New test files take
+the same two lines first.
+
 ## VoiceOver / terminal context
 
 All output is file-based (CSV, GIF, WAV). The library contains no calls to
@@ -863,6 +906,7 @@ init.wl
  ├── narration.wl      ← speech.wl (STEMSpeakToBuffer), synth.wl (NormalizeBuffer, NormalizeToLoudness), utils.wl (EnsureDir)
  ├── notes.wl          ← synth.wl (StemSynthNote), scales.wl (ScaleLookup)
  ├── bifurcation.wl    ← narration.wl (SpeakNarration)
+ ├── tones.wl          (no deps)
  ├── runapp.wl         ← utils.wl (FmtDec)
  ├── hilbert.wl        (no deps)
  ├── platform.wl       (no deps)

@@ -1,4 +1,9 @@
 #!/usr/bin/env wolframscript
+
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "..", "..", "stem-core", "tests", "harness.wl"}]];
+STEMTestGuard[];
 (* Unit tests for scattering/src/model.wl *)
 
 $projectRoot  = FileNameJoin[{DirectoryName[$InputFileName], ".."}];

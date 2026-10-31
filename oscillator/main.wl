@@ -221,6 +221,7 @@ Which[
     swSamples   = Round @ swCfg["samples", 100];
     swTol       = N @ swCfg["period_tolerance", 0.001];
     swMaxPeriod = Round @ swCfg["max_period", 50];
+    swMaxWindow = swCfg["announce_max_window_period", 6];
     swNoteDur   = N @ GetCfg[cfg, {"sonification", "sweep", "note_duration"}, 0.08];
     swNotes     = Round @ GetCfg[cfg, {"sonification", "sweep", "notes_per_step"}, 8];
     swAnnounce  = TrueQ @ GetCfg[cfg, {"sonification", "sweep", "announcements"}, True];
@@ -233,7 +234,7 @@ Which[
     PrintSweepParameters[ddpParams, <|"preset" -> swPreset, "start" -> swStart, "end" -> swEnd, "step" -> swStep,
       "nSteps" -> Length[swGammas], "phi0" -> swPhi0, "dphi0" -> swDphi0, "transient" -> swTransient,
       "samples" -> swSamples, "tolerance" -> swTol, "maxPeriod" -> swMaxPeriod, "quantity" -> swQuantity,
-      "notesPerStep" -> swNotes, "noteDuration" -> swNoteDur, "minSteps" -> swMinSteps|>];
+      "notesPerStep" -> swNotes, "noteDuration" -> swNoteDur, "minSteps" -> swMinSteps, "maxWindow" -> swMaxWindow|>];
     Print[""];
 
     Print["[2/5] Sweeping gamma..."];
@@ -257,7 +258,14 @@ Which[
 
     Print["[3/5] Sonifying the sweep..."];
     STEMSay["Sonifying the sweep."];
-    swSound = SonifySweepDDP[swRun, swQuantity, swNoteDur, swNotes, swMinSteps, swAnnounce, sr];
+    (* The doubling words are spoken at the bisected thresholds of the
+       cascade from -Pi/2 (CascadeThresholds), windows where the grid
+       finds them. *)
+    swAnchors = If[Abs[swPhi0 + Pi / 2] < 10^-9 && Abs[swDphi0] < 10^-12,
+      CascadeAnchors[CascadeThresholds[ddpParams], swPhi0, swDphi0], <||>];
+    PrintAnchors[swAnchors, swStart, swEnd];
+    swPlan  = SweepAnnouncementPlan[swGammas, swRun["periods"], swMinSteps, swMaxWindow, swAnchors];
+    swSound = SonifySweepDDP[swRun, swQuantity, swNoteDur, swNotes, swPlan, swAnnounce, sr];
     Print["  The ", Length[swSound["noteValues"]], " notes map ", If[swQuantity === "phi", "phi", "phi'"], " from ",
           FmtN[swSound["range"][[1]], 5], " to ", FmtN[swSound["range"][[2]], 5], " onto three octaves of the minor pentatonic scale from 130.81 Hz."];
     introText = BuildSweepIntroText[swPreset, swStart, swEnd, swPhi0, swQuantity];
@@ -290,9 +298,203 @@ Which[
     STEMSay["Sweep complete, with gamma from " <> FmtDec[swStart, 4] <> " to " <> FmtDec[swEnd, 4] <>
       ". The total duration is " <> FmtDec[totalDurSec, 1] <> " seconds. Play audio: " <> STEMPlayCmd[outWAV]],
 
+  (* ===== Divergence mode ===== *)
+  mode === "divergence",
+
+    dvCfg[key_, default_] := GetCfg[cfg, {"simulation", "oscillator", "divergence", key}, default];
+    dvPreset = ToString @ dvCfg["preset", "chaos"];
+    If[dvPreset === "", dvPreset = "custom"];
+    If[dvPreset =!= "custom" && !KeyExistsQ[$divergencePresets, dvPreset],
+      Print["  Preset \"", dvPreset, "\" is not a divergence preset; the presets are ",
+            StringRiffle[Keys[$divergencePresets], ", "], ", or custom. The custom keys are used."];
+      dvPreset = "custom"];
+    {dvGamma, dvDelta} = If[dvPreset === "custom", {N @ dvCfg["gamma", 1.105], N @ dvCfg["delta", 10^-4]},
+      N @ Lookup[$divergencePresets[dvPreset], {"gamma", "delta"}]];
+    dvPeriods = Round @ dvCfg["n_periods", $divergencePeriods];
+    dvName = "divergence_" <> dvPreset;
+    outWAV = FileNameJoin[{$outDir, dvName <> "_audio.wav"}];
+    outGIF = FileNameJoin[{$outDir, dvName <> ".gif"}];
+    outCSV = FileNameJoin[{$outDir, dvName <> "_data.csv"}];
+
+    Print["  The equation is phi'' + 2 beta phi' + omega0^2 Sin[phi] = gamma omega0^2 Cos[omega t], with omega = ",
+          FmtDec[ddpParams["omega"], 6], " rad/s, omega0 = ", FmtDec[ddpParams["omega0"], 6], " rad/s and beta = ", FmtDec[ddpParams["beta"], 6], " 1/s."];
+    Print["  Two pendulums are driven with gamma = ", FmtDec[dvGamma, 6], If[dvPreset =!= "custom", " (preset " <> dvPreset <> ")", ""],
+          ", one from phi(0) = -Pi/2 and one from -Pi/2 + ", FmtN[dvDelta, 3], " rad, both with phi'(0) = 0, for ", dvPeriods, " drive periods."];
+    Print["  The left channel follows the first pendulum, the right channel the second, and the centre tone their separation."];
+    Print["  The integrator is ", $ddpMethodDescription, "."];
+    Print[""];
+
+    Print["[2/5] Integrating the two pendulums..."];
+    STEMSay["Integrating the two pendulums."];
+    dvSys  = DDPSystem[ddpParams, dvPeriods];
+    dvRuns = DivergenceRuns[dvSys, dvGamma, dvDelta];
+    dvAn   = DivergenceAnalysis[dvRuns];
+    PrintDivergenceSummary[dvRuns, dvAn];
+    (* Checks 16-17 use Taylor's parameters and the chaos and window presets. *)
+    dvCheckSys = DDPSystem[$checkParams, $divergencePeriods];
+    dvChecksAn = AssociationMap[DivergenceAnalysis[DivergenceRuns[dvCheckSys, $divergencePresets[#]["gamma"],
+                   $divergencePresets[#]["delta"]]] &, {"chaos", "window"}];
+    $failedChecks = Join[$failedChecks,
+      PrintDivergenceChecks[DivergenceChaosCheck[dvChecksAn["chaos"]], DivergenceWindowCheck[dvChecksAn["window"]]]];
+    Print[""];
+
+    Print["[3/5] Sonifying the two pendulums and their separation..."];
+    STEMSay["Sonifying the two pendulums."];
+    dvSound = SonifyDivergenceDDP[dvRuns, dvAn, secondsPerPeriod, minHz, maxHz, sr];
+    Print["  The separation tone runs from ", FmtDec[dvSound["separationHz"][[1]], 1], " to ", FmtDec[dvSound["separationHz"][[2]], 1],
+          " Hz: ", FmtN[dvDelta, 3], " rad sounds at 220 Hz, Pi two octaves higher at 880 Hz, and ", FmtN[dvDelta^2 / Pi, 3],
+          " rad or less two octaves lower at 55 Hz."];
+    (* Spoken intro and outro, padded to the longest of this run's and the
+       five presets' texts (as dynamical's divergence mode), so the presets
+       render to the same length. *)
+    introText = BuildDivergenceIntroText[dvPreset, dvGamma, dvDelta];
+    outroText = BuildDivergenceOutroText[dvAn];
+    dvTexts = Join[{{introText, outroText}}, KeyValueMap[
+      {BuildDivergenceIntroText[#1, #2["gamma"], #2["delta"]],
+       BuildDivergenceOutroText[DivergenceAnalysis[DivergenceRuns[DDPSystem[ddpParams, dvPeriods], #2["gamma"], #2["delta"]]]]} &,
+      $divergencePresets]];
+    introBuffer = SpeakNarration[introText, sr];
+    outroBuffer = SpeakNarration[outroText, sr];
+    dvIntroSlot = Max[Length[SpeakNarration[#[[1]], sr]] & /@ dvTexts];
+    dvOutroSlot = Max[Length[SpeakNarration[#[[2]], sr]] & /@ dvTexts];
+    PrintNarration[introText, outroText];
+    Print["  Speech is padded to the longest intro (", FmtDec[dvIntroSlot / N[sr], 2], " s) and outro (",
+          FmtDec[dvOutroSlot / N[sr], 2], " s) of this run and the five presets."];
+    timing = ExportNarratedWAV[outWAV, introBuffer, dvSound["leftBuf"], dvSound["rightBuf"], outroBuffer, sr,
+      dvIntroSlot, dvOutroSlot];
+    If[NumericQ[dvSound["markerTime"]],
+      Print["  The saturation marker (1320 Hz) sounds ", FmtDec[timing["intro"] + dvSound["markerTime"], 2], " s into the audio."]];
+    totalDurSec = timing["total"];
+    STEMDescribeWAV[outWAV, totalDurSec];
+    PrintTiming[timing];
+    Print[""];
+
+    Print["[4/5] Rendering the pendulums and separation animation..."];
+    STEMSay["Rendering the animation."];
+    {$gifFrames, $gifFps} = AnimateDivergence[dvRuns, dvAn, outGIF,
+      <|"intro" -> timing["intro"], "secondsPerPeriod" -> secondsPerPeriod, "total" -> totalDurSec|>, gifFps];
+    STEMDescribeGIF[outGIF, $gifFrames, $gifFps];
+    SyncWAVToGIF[outGIF, outWAV];
+    STEMLoudnessLine[outWAV, -17.0];
+    Print[""];
+
+    Print["[5/5] Exporting data table..."];
+    ExportDivergenceCSV[dvRuns, timing["intro"], secondsPerPeriod, outCSV];
+    Print[""];
+
+    STEMHeading["Done"];
+    STEMSay["Divergence run complete at gamma equals " <> FmtDec[dvGamma, 4] <> ". The total duration is " <>
+      FmtDec[totalDurSec, 1] <> " seconds. Play audio: " <> STEMPlayCmd[outWAV]],
+
+  (* ===== Lyapunov mode ===== *)
+  mode === "lyapunov",
+
+    lyCfg[key_, default_] := GetCfg[cfg, {"simulation", "oscillator", "lyapunov", key}, default];
+    swCfg[key_, default_] := GetCfg[cfg, {"simulation", "oscillator", "sweep", key}, default];
+    lyPreset = ToString @ lyCfg["preset", "cascade"];
+    If[lyPreset === "", lyPreset = "custom"];
+    If[lyPreset =!= "custom" && !KeyExistsQ[$sweepPresets, lyPreset],
+      Print["  Preset \"", lyPreset, "\" is not a lyapunov preset; the presets are ",
+            StringRiffle[Keys[$sweepPresets], ", "], ", or custom. The custom keys are used."];
+      lyPreset = "custom"];
+    {lyStart, lyEnd, lyStep, lyMinSteps} = If[lyPreset === "custom",
+      {N @ lyCfg["gamma_start", 1.06], N @ lyCfg["gamma_end", 1.087], N @ lyCfg["gamma_step", 0.0001],
+       Round @ swCfg["announce_min_steps", 1]},
+      Lookup[$sweepPresets[lyPreset], {"start", "end", "step", "minSteps"}]];
+    lyTransient = Round @ swCfg["transient_periods", 500];
+    lySamples   = Round @ swCfg["samples", 100];
+    lyTol       = N @ swCfg["period_tolerance", 0.001];
+    lyMaxPeriod = Round @ swCfg["max_period", 50];
+    lyMaxWindow = swCfg["announce_max_window_period", 6];
+    lyAvg       = Round @ lyCfg["average_periods", 200];
+    lyCheckN    = Round @ lyCfg["check_periods", 1000];
+    lyLinearN   = Round @ lyCfg["linear_periods", 3000];
+    lySPS       = N @ GetCfg[cfg, {"sonification", "lyapunov", "seconds_per_step"}, 0.64];
+    lyRefHz     = N @ GetCfg[cfg, {"sonification", "lyapunov", "reference_hz"}, 220];
+    lyOPU       = N @ GetCfg[cfg, {"sonification", "lyapunov", "octaves_per_unit"}, 1.0];
+    lyFloor     = N @ GetCfg[cfg, {"sonification", "lyapunov", "floor"}, -1.5];
+    lyAnnounce  = TrueQ @ GetCfg[cfg, {"sonification", "lyapunov", "announcements"}, True];
+    lyGammas    = SweepGrid[lyStart, lyEnd, lyStep];
+    lyName = "lyapunov_" <> lyPreset;
+    outWAV = FileNameJoin[{$outDir, lyName <> "_audio.wav"}];
+    outGIF = FileNameJoin[{$outDir, lyName <> ".gif"}];
+    outCSV = FileNameJoin[{$outDir, lyName <> "_data.csv"}];
+
+    Print["  The equation is phi'' + 2 beta phi' + omega0^2 Sin[phi] = gamma omega0^2 Cos[omega t], with omega = ",
+          FmtDec[ddpParams["omega"], 6], " rad/s, omega0 = ", FmtDec[ddpParams["omega0"], 6], " rad/s and beta = ", FmtDec[ddpParams["beta"], 6], " 1/s."];
+    Print["  The Lyapunov sweep", If[lyPreset =!= "custom", " (preset " <> lyPreset <> ")", ""], " runs gamma from ",
+          FmtDec[lyStart, 6], " to ", FmtDec[lyEnd, 6], " in steps of ", FmtDec[lyStep, 6], ", ", Length[lyGammas], " values, each from phi(0) = -Pi/2, phi'(0) = 0."];
+    Print["  At each gamma the sweep mode's run gives the period and the words (transient ", lyTransient, " periods, ", lySamples,
+          " samples, tolerance ", FmtN[lyTol, 3], "); lambda1 and lambda2 are then averaged over ", lyAvg,
+          " drive periods from the first sample, by Benettin's method (variational equations, QR renormalisation every period)."];
+    Print["  The exponents are per unit time, which is per drive period since T = 1 s."];
+    Print["  The tone is ", FmtDec[lyRefHz], " Hz at lambda = 0 and rises ", FmtDec[lyOPU], " octave per unit of lambda1; lambda1 below ",
+          FmtDec[lyFloor, 2], " sounds at that floor. Each gamma step lasts ", FmtDec[lySPS, 3], " s, as in sweep mode."];
+    (* dynamical's check on the floor: a harmonic of the lambda tone that
+       reaches the reference tone beats against it like a zero crossing *)
+    KeyValueMap[If[#2 <= 0,
+      Print["  [WARNING] With floor ", FmtDec[lyFloor, 2], " and ", FmtDec[lyOPU], " octave per unit, harmonic ", #1,
+            " of the lambda tone passes through the reference tone at lambda = ", FmtDec[-Log2[N[#1]] / lyOPU, 3],
+            ", so a beat there is not a zero crossing."]] &, LyapunovHarmonicClearance[lyFloor, lyOPU]];
+    Print[""];
+
+    Print["[2/5] Sweeping gamma and computing the exponents..."];
+    STEMSay["Computing the Lyapunov exponents."];
+    lyRun = SweepRun[ddpParams, lyGammas, -Pi / 2, 0.0, lyTransient, lySamples, lyTol, lyMaxPeriod];
+    lyFS  = DDPFlowSystem[ddpParams];
+    lyEx  = LyapunovSweepDDP[lyFS, lyRun, lyAvg];
+    Print["  The sweep took ", FmtDec[lyRun["seconds"], 1], " s and the exponents ", FmtDec[lyEx["seconds"], 1], " s."];
+    lyTh = CascadeThresholds[$checkParams];
+    lyChecks = <|
+      18 -> ExponentSumCheck[ddpParams, lyEx["lambda1"], lyEx["lambda2"], lyGammas],
+      19 -> LinearExponentCheck[$checkParams, DDPFlowSystem[$checkParams], lyLinearN],
+      20 -> ExponentPointsCheck[$checkParams, DDPFlowSystem[$checkParams], lyTh[[All, "gamma"]], lyTransient, lyCheckN]|>;
+    lyChecks[21] = ChaosRateCheck[SelectFirst[lyChecks[20]["named"], #["gamma"] == 1.105 &]["lambda1"],
+      DivergenceAnalysis[DivergenceRuns[DDPSystem[$checkParams, $divergencePeriods], 1.105, 10^-4]]["slope"]];
+    PrintLyapunovPoints[lyChecks[20]];
+    $failedChecks = Join[$failedChecks, PrintLyapunovChecks[lyChecks]];
+    Print[""];
+
+    Print["[3/5] Sonifying the exponents..."];
+    STEMSay["Sonifying the exponents."];
+    lyAnchors = CascadeAnchors[lyTh, -Pi / 2, 0.0];
+    PrintAnchors[lyAnchors, lyStart, lyEnd];
+    lyPlan  = SweepAnnouncementPlan[lyGammas, lyRun["periods"], lyMinSteps, lyMaxWindow, lyAnchors];
+    lySound = SonifyLyapunovDDP[lyGammas, lyEx["lambda1"], lyFloor, lySPS, lyRefHz, lyOPU, lyPlan, lyAnnounce, sr];
+    Print["  The lambda tone runs from ", FmtDec[lySound["toneHzRange"][[1]], 1], " to ", FmtDec[lySound["toneHzRange"][[2]], 1],
+          " Hz, with an A-weighted level correction of ", FmtDec[lySound["gainRangeDB"][[1]], 1], " to ", FmtDec[lySound["gainRangeDB"][[2]], 1], " dB."];
+    introText = BuildLyapunovIntroText[lyPreset, lyStart, lyEnd];
+    outroText = BuildLyapunovOutroText[lyEx["lambda1"], lyGammas];
+    introBuffer = SpeakNarration[introText, sr];
+    outroBuffer = SpeakNarration[outroText, sr];
+    PrintNarration[introText, outroText];
+    timing = ExportNarratedWAV[outWAV, introBuffer, lySound["leftBuf"], lySound["rightBuf"], outroBuffer, sr];
+    totalDurSec = timing["total"];
+    STEMDescribeWAV[outWAV, totalDurSec];
+    PrintTiming[timing];
+    PrintSweepAnnouncements[lyRun, lySound, timing["intro"]];
+    Print[""];
+
+    Print["[4/5] Rendering the exponent curve animation..."];
+    STEMSay["Rendering the exponent curve."];
+    {$gifFrames, $gifFps} = AnimateLyapunovDDP[lyGammas, lyEx["lambda1"], lyEx["lambda2"], lyFloor, lySound["markers"], outGIF,
+      <|"intro" -> timing["intro"], "stepDuration" -> lySPS, "total" -> totalDurSec|>];
+    STEMDescribeGIF[outGIF, $gifFrames, $gifFps];
+    SyncWAVToGIF[outGIF, outWAV];
+    STEMLoudnessLine[outWAV, -17.0];
+    Print[""];
+
+    Print["[5/5] Exporting data table..."];
+    ExportLyapunovCSV[lyGammas, lyEx["lambda1"], lyEx["lambda2"], lyRun["periods"], timing["intro"], lySPS, outCSV];
+    Print[""];
+
+    STEMHeading["Done"];
+    STEMSay["Lyapunov sweep complete, with gamma from " <> FmtDec[lyStart, 4] <> " to " <> FmtDec[lyEnd, 4] <>
+      ". The total duration is " <> FmtDec[totalDurSec, 1] <> " seconds. Play audio: " <> STEMPlayCmd[outWAV]],
+
   (* ===== Unknown mode ===== *)
   True,
-    Print["Error: unknown simulation.mode \"", mode, "\" -- expected \"iterate\" or \"sweep\"."];
+    Print["Error: unknown simulation.mode \"", mode, "\" -- expected iterate, sweep, divergence or lyapunov."];
     Exit[1]
 ];
 

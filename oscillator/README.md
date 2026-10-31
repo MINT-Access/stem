@@ -86,16 +86,49 @@ The cascade run also checks Taylor's thresholds (1.0663, 1.0793, 1.0821,
 window; the overview run checks the period-3 window at 1.13 and the
 rolling period-1 motion at 1.4.
 
+## Divergence: two pendulums, almost the same start
+
+```sh
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence      # chaos
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence --simulation.oscillator.divergence.preset=window
+```
+
+Two pendulums start 0.0001 (chaos) or 0.001 rad apart and run for 40
+drive cycles. The left channel follows one, the right channel the other,
+each with iterate mode's tone; while they agree the sound is centred.
+A hollow centre tone follows their separation: it rises as they drift
+apart (chaos, rolling) and falls as they draw together (window,
+period2, linear). A high 1320 Hz ping marks the moment they are half a
+turn apart. Presets: chaos, window, rolling, period2, linear (Taylor's
+figures 12.11–12.14).
+
+## Lyapunov: how fast nearby motions separate
+
+```sh
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov        # cascade
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov --simulation.oscillator.lyapunov.preset=talk
+```
+
+At each gamma of a sweep preset the largest Lyapunov exponent is heard
+as a gliding tone against a steady 220 Hz tone (zero): below it the
+motion is orderly, above it chaotic, and where they meet they beat. The
+markers and words are the sweep's, at the same times, so the two modes
+can be played side by side. Below −1.5 the tone holds at the floor; its
+second harmonic meets the steady tone at λ = −1, so a beat there is not
+a zero crossing (the console says so).
+
 ## Outputs
 
 `oscillator/output/iterate_<preset>_audio.wav`, `iterate_<preset>.gif`
 (pendulum and phase portrait, with the drive-maximum samples as dots),
 `iterate_<preset>_data.csv` (one row per drive maximum);
 `sweep_<preset>_audio.wav`, `sweep_<preset>.gif`, `sweep_<preset>_data.csv`
-(one row per recorded sample).
+(one row per recorded sample); `divergence_<preset>_…` (CSV every T/20)
+and `lyapunov_<preset>_…` (CSV: lambda1, lambda2 per gamma).
 
 Every run first prints nine correctness checks against Taylor's values
-(sweep runs add checks 10–15) and exits with code 1 if one fails. See
+(sweep runs add checks 10–15, divergence 16–17, lyapunov 18–21) and
+exits with code 1 if one fails. See
 `AGENTS.md` for the design and `VERIFICATION_iterate_mode.md`,
-`VERIFICATION_followup.md` and `VERIFICATION_sweep_mode.md` for the
-measured values.
+`VERIFICATION_followup.md`, `VERIFICATION_sweep_mode.md` and
+`VERIFICATION_divergence_lyapunov.md` for the measured values.

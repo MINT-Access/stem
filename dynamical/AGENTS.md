@@ -378,18 +378,30 @@ to 0.35 while spoken and never overlap (a word waits for the previous
 one). The three accent tones are unchanged and still sit at their
 literature values of r.
 
-- **The words are detected, the markers are fixed.** "Period two" is
-  spoken at r = 2.981, the 660 Hz marker sounds at r = 3: with 200
-  transient iterations the slowly decaying alternation just below r1
-  already repeats every two iterations within 1e-3. A tighter tolerance
-  makes it worse (1e-6 breaks the period-2 and period-4 runs into
-  chaos and windows); 1e-3 with 2 steps gives exactly the listed words.
+- **The doubling words sit at the known thresholds** (`$logisticCascadeWords`,
+  stem-core `STEMAnchorAnnouncements`): "period two" at r1 = 3, "period
+  four" at 1 + √6, "period eight" at 3.5441, "period sixteen" at 3.5644
+  and the first "chaos" at the onset 3.5699, each at the first grid step
+  at or past it. Detected from the grid, "period two" came at r = 2.981,
+  4 s before the 660 Hz marker at r = 3: with 200 transient iterations
+  the slowly decaying alternation just below r1 already repeats every
+  two iterations within 1e-3 (a tighter tolerance makes it worse). Now
+  it is spoken at r = 3.002, 0.8 s after the marker. Windows stay where
+  the grid finds them.
+- **Inside the chaos only windows of period 6 or less are spoken**
+  (`max_window_period`, default 6, as in oscillator/); a longer window
+  counts as chaos. This sweep's windows (3 and 6) are not affected.
 - **Switched off, the WAV is byte-identical** to the sweep before this
   change (`--simulation.dynamical.sweep_announcements.enabled=false`,
   `cmp`); the WAV's length does not change either way.
 - `SynthesizeDiscreteNotes`, `OverlayEvent` and `PitchScale3Octaves`
   are stem-core's (`notes.wl`) since oscillator/ uses them too;
-  `$dynamicalRootHz` is `$STEMNoteRootHz`.
+  `$dynamicalRootHz` is `$STEMNoteRootHz`. The lyapunov tones
+  (`LyapunovToneHz`, `LyapunovLoudnessGain`, ... and the λ/reference tone
+  pair, `STEMLyapunovTones`) and the divergence separation voice
+  (`STEMSeparationTone`, `DivergenceSeparationHz` is now a wrapper with
+  top 1) are stem-core's `tones.wl` for the same reason. All four modes'
+  WAVs are byte-identical after both moves (`cmp`).
 
 ## Project structure
 

@@ -80,9 +80,10 @@ and in Terminal alike) returns in 0.2 s, not after an hour. See
 `oscillator/VERIFICATION_followup.md`.
 
 
-### 39. oscillator/ sweep mode — demo.wl and demo_html.wl
+### 39. oscillator/ sweep, divergence and lyapunov modes — demo.wl and demo_html.wl
 
-**Decide:** demo.wl runs oscillator in iterate mode (period4) only. A
+**Decide:** demo.wl runs oscillator in iterate mode (period4) only;
+divergence (`chaos`, 1 min) and lyapunov (`talk`, 3.3 min) are now there too. A
 sweep entry (`talk`, 1.5 min, or `cascade`, 2.5 min) would let the demo
 play the bifurcation diagram; demo_html.wl has no oscillator entry at all
 (item 34).
@@ -98,7 +99,7 @@ now pass `ExponentFunction -> (Null &)`. The root AGENTS.md CSV rule
 recommends the form that breaks; it needs the ExponentFunction (or a
 stem-core formatter), and every app's CSV writer a look.
 
-### 41. Test harness — a parse error exits 0
+### 41. Test harness — a parse error exits 0 — DONE 2026-10-31
 
 **Fix:** the apps' tests count PASS/FAIL and exit 1 only when a counted
 test fails. A syntax error in a test file (seen in oscillator's while
@@ -107,7 +108,15 @@ before it, prints no "Results" line and exits 0. Each test file could
 exit 1 unless it reaches its last line, e.g. by checking `$MessageList`
 for `Syntax::` or counting the expected tests.
 
-### 42. dynamical/ sweep — "period two" spoken 4 s before the 660 Hz marker
+**Done:** stem-core `tests/harness.wl` (`STEMTestGuard[]`), two lines at
+the top of all 37 test files: the file is read again with `Get` under
+`CheckAbort`/`Catch`, and anything but the footer's `Exit` ends in
+`Exit[1]` with a sentence naming the cause. All 37 files give the same
+exit code and Results line with and without it; a deliberately broken
+copy of the oscillator tests exits 1 (0 without the guard). See
+`oscillator/VERIFICATION_divergence_lyapunov.md`.
+
+### 42. dynamical/ sweep — "period two" spoken 4 s before the 660 Hz marker — DONE 2026-10-31
 
 **Decide:** the spoken changes are detected (tolerance 1e-3, 200
 transient iterations, 2 steps) and say "period two" at r = 2.981; the
@@ -116,13 +125,44 @@ too slowly to fall under 1e-3. Options: leave it (the words report what
 the sound does), a longer detection transient for the words only, or
 markers from the detected changes as in oscillator/.
 
-### 43. oscillator/ sweep — words queue up in the cascade's chaos
+**Done:** both apps speak the doubling words at the known thresholds
+(stem-core `STEMAnchorAnnouncements`): dynamical at r1 = 3, 1 + √6,
+3.5441, 3.5644 and the onset 3.5699 ("period two" now at r = 3.002,
+121.80 s, was 2.981, 117.32 s); oscillator at the bisected γ1..γ4
+(cascade "period two" at 1.0664, 57.35 s, was 1.0661, 55.43 s).
+Windows keep grid detection.
+
+### 43. oscillator/ sweep — words queue up in the cascade's chaos — DONE 2026-10-31
 
 **Decide:** with announce_min_steps 1 the cascade speaks 15 changes, 11 of
 them from 1.0829 to 1.0867 (chaos and the single-step windows 12, 20, 6,
 12, 18, 7), and 7 wait for the previous word, up to 3.9 s behind their step (talk: up to
 2.4 s). Options: keep (every window is named), or speak only windows of
 at least 2 steps after the first chaos.
+
+**Done:** inside the chaos only windows of period ≤ 6 are spoken
+(`announce_max_window_period` / `max_window_period`, default 6, in both
+apps); a longer window counts as chaos. cascade: 7 words (was 15, none
+waits now); talk: 5 (was 13); overview: unchanged (16).
+
+### 44. oscillator/ lyapunov — the floor of −1.5 against the tone's harmonics
+
+**Decide:** the spec sets the floor to −1.5 with 1 octave per unit λ. Then
+the λ tone's 2nd harmonic passes through the 220 Hz reference at λ = −1
+(a beat that sounds like a zero crossing; the console warns), and the
+A-weighting correction reaches +11.5 dB at 78 Hz. dynamical/ chose −0.5
+for exactly this (its decision 6: 2nd harmonic a tritone above the
+reference, correction within +3.3 dB). Options: a floor above −1 (e.g.
+−0.9), 0.6 octave per unit (clearance positive down to −1.5), or a λ
+tone without the 2nd harmonic in oscillator/.
+
+### 45. oscillator/ experiments.wl — iterate presets only
+
+**Decide:** experiments.wl runs the ten iterate presets. The five
+divergence presets (1 min each) and the sweep and lyapunov `talk` runs
+(1.5 and 3.3 min) could join it; `cascade`/`overview` take 2.6–11 min.
+dynamical/experiments.wl was run once after its spoken words were added
+(exit 0, 129 s).
 ---
 
 ## To be triaged (noticed but not yet fully specified)

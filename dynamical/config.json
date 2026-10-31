@@ -20,7 +20,8 @@
         "enabled": true,
         "period_tolerance": 0.001,
         "max_period": 50,
-        "min_steps": 2
+        "min_steps": 2,
+        "max_window_period": 6
       },
       "lyapunov": {
         "r_min": 2.5,

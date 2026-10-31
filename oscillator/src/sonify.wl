@@ -89,8 +89,16 @@ SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
    sweep announces; here they are placed from the sweep's own detected
    periods (dynamical places its markers at literature values of r).
    Then the spoken period changes ("period two", "chaos", "window,
-   period six") of STEMPeriodAnnouncementPlan, mixed by
+   period six") of plan (SweepAnnouncementPlan), mixed by
    STEMMixAnnouncements. *)
+
+(* SweepAnnouncementPlan — the words of a sweep over gammas with these
+   detected periods: STEMPeriodAnnouncementPlan (a change counts after
+   minSteps steps; inside the chaos only windows of period <= maxWindow),
+   then the doubling words moved to the bisected thresholds (anchors,
+   CascadeAnchors). Shared by sweep and lyapunov modes. *)
+SweepAnnouncementPlan[gammas_List, periods_List, minSteps_Integer, maxWindow_, anchors_Association] :=
+  STEMAnchorAnnouncements[STEMPeriodAnnouncementPlan[periods, minSteps, maxWindow], gammas, anchors];
 $sweepMarkers = <|
   "first_bifurcation" -> <|"freq" -> 660.0, "dur" -> 0.08|>,
   "chaos_onset"       -> <|"freq" -> 440.0, "dur" -> 0.12|>,
@@ -105,9 +113,9 @@ SweepMarkerSteps[plan_List] :=
     "window"            -> SelectFirst[plan, StringStartsQ[#["text"], "window"] &, <|"step" -> Missing[]|>]["step"]|>];
 
 SonifySweepDDP[sweep_Association, quantity_String, noteDuration_?NumericQ, notesPerStep_Integer,
-               minSteps_Integer, announce_, sr_Integer] :=
+               plan_List, announce_, sr_Integer] :=
   Module[{nSteps = Length[sweep["gammas"]], stepDur = notesPerStep noteDuration, vals, range, x, t, sp,
-          left, right, plan, markers, stepTimes, mixed},
+          left, right, markers, stepTimes, mixed},
     vals  = SweepQuantity[#, quantity] & /@ sweep["samples"];
     range = MinMax[vals];
     If[range[[2]] - range[[1]] < 10^-9, range = range + {-0.5, 0.5}];
@@ -116,7 +124,6 @@ SonifySweepDDP[sweep_Association, quantity_String, noteDuration_?NumericQ, notes
     t  = Flatten[Table[stepTimes[[k]] + (j - 1) noteDuration, {k, nSteps}, {j, Min[notesPerStep, Length[vals[[k]]]]}]];
     sp = Flatten[With[{v = Take[#, UpTo[notesPerStep]]}, Abs[v - Prepend[Most[v], First[v]]]] & /@ vals];
     {left, right} = Most[SynthesizeDiscreteNotes[x, sp, t, noteDuration, sr, range]];
-    plan = STEMPeriodAnnouncementPlan[sweep["periods"], minSteps];
     markers = SweepMarkerSteps[plan];
     KeyValueMap[({left, right} = OverlayEvent[left, right, $sweepMarkers[#1]["freq"], $sweepMarkers[#1]["dur"],
                    0.7, stepTimes[[#2]], sr]) &, markers];
@@ -126,4 +133,88 @@ SonifySweepDDP[sweep_Association, quantity_String, noteDuration_?NumericQ, notes
     <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "range" -> range, "stepDuration" -> stepDur,
       "stepTimes" -> stepTimes, "noteValues" -> x, "noteTimes" -> t, "plan" -> plan,
       "markers" -> markers, "announcements" -> mixed["events"], "dropped" -> mixed["dropped"]|>
+  ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+(* As dynamical's divergence mode: the two pendulums in the two channels
+   (hard left: started at -Pi/2; hard right: -Pi/2 + delta), the
+   separation voice in the centre, a saturation marker once. Each
+   pendulum is iterate mode's tone without the pan: pitch from its own
+   wrapped angle (AnglePitchHz), volume from its speed over -24..0 dB,
+   with the largest speed of the two runs shared, so the channels are
+   identical while the pendulums are. The click at every drive maximum
+   is in both channels. The separation voice is stem-core's
+   STEMSeparationTone (dynamical's): delta at 220 Hz, |delta phi| = Pi two
+   octaves higher, linear in Log10 between; it holds at the top once the
+   pendulums are a half turn apart, which is where the curve levels off
+   (Taylor's footnote: delta phi cannot grow without bound). The
+   saturation marker is dynamical's 1320 Hz, 0.12 s, at the first time
+   |delta phi| reaches Pi. Below delta the voice falls as far as it rises
+   above it: separations below delta^2 / Pi (as many decades under delta
+   as Pi is over it) hold at the bottom, 55 Hz, two octaves under 220 Hz
+   — dynamical's span at its delta of 1e-6 (floor 1e-12). A fixed floor of
+   1e-12 put delta = 1e-3 runs at 6 Hz, below hearing. *)
+$divergenceSaturationMarker = <|"freq" -> 1320.0, "dur" -> 0.12|>;
+DivergenceSeparationFloor[delta_?NumericQ] := N[delta^2 / Pi];
+
+PendulumTone[run_Association, tSim_List, minHz_?NumericQ, maxHz_?NumericQ, speedMax_?NumericQ, sr_Integer] :=
+  Module[{freq = AnglePitchHz[WrapAngle[run["phi"][tSim]], minHz, maxHz], volDB},
+    volDB = Rescale[Abs[run["dphi"][tSim]], {0.0, speedMax}, $oscillatorVolumeRangeDB];
+    0.6 Sin[2.0 Pi Accumulate[freq] / sr] 10.0^(volDB / 20.0)];
+
+SonifyDivergenceDDP[dr_Association, an_Association, secondsPerPeriod_?NumericQ, minHz_?NumericQ,
+                    maxHz_?NumericQ, sr_Integer] :=
+  Module[{a = dr["a"], b = dr["b"], nP, T, nS, tSim, speedMax, left, right, click, sep, sepTone, markerTime,
+          clickTimes},
+    nP = a["periods"]; T = a["T"];
+    nS   = Round[nP * secondsPerPeriod * sr];
+    tSim = N[Range[0, nS - 1]] / sr * (T / secondsPerPeriod);
+    speedMax = Max[Abs[a["dphi"][tSim]], Abs[b["dphi"][tSim]], 10^-12];
+    left  = PendulumTone[a, tSim, minHz, maxHz, speedMax, sr];
+    right = PendulumTone[b, tSim, minHz, maxHz, speedMax, sr];
+    click = MarkerBurst[$oscillatorClick, sr];
+    clickTimes = N[Range[0, nP - 1] * secondsPerPeriod];
+    Scan[(AddBurst[left, click, Round[# sr] + 1]; AddBurst[right, click, Round[# sr] + 1]) &, clickTimes];
+    (* one separation per grid point of DivergenceAnalysis (T / 1000) *)
+    sep = an["d"];
+    sepTone = STEMSeparationTone[sep, dr["delta"], N[Pi], DivergenceSeparationFloor[dr["delta"]],
+      secondsPerPeriod (an["ts"][[2]] - an["ts"][[1]]) / T, nS, sr];
+    left  += Sqrt[0.5] sepTone;
+    right += Sqrt[0.5] sepTone;
+    markerTime = If[NumericQ[an["tPi"]], an["tPi"] / T secondsPerPeriod, Missing[]];
+    If[NumericQ[markerTime],
+      {left, right} = OverlayEvent[left, right, $divergenceSaturationMarker["freq"], $divergenceSaturationMarker["dur"],
+        0.7, markerTime, sr]];
+    <|"leftBuf" -> left, "rightBuf" -> right, "nSamples" -> nS, "markerTime" -> markerTime,
+      "clickTimes" -> clickTimes, "separationHz" -> MinMax[STEMSeparationHz[sep, dr["delta"], N[Pi], DivergenceSeparationFloor[dr["delta"]]]]|>
+  ];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+(* Dynamical's lyapunov sound (stem-core STEMLyapunovTones): a reference
+   tone at refHz (lambda = 0) and the lambda1 tone refHz *
+   2^(lambda1 * octavesPerUnit), harmonics 1, 0.25, 0.12, gliding through
+   the grid; lambda1 below `floor` sounds at the floor. One grid step
+   lasts secondsPerStep (0.64 s, the sweep's 8 x 0.08 s), so a gamma is
+   heard at the same time as in sweep mode, and the markers and words are
+   sweep mode's (the same plan, the same SweepMarkerSteps). *)
+SonifyLyapunovDDP[gammas_List, lambda1_List, floor_?NumericQ, secondsPerStep_?NumericQ, refHz_?NumericQ,
+                  octavesPerUnit_?NumericQ, plan_List, announce_, sr_Integer] :=
+  Module[{n = Length[gammas], durSec, tones, left, right, stepTimes, markers, mixed},
+    durSec = (n - 1) secondsPerStep;
+    tones = STEMLyapunovTones[Max[#, floor] & /@ lambda1, durSec, refHz, octavesPerUnit, sr];
+    left = tones["mono"]; right = tones["mono"];
+    stepTimes = Table[(k - 1) secondsPerStep, {k, n}];
+    markers = SweepMarkerSteps[plan];
+    KeyValueMap[({left, right} = OverlayEvent[left, right, $sweepMarkers[#1]["freq"], $sweepMarkers[#1]["dur"],
+                   0.7, stepTimes[[#2]], sr]) &, markers];
+    mixed = If[TrueQ[announce], STEMMixAnnouncements[left, right, plan, stepTimes, sr],
+      <|"left" -> left, "right" -> right, "events" -> {}, "dropped" -> {}|>];
+    <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "stepTimes" -> stepTimes, "stepDuration" -> secondsPerStep,
+      "plan" -> plan, "markers" -> markers, "announcements" -> mixed["events"], "dropped" -> mixed["dropped"],
+      "toneHzRange" -> MinMax[tones["freq"]], "gainRangeDB" -> 20.0 Log10[MinMax[tones["gain"]]],
+      "clearance" -> LyapunovHarmonicClearance[floor, octavesPerUnit]|>
   ];

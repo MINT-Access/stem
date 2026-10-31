@@ -1,5 +1,10 @@
 #!/usr/bin/env wolframscript
 
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "harness.wl"}]];
+STEMTestGuard[];
+
 (* stem-core/tests/test_platform.wl — the platform description strings
    (stem-core/src/platform.wl) from fixed inputs: macOS major version to
    name, Windows build number to product, the Linux form, and that the

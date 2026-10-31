@@ -33,6 +33,8 @@
      bifurcation.wl   — STEMSequencePeriod, STEMBisectThreshold,
                         STEMPeriodIntervals, STEMPeriodAnnouncementPlan,
                         STEMMixAnnouncements (bifurcation sweeps)
+     tones.wl         — STEMLyapunovTones, STEMSeparationTone and the
+                        Lyapunov tone helpers (glide tones)
      runapp.wl        — STEMRunApp, STEMRunExperiments (run a main.wl
                         in this kernel, as demo.wl does)
      hilbert.wl       — HilbertTraversalOrder
@@ -59,6 +61,7 @@ Get[FileNameJoin[{$stemCoreRoot, "src", "speech.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "narration.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "notes.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "bifurcation.wl"}]];
+Get[FileNameJoin[{$stemCoreRoot, "src", "tones.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "runapp.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "hilbert.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "platform.wl"}]];

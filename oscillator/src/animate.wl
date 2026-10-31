@@ -128,3 +128,98 @@ AnimateSweep[sweep_Association, quantity_String, markerSteps_Association, outGIF
     ExportGIF[frames, outGIF, plan];
     {plan["FrameCount"], plan["FrameRate"]}
   ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+(* Left: both pendulums (blue: from -Pi/2, orange: from -Pi/2 + delta),
+   drawn one over the other, so they look like one until they separate.
+   Right: Log10|delta phi| against t up to now, with the start separation
+   and |delta phi| = Pi as dashed lines. The header has the same fixed
+   size as iterate mode's. Same timing contract: still during the intro,
+   secondsPerPeriod per drive period, still during the outro. *)
+$divergenceBlue = RGBColor[0.35, 0.75, 1.0];
+
+RenderDivergenceFrame[dr_Association, an_Association, tNow_?NumericQ, yRange_List] :=
+  Module[{a = dr["a"], b = dr["b"], T = dr["a"]["T"], p = dr["a"]["params"], pa, pb, pend, plot, sel, header},
+    pa = a["phi"][tNow]; pb = b["phi"][tNow];
+    pend = Graphics[{
+        {GrayLevel[0.35], Dashed, Circle[{0, 0}, 1.0]},
+        {GrayLevel[0.5], Line[{{-0.5, 1.22}, {0.5, 1.22}}]},
+        {$oscillatorOrange, AbsoluteThickness[5], Line[{{0, 1.22}, {0.5 Cos[p["omega"] tNow], 1.22}}]},
+        {$oscillatorOrange, AbsoluteThickness[3], Line[{{0, 0}, {Sin[pb], -Cos[pb]}}]},
+        {$oscillatorOrange, Disk[{Sin[pb], -Cos[pb]}, 0.11]},
+        {$divergenceBlue, AbsoluteThickness[3], Line[{{0, 0}, {Sin[pa], -Cos[pa]}}]},
+        {$divergenceBlue, Disk[{Sin[pa], -Cos[pa]}, 0.08]},
+        {White, Disk[{0, 0}, 0.04]},
+        Text[Style["drive", GrayLevel[0.7], 10], {-0.75, 1.22}]},
+      PlotRange -> {{-1.35, 1.35}, {-1.3, 1.4}}, ImageSize -> {300, 300}, Background -> Black];
+    sel = Select[Transpose[{an["ts"], an["d"]}][[;; ;; 20]], #[[1]] <= tNow &];
+    plot = Graphics[{
+        {GrayLevel[0.45], Dashed, Line[{{0, Log10[dr["delta"]]}, {a["periods"] T, Log10[dr["delta"]]}}],
+                                  Line[{{0, Log10[N[Pi]]}, {a["periods"] T, Log10[N[Pi]]}}]},
+        {White, AbsoluteThickness[1.2], If[Length[sel] > 1, Line[{#[[1]], Log10[Max[#[[2]], 10^-12]]} & /@ sel], {}]}},
+      PlotRange -> {{0, a["periods"] T}, yRange}, AspectRatio -> 1, ImageSize -> {300, 300},
+      Background -> Black, Frame -> True, FrameStyle -> Directive[White, Thin], FrameTicksStyle -> Directive[White, 9],
+      FrameLabel -> {Style["t (drive periods)", White, 10], Style["Log10 |\[CapitalDelta]\[Phi]|", White, 10]}];
+    header = Style["\[Gamma] = " <> FmtDec[dr["gamma"], 4] <> "   \[CapitalDelta] = " <> FmtN[dr["delta"], 2] <>
+      "   t = " <> FmtDec[tNow / T, 1] <> " T   |\[CapitalDelta]\[Phi]| = " <> FmtN[Abs[pb - pa], 3], White, 11];
+    Grid[{{Pane[Style[header, LineBreakWithin -> False], ImageSize -> {600, 20}, Alignment -> Center,
+                ImageSizeAction -> "Clip"], SpanFromLeft}, {pend, plot}},
+      Background -> Black, Spacings -> {1, 0.6}]
+  ];
+
+AnimateDivergence[dr_Association, an_Association, outGIF_String, timing_Association, Optional[fps_?NumericQ, 10]] :=
+  Module[{plan, nP = dr["a"]["periods"], T = dr["a"]["T"], times, tSims, yr, frames},
+    plan  = GIFFramePlan[timing["total"], fps];
+    times = (Range[plan["FrameCount"]] - 0.5) * plan["FrameDelay"];
+    tSims = Clip[(times - timing["intro"]) / timing["secondsPerPeriod"], {0.0, N[nP]}] * T;
+    yr = {Max[-12, Floor[Log10[Max[Min[an["d"]], 10^-12]]]], 1};
+    Print["  Rendering ", plan["FrameCount"], " frames at ", FmtDec[plan["FrameRate"]], " fps (",
+          FmtDec[plan["FrameDelay"]], " s per frame, ", FmtDec[plan["GIFDuration"]], " s in total)."];
+    frames = RenderDivergenceFrame[dr, an, #, yr] & /@ tSims;
+    ExportGIF[frames, outGIF, plan];
+    {plan["FrameCount"], plan["FrameRate"]}
+  ];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+(* lambda1 (cyan) and lambda2 (grey) against gamma, drawn from left to
+   right as the sweep advances, a white line at lambda = 0, the floor of
+   the sound as a dashed line, the markers as dashed grey lines and a
+   red cursor; sweep mode's timing (one grid step per secondsPerStep).
+   lambda2 is drawn only when it lies within the plot range. *)
+RenderLyapunovFrame[gs_List, l1_List, l2_List, upToStep_Integer, yRange_List, floor_?NumericQ,
+                    markerGammas_List] :=
+  Module[{cur = gs[[upToStep]], pts1, pts2},
+    pts1 = Transpose[{gs[[;; upToStep]], l1[[;; upToStep]]}];
+    pts2 = Select[Transpose[{gs[[;; upToStep]], l2[[;; upToStep]]}], yRange[[1]] <= #[[2]] <= yRange[[2]] &];
+    Graphics[{
+        {GrayLevel[0.7], Line[{{First[gs], 0}, {Last[gs], 0}}]},
+        {GrayLevel[0.45], Dashed, Line[{{First[gs], floor}, {Last[gs], floor}}]},
+        Map[{Dashed, GrayLevel[0.55], Line[{{#, yRange[[1]]}, {#, yRange[[2]]}}]} &, markerGammas],
+        {GrayLevel[0.5], PointSize[0.004], Point[pts2]},
+        {RGBColor[0.2, 0.9, 0.9], AbsoluteThickness[1.2], Line[pts1]},
+        {Red, Thickness[0.004], Line[{{cur, yRange[[1]]}, {cur, yRange[[2]]}}]}},
+      PlotRange -> {MinMax[gs] + {-1, 1} 10^-9, yRange}, AspectRatio -> 0.7,
+      Background -> Black, ImageSize -> {600, 420}, Frame -> True, FrameStyle -> Directive[White, Thin],
+      FrameLabel -> {Style["\[Gamma]", White, 11], Style["Lyapunov exponent (per drive period)", White, 11]},
+      PlotLabel -> Style["Driven damped pendulum: \[Gamma] = " <> FmtDec[cur, 4] <> "   \[Lambda]1 = " <>
+        FmtN[l1[[upToStep]], 3], White, 11],
+      Axes -> False]
+  ];
+
+AnimateLyapunovDDP[gs_List, l1_List, l2_List, floor_?NumericQ, markerSteps_Association, outGIF_String,
+                   timing_Association, Optional[nFrames_Integer, 150]] :=
+  Module[{plan, n = Length[gs], times, indices, yr, frames},
+    yr = {Min[floor, Min[l1]] - 0.2, Max[0.5, Max[l1]] + 0.2};
+    plan = GIFFramePlan[timing["total"], nFrames / timing["total"]];
+    times   = (Range[plan["FrameCount"]] - 0.5) * plan["FrameDelay"];
+    indices = Clip[Floor[(times - timing["intro"]) / timing["stepDuration"]] + 1, {1, n}];
+    Print["  Rendering ", Length[indices], " exponent-curve frames at ", FmtDec[plan["FrameRate"]], " fps (",
+          FmtDec[plan["FrameDelay"]], " s per frame, ", FmtDec[plan["GIFDuration"]], " s in total)."];
+    frames = RenderLyapunovFrame[gs, l1, l2, #, yr, floor, gs[[Values[markerSteps]]]] & /@ indices;
+    ExportGIF[frames, outGIF, plan];
+    {plan["FrameCount"], plan["FrameRate"]}
+  ];

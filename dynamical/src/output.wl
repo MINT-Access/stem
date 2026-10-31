@@ -179,10 +179,14 @@ PrintSweepAnnouncements[sweepModel_Association, sweepResult_Association, setting
       Return[Null]];
     Print["  The period at each r step is detected from its ", sweepModel["nAttractor"],
           " recorded points with tolerance ", FmtN[settings["tolerance"], 3],
-          ", and a change is spoken once it holds for ", settings["minSteps"], " steps."];
+          ", and a change is spoken once it holds for ", settings["minSteps"], " steps; inside the chaos only windows of period ",
+          settings["maxWindowPeriod"], " or less are spoken."];
     If[sweepResult["announcements"] === {}, Print["  No period change is spoken in this r range."]];
-    Scan[Print["  At r = ", FmtDec[rValues[[#["step"]]], 4], " the sweep says \"", #["text"], "\", ",
-               FmtDec[introSec + #["time"], 2], " s into the audio."] &, sweepResult["announcements"]];
+    Scan[Function[e, With[{pl = SelectFirst[sweepResult["plan"], #["step"] === e["step"] && #["text"] === e["text"] &]},
+      Print["  At r = ", FmtDec[rValues[[e["step"]]], 4], " the sweep says \"", e["text"], "\", ",
+            FmtDec[introSec + e["time"], 2], " s into the audio",
+            If[TrueQ[pl["anchored"]], ", at its known value (the grid first shows it at r = " <>
+              FmtDec[rValues[[pl["detectedStep"]]], 4] <> ")", ""], "."]]], sweepResult["announcements"]];
     Scan[Print["  The announcement \"", #, "\" was left out because it would have run past the end of the notes."] &,
       sweepResult["droppedAnnouncements"]];
   ];

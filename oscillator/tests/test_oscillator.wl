@@ -1,12 +1,19 @@
 #!/usr/bin/env wolframscript
 
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "..", "..", "stem-core", "tests", "harness.wl"}]];
+STEMTestGuard[];
+
 (* oscillator/tests/test_oscillator.wl -- unit tests for the driven damped
    pendulum model: the period detector on synthetic sequences, the wrap
    function, the rotation count, correctness checks 1-3 and 5 at reduced
    run length, the sonification's length and clicks, and the narration
    conventions; for sweep mode the period-interval listing and the
    announcements on synthetic data, the threshold bisection on the
-   logistic map (r1 = 3), and checks 13-15 at reduced resolution.
+   logistic map (r1 = 3), and checks 13-15 at reduced resolution; the
+   Benettin exponent routine on constant matrices, the exponent sum of the
+   unforced damped pendulum, and checks 16-20 at reduced resolution.
    Exit 1 on any failure. *)
 
 $CharacterEncoding = "UTF8";
@@ -207,6 +214,17 @@ Module[{gs = {1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8},
     NarrationConventionIssues[STEMAnnouncementSentence["chaos"]] === {}];
   AssertTrue["STEMStablePeriods marks runs shorter than minSteps unsettled",
     STEMStablePeriods[per, 2][[8]] === Missing["Unsettled"] && STEMStablePeriods[per, 2][[3]] === 2];
+  AssertTrue["inside chaos, windows above maxWindowPeriod count as chaos (period 12 is not spoken)",
+    STEMPeriodAnnouncementPlan[{1, 1, Missing["NoPeriod"], 12, Missing["NoPeriod"], 3, 3}, 1, 6][[All, "text"]] ===
+      {"chaos", "window, period three"}];
+  AssertTrue["maxWindowPeriod does not touch the cascade before the first chaos (period sixteen stays)",
+    STEMPeriodAnnouncementPlan[{1, 2, 4, 8, 16, Missing["NoPeriod"]}, 1, 6][[All, "text"]] ===
+      {"period two", "period four", "period eight", "period sixteen", "chaos"}];
+  With[{pl = STEMAnchorAnnouncements[STEMPeriodAnnouncementPlan[per, 1], gs, <|"period two" -> 1.25, "chaos" -> 9.9|>]},
+    AssertTrue["an anchor moves its word to the first step at or past its value, keeping where the grid saw it",
+      pl[[1, "text"]] === "period two" && pl[[1, "step"]] == 4 && pl[[1, "detectedStep"]] == 3 && pl[[1, "anchorValue"]] == 1.25];
+    AssertTrue["an anchor outside the grid moves nothing, and windows are not anchored",
+      pl[[2, "step"]] == 6 && !pl[[2, "anchored"]] && pl[[3, "text"]] === "window, period six" && pl[[3, "step"]] == 8]];
   AssertTrue["SweepGrid gives the literal decimals (1.081 is 1.081)",
     With[{g = SweepGrid[1.06, 1.087, 0.0001]}, Length[g] == 271 && g[[211]] === 1.081 && g[[-1]] === 1.087]];
 ];
@@ -249,6 +267,50 @@ Module[{p = DDPParameters[], sw},
   With[{s = Block[{Print}, sw[{1.0779, 1.078, 1.0781}]]},
     AssertTrue["check 14: period 2 at 1.078, and its samples equal the iterate path's at the same n",
       With[{c = IterateConsistencyCheck[p, Join[s, <|"periods" -> s["periods"]|>]]}, c["entries"][[1, "pass"]] && c["entries"][[1, "period"]] === 2]]];
+];
+Print[""];
+
+(* -- Lyapunov exponents: the renormalised routine ---------------------- *)
+Print["-- STEMLyapunovSpectrum (Benettin) --"];
+Module[{a1 = {{-1.0, 2.0}, {0.0, -3.0}}, a2 = {{0.5, 1.0}, {-1.0, 0.5}}, e1, e2, r1, r2},
+  e1 = MatrixExp[a1 0.1]; e2 = MatrixExp[a2 0.1];
+  r1 = STEMLyapunovSpectrum[Function[x, {e1 . x, e1}], {1.0, 0.0}, 2000, 0.1];
+  r2 = STEMLyapunovSpectrum[Function[x, {e2 . x, e2}], {1.0, 0.0}, 2000, 0.1];
+  AssertTrue["a constant matrix with eigenvalues -1 and -3 gives exponents -1 and -3 (to 1e-10)",
+    Max[Abs[r1["exponents"] - {-1, -3}]] < 10^-10];
+  AssertTrue["a complex pair 0.5 +- i gives 0.5 and 0.5 (to 1e-10)", Max[Abs[r2["exponents"] - {0.5, 0.5}]] < 10^-10];
+  AssertTrue["the exponents add up to the trace (Log det per unit time)", Abs[Total[r1["exponents"]] + 4] < 10^-10];
+];
+Module[{p = DDPParameters[], fs, r},
+  fs = DDPFlowSystem[p];
+  r = DDPLyapunov[fs, 0.0, {0.1, 0.0}, 50];
+  AssertTrue["damped unforced pendulum (gamma = 0): lambda1 + lambda2 = -2 beta to 1e-9",
+    Abs[Total[r["exponents"]] + 2 p["beta"]] < 10^-9];
+  AssertTrue["damped unforced pendulum: both exponents within 0.05 of -beta (a decaying spiral)",
+    Max[Abs[r["exponents"] + p["beta"]]] < 0.05];
+];
+Print[""];
+
+(* -- Checks 16-20 at reduced resolution -------------------------------- *)
+(* Divergence runs of 22 periods instead of 40; exponents averaged over 300
+   periods after a 300-period transient instead of 1000 after 500; check
+   18 on a three-point grid. Check 19 keeps its 3000 periods: the
+   linear exponents converge only as 1/N (1000 periods leave 2e-3). *)
+Print["-- Checks 16-20 (reduced resolution) --"];
+Module[{p = DDPParameters[], sys, fs, ch, wi, sw, ex, c18, c19, c20},
+  sys = DDPSystem[p, 22]; fs = DDPFlowSystem[p];
+  ch = DivergenceAnalysis[DivergenceRuns[sys, 1.105, 10^-4]];
+  wi = DivergenceAnalysis[DivergenceRuns[sys, 1.13, 10^-3]];
+  AssertTrue["check 16: chaos exceeds 1 by cycle 16 with a positive growth slope", DivergenceChaosCheck[ch]["pass"]];
+  AssertTrue["check 17: window falls at least 4 orders from cycle 8 to 20", DivergenceWindowCheck[wi]["pass"]];
+  sw = Block[{Print}, SweepRun[p, {1.07, 1.105, 1.13}, -Pi / 2, 0.0, 300, 20, 10^-3, 10]];
+  ex = Block[{Print}, LyapunovSweepDDP[fs, sw, 100]];
+  c18 = ExponentSumCheck[p, ex["lambda1"], ex["lambda2"], sw["gammas"]];
+  AssertTrue["check 18: lambda1 + lambda2 = -2 beta at every grid point within 1e-3", c18["pass"]];
+  c19 = LinearExponentCheck[p, fs, 3000];
+  AssertTrue["check 19: linear lambda1 = lambda2 = -beta within 1e-3", c19["pass"]];
+  c20 = ExponentPointsCheck[p, fs, {1.066376, 1.079315, 1.082084, 1.08268}, 300, 300];
+  AssertTrue["check 20: lambda1 within 0.02 of 0 at the thresholds and of the expected sign at Taylor's values", c20["pass"]];
 ];
 Print[""];
 

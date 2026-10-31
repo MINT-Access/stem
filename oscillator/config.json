@@ -29,7 +29,23 @@
         "samples": 100,
         "period_tolerance": 0.001,
         "max_period": 50,
-        "announce_min_steps": 1
+        "announce_min_steps": 1,
+        "announce_max_window_period": 6
+      },
+      "divergence": {
+        "preset": "chaos",
+        "gamma": 1.105,
+        "delta": 0.0001,
+        "n_periods": 40
+      },
+      "lyapunov": {
+        "preset": "cascade",
+        "gamma_start": 1.06,
+        "gamma_end": 1.087,
+        "gamma_step": 0.0001,
+        "average_periods": 200,
+        "check_periods": 1000,
+        "linear_periods": 3000
       }
     }
   },
@@ -39,6 +55,13 @@
     "sweep": {
       "note_duration": 0.08,
       "notes_per_step": 8,
+      "announcements": true
+    },
+    "lyapunov": {
+      "seconds_per_step": 0.64,
+      "reference_hz": 220,
+      "octaves_per_unit": 1.0,
+      "floor": -1.5,
       "announcements": true
     },
     "pitch": {

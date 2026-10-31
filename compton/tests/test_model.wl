@@ -1,5 +1,10 @@
 #!/usr/bin/env wolframscript
 
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "..", "..", "stem-core", "tests", "harness.wl"}]];
+STEMTestGuard[];
+
 (* ========================================================
    tests/test_model.wl — Unit tests for the compton scattering model
    Usage: wolframscript -file tests/test_model.wl

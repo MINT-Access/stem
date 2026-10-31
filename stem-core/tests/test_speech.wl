@@ -1,5 +1,10 @@
 #!/usr/bin/env wolframscript
 
+(* Exit 1 if this file stops before its Results line (syntax error, abort,
+   uncaught Throw): stem-core/tests/harness.wl. *)
+Get[FileNameJoin[{DirectoryName[$InputFileName], "harness.wl"}]];
+STEMTestGuard[];
+
 (* stem-core/tests/test_speech.wl — STEMSpeakToBuffer, STEMSpeechAvailable
    and STEMResampleLinear (stem-core/src/speech.wl).
 

@@ -11,15 +11,25 @@ and its route to chaos, after Taylor, *Classical Mechanics*, chapter 12
 and check value. Defaults: omega = 2π (drive period T = 1), omega0 =
 1.5 omega, beta = omega0 / 4, phi'(0) = 0.
 
-Tasks 1 and 2 of 3 are done: the model, `iterate` mode and checks 1–9;
-`sweep` mode (bifurcation diagram over gamma) and checks 10–15. Planned:
-`divergence` and `lyapunov` (after dynamical/'s modes of the same names).
-The model is structured for them (decision 1).
+All four modes exist: `iterate` (checks 1–9), `sweep` (the bifurcation
+diagram over gamma, checks 10–15), `divergence` (two pendulums started
+1e-4 or 1e-3 apart, checks 16–17) and `lyapunov` (lambda1 and lambda2
+over gamma, checks 18–21); the last three follow dynamical/'s modes of
+the same names and share their sound through stem-core.
 
 | Mode | gamma | Time axis | Output |
 |------|-------|-----------|--------|
 | `iterate` | fixed (preset or custom) | drive periods, `seconds_per_period` s each | Stereo WAV (spoken intro, tone + clicks + transient marker, spoken outro); pendulum + phase-portrait GIF; Poincaré-sample CSV |
 | `sweep` | a grid (preset or custom) | gamma steps, 8 notes × 0.08 s each | Stereo WAV (spoken intro, dynamical's sweep notes + markers + spoken period changes, spoken outro); progressive bifurcation-diagram GIF; CSV of every Poincaré sample |
+| `divergence` | fixed (preset or custom) | 40 drive periods, `seconds_per_period` s each | Stereo WAV (the two pendulums left and right, separation voice in the centre, saturation marker, clicks; spoken intro/outro padded across presets); two pendulums + Log10\|Δφ\| GIF; CSV every T/20 |
+| `lyapunov` | the sweep presets' grids | gamma steps, 0.64 s each (as sweep) | Stereo WAV (λ1 tone against a 220 Hz reference, sweep's markers and words); progressive λ1(γ) GIF; CSV of λ1, λ2 per gamma |
+
+Divergence presets (gamma, delta): `chaos` (1.105, 1e-4; the config
+default), `window` (1.13, 1e-3), `rolling` (1.503, 1e-3), `period2`
+(1.078, 1e-3), `linear` (0.2, 1e-3); both pendulums start at −π/2 and
+−π/2 + delta with phi'(0) = 0. Lyapunov presets are the sweep presets
+(`cascade`, the default, `talk`, `overview`). Files:
+`divergence_<preset>_…`, `lyapunov_<preset>_…`.
 
 Sweep presets (gamma range, step, plotted quantity, announce after):
 `cascade` (1.0600–1.0870, 0.0001, phi, 1 step; the config default),
@@ -220,11 +230,72 @@ first period doubling, 440 Hz chaos onset, 528 Hz first window), placed
 from the sweep's own detected periods. On top, the sweep speaks its
 period changes ("period two", "chaos", "window, period six"; stem-core
 `STEMPeriodAnnouncementPlan` and `STEMMixAnnouncements`), which
-dynamical's sweep now does too. A change counts once it holds for the
+dynamical's sweep now does too. The doubling words are spoken at the
+bisected thresholds γ1..γ4 (`CascadeThresholds`, stem-core
+`STEMAnchorAnnouncements`), not where the grid first shows them (from
+1.0661 for γ1 = 1.066376); this applies only to sweeps from the
+cascade's φ(0) = −π/2, φ'(0) = 0, whose thresholds they are. Windows
+stay where the grid finds them, and inside the chaos only windows of
+period ≤ 6 are spoken (`announce_max_window_period`); a longer one
+counts as chaos. A change counts once it holds for the
 preset's `minSteps`: 1 for cascade and talk (their windows are a single
 step), 3 for overview (whose windows of one or two steps would crowd the
-words). Words never overlap: in the cascade's chaos 7 of its 15 words wait,
-up to 3.9 s behind their step (talk: 6 of 13, up to 2.4 s; overview: none).
+words). Words never overlap; with the window limit no word waits in the
+cascade (7 words) or talk (5); before it the cascade spoke 15, 7 of them
+up to 3.9 s late.
+
+### 11. Divergence mode: unwrapped |Δφ|, a voice that holds at π
+
+Two DDPRuns of 40 periods from −π/2 and −π/2 + δ. |Δφ| is the
+difference of the unwrapped angles, as in Taylor's figures and checks 7–8
+(so for `rolling` it grows past 2π, to 53 rad, as the pendulums roll
+different numbers of times). The console gives the first time |Δφ| > 1,
+the first time it reaches π (the 1320 Hz saturation marker), the
+peak-envelope slope and the levelling cycle (`DivergenceAnalysis`).
+
+- **Slope**: for a growing run the least-squares slope of ln|Δφ| at its
+  local peaks up to |Δφ| = 1 (check 7's method); for a converging run at
+  the per-cycle peaks from the largest down to the 1e-7 floor. Fitting
+  converging runs on their local peaks (first draft) gave −0.09 for the
+  window, because most of those peaks are the noise floor; the cycle
+  peaks give −1.27, close to its λ1 = −1.35 (period2 −0.16 vs −0.12,
+  linear −2.24 vs −β = −2.36).
+- **Separation voice** (stem-core `STEMSeparationTone`, dynamical's):
+  δ at 220 Hz, π at 880 Hz, linear in Log10, holding at the top beyond π
+  (where the curve levels off). Its floor is δ²/π, as many decades under
+  δ as π is over it, so the bottom is 55 Hz as in dynamical; a fixed
+  1e-12 floor sent δ = 1e-3 runs down to 6 Hz.
+- The two pendulum voices are iterate mode's tone, hard left and right,
+  with one shared speed scale so they are identical while the pendulums
+  are; clicks at the drive maxima in both channels.
+- Narration is padded to the longest intro and outro of the five
+  presets (as dynamical's divergence), so all render to 64.29 s.
+- Checks 16–17 are computed here from the 40-period chaos and window
+  runs; checks 7–8 stay in the block every run computes (100 periods).
+  Two homes on purpose: 7–8 guard the model in every mode, 16–17 the
+  runs this mode actually plays.
+
+### 12. Lyapunov mode: Benettin over drive periods, sweep's grid and words
+
+At each γ the sweep's run (`SweepRun`, same transient, samples and
+tolerance) gives the period and the words; λ1 and λ2 then come from
+stem-core `STEMLyapunovSpectrum` on `DDPFlowSystem`: one step is one
+drive period (state and variational matrix), QR every period, averaged
+over 200 periods from the first recorded sample (0.45–0.53 s per γ).
+Units: per unit time = per drive period (T = 1).
+
+- λ1 + λ2 = −2β to about 1e-10 (check 18): QR keeps det exactly, so
+  this tests the variational integration (Liouville) more than the
+  method itself.
+- At γ = 0.2 the multipliers are a complex pair of modulus e^(−βT), so
+  the finite-time exponents approach −β only as 1/N: 200 periods leave
+  0.01, 1000 leave 2e-3, 3000 leave 1e-4 (check 19 uses 3000).
+- The sound is dynamical's (stem-core `STEMLyapunovTones`), one γ step
+  per 0.64 s like sweep, with the sweep's markers and words at the same
+  steps. The floor is −1.5 (spec); with 1 octave per unit that puts the
+  λ tone's 2nd harmonic through the reference at λ = −1 (a false beat;
+  the console warns) and the A-weighting correction up to +11.5 dB at
+  78 Hz (dynamical's −0.5 floor keeps it within +3.3 dB).
 
 ## The nine correctness checks
 
@@ -274,6 +345,17 @@ Check 14 also prints how far the iterate presets' own 60-period samples
 are from the sweep's attractor (period2: 2.2e-3, not yet converged;
 period4: 4.9e-7).
 
+## Divergence and Lyapunov checks 16–21
+
+| # | What | Rule | Measured |
+|---|------|------|----------|
+| 16 | divergence `chaos` (1.105, δ 1e-4, 40 periods): first \|Δφ\| > 1; growth slope | by cycle 16; > 0 | t = 14.936; 0.7246 per period (26 peaks) |
+| 17 | divergence `window` (1.13, δ 1e-3): cycle peak 8 → 20 | ≥ 4 orders | 0.0311 → 2.45e-8, 6.1 orders |
+| 18 | λ1 + λ2 + 2β at every grid point | ≤ 1e-3 | 2.9e-11 (cascade, talk), 9.1e-10 (overview) |
+| 19 | γ = 0.2, 3000 periods: λ1, λ2 vs −β = −2.356194 | ≤ 1e-3 | −2.356093, −2.356296 |
+| 20 | λ1 at γ1..γ4 (1000 periods); signs at 1.065, 1.078, 1.081, 1.105, 1.13, 1.503 | \|λ1\| ≤ 0.02; −, −, −, +, −, + | −1.2e-4, −5.4e-4, −4.4e-4, +6.1e-5; −0.049, −0.122, −0.427, +0.700, −1.346, +1.044 |
+| 21 | λ1(1.105) vs divergence growth slope vs Taylor's ln(10⁴)/16 | all positive (sizes not judged) | 0.7002, 0.7246, 0.5756 |
+
 ## Project structure
 
 ```
@@ -286,6 +368,7 @@ oscillator/
   VERIFICATION_iterate_mode.md — measured values of task 1
   VERIFICATION_followup.md     — follow-up before task 2
   VERIFICATION_sweep_mode.md   — measured values of task 2
+  VERIFICATION_divergence_lyapunov.md — measured values of task 3
   src/
     model.wl    — DDPParameters, $oscillatorPresets, $taylorTables, $taylorThresholds,
                   WrapAngle, AngleDifference, RotationCount,
@@ -298,25 +381,35 @@ oscillator/
                   FloquetFlipTest, DDPSampleDistance,
                   $sweepPresets, $taylorCascade, SweepGrid, SweepRun, SweepQuantity, SweepIndex,
                   SweepThresholdCheck, FeigenbaumRatioCheck, GammaCCheck, WindowSixCheck,
-                  IterateConsistencyCheck, OverviewCheck
+                  IterateConsistencyCheck, OverviewCheck, CascadeThresholds, CascadeAnchors,
+                  $divergencePresets, DivergenceRuns, DivergenceAnalysis, DivergenceChaosCheck,
+                  DivergenceWindowCheck, DDPLyapunov, DDPLyapunovAt, LyapunovSweepDDP,
+                  ExponentSumCheck, LinearExponentCheck, ExponentPointsCheck, ChaosRateCheck
     sonify.wl   — MarkerBurst, AddBurst, AnglePitchHz, SonifyIterate,
-                  $sweepMarkers, SweepMarkerSteps, SonifySweepDDP
+                  $sweepMarkers, SweepMarkerSteps, SweepAnnouncementPlan, SonifySweepDDP,
+                  DivergenceSeparationFloor, PendulumTone, SonifyDivergenceDDP, SonifyLyapunovDDP
     speech.wl   — narration text (sentence cache: stem-core narration.wl),
                   SpokenDec, SpokenAngle, SpokenCycles, BuildIterateIntroText/OutroText,
-                  SpokenQuantity, BuildSweepIntroText/OutroText, SweepThresholdsFound
+                  SpokenQuantity, BuildSweepIntroText/OutroText, SweepThresholdsFound,
+                  SpokenSmall, BuildDivergenceIntroText/OutroText, BuildLyapunovIntroText/OutroText
     animate.wl  — PhasePortraitLines, RenderOscillatorFrame, AnimateIterate,
-                  RenderSweepFrame, AnimateSweep
+                  RenderSweepFrame, AnimateSweep, RenderDivergenceFrame, AnimateDivergence,
+                  RenderLyapunovFrame, AnimateLyapunovDDP
     output.wl   — PrintParameters, PrintChecks, PrintPoincareSamples, PrintRunSummary,
                   RotationPhrase, ExportIterateCSV, PrintTiming, PrintNarration,
                   PrintSweepParameters, PrintSweepIntervals, PrintSweepAnnouncements,
-                  PrintSweepThresholds, PrintSweepChecks, ExportSweepCSV
+                  PrintSweepThresholds, PrintSweepChecks, ExportSweepCSV, PrintAnchors,
+                  PrintDivergenceSummary, PrintDivergenceChecks, ExportDivergenceCSV,
+                  PrintLyapunovPoints, PrintLyapunovChecks, ExportLyapunovCSV
                   (ExportNarratedWAV: stem-core narration.wl)
   tests/
     test_oscillator.wl — period detector (synthetic, incl. a rolling period-1 sequence),
                          wrap, rotation count, checks 1-3 and 5 at reduced run length,
                          PoincareSweep, sonification length/clicks, narration conventions;
                          period intervals and announcements (synthetic), STEMBisectThreshold
-                         on the logistic map (r1 = 3), checks 13-15 at reduced resolution
+                         on the logistic map (r1 = 3), checks 13-15 at reduced resolution;
+                         STEMLyapunovSpectrum on constant matrices, the exponent sum of the
+                         unforced pendulum, checks 16-20 at reduced resolution (81 tests)
   output/              — generated files (gitignored)
 ```
 
@@ -331,6 +424,11 @@ wolframscript -file oscillator/main.wl -- --sonification.seconds_per_period=0.5
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep                         # cascade (2.5 min)
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=talk      # 1.5 min
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview  # 7 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence                    # chaos (1 min)
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence --simulation.oscillator.divergence.preset=window
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov                      # cascade (5 min)
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov --simulation.oscillator.lyapunov.preset=talk      # 3.3 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov --simulation.oscillator.lyapunov.preset=overview  # 11.4 min
 wolframscript -file oscillator/main.wl -- --config-dump
 wolframscript -file oscillator/tests/test_oscillator.wl
 wolframscript -file oscillator/experiments.wl
@@ -364,6 +462,12 @@ Sweep: `gamma, period, n, t, phi, phi_wrapped, phi_dot,
 plotted_phi_wrapped | plotted_phi_dot, note, audio_time_s` — one row per
 Poincaré sample (100 per gamma); `period` is empty where none was found;
 `note` is 1 for the 8 samples played, with their time in the WAV.
+
+Divergence: `t, phi_a, phi_a_wrapped, phi_dot_a, phi_b, phi_b_wrapped,
+phi_dot_b, abs_delta_phi, cycle, audio_time_s` — every T/20.
+
+Lyapunov: `gamma, lambda1, lambda2, lambda_sum, period, audio_time_s` —
+one row per gamma (lambda per drive period).
 
 Numbers are written with `NumberForm[x, {16, 10}, ExponentFunction ->
 (Null &)]`: without the ExponentFunction a value such as phi'(0) =
