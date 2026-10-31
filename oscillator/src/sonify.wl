@@ -73,3 +73,57 @@ SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
     <|"leftBuf" -> left, "rightBuf" -> right, "nSamples" -> nS, "pitchRange" -> MinMax[freq],
       "clickTimes" -> clickTimes, "markerTime" -> markerTime, "speedMax" -> speedMax|>
   ];
+
+
+(* ── Sweep mode ──────────────────────────────────────────────────── *)
+
+(* Dynamical's sweep, so both apps speak one language (stem-core
+   notes.wl and bifurcation.wl): at each gamma step the first
+   notesPerStep Poincare samples of the attractor become notes of
+   noteDuration s (period 1 one pitch, period 2 two alternating pitches,
+   a dense cluster in chaos), on the 3-octave minor pentatonic scale over
+   the quantity's range; pan from the value, volume from the change from
+   the previous note. The markers are dynamical's: 660 Hz (0.08 s) where
+   period 2 begins, 440 Hz (0.12 s) where chaos begins, 528 Hz (0.10 s)
+   at the first window after it, each at the start of the step the
+   sweep announces; here they are placed from the sweep's own detected
+   periods (dynamical places its markers at literature values of r).
+   Then the spoken period changes ("period two", "chaos", "window,
+   period six") of STEMPeriodAnnouncementPlan, mixed by
+   STEMMixAnnouncements. *)
+$sweepMarkers = <|
+  "first_bifurcation" -> <|"freq" -> 660.0, "dur" -> 0.08|>,
+  "chaos_onset"       -> <|"freq" -> 440.0, "dur" -> 0.12|>,
+  "window"            -> <|"freq" -> 528.0, "dur" -> 0.10|>|>;
+
+(* SweepMarkerSteps — the step of each marker from the announcement plan:
+   the first "period two", the first "chaos", the first "window, ...". *)
+SweepMarkerSteps[plan_List] :=
+  DeleteMissing[<|
+    "first_bifurcation" -> SelectFirst[plan, #["text"] === "period two" &, <|"step" -> Missing[]|>]["step"],
+    "chaos_onset"       -> SelectFirst[plan, #["text"] === "chaos" &, <|"step" -> Missing[]|>]["step"],
+    "window"            -> SelectFirst[plan, StringStartsQ[#["text"], "window"] &, <|"step" -> Missing[]|>]["step"]|>];
+
+SonifySweepDDP[sweep_Association, quantity_String, noteDuration_?NumericQ, notesPerStep_Integer,
+               minSteps_Integer, announce_, sr_Integer] :=
+  Module[{nSteps = Length[sweep["gammas"]], stepDur = notesPerStep noteDuration, vals, range, x, t, sp,
+          left, right, plan, markers, stepTimes, mixed},
+    vals  = SweepQuantity[#, quantity] & /@ sweep["samples"];
+    range = MinMax[vals];
+    If[range[[2]] - range[[1]] < 10^-9, range = range + {-0.5, 0.5}];
+    stepTimes = Table[(k - 1) stepDur, {k, nSteps}];
+    x  = Flatten[Take[#, UpTo[notesPerStep]] & /@ vals];
+    t  = Flatten[Table[stepTimes[[k]] + (j - 1) noteDuration, {k, nSteps}, {j, Min[notesPerStep, Length[vals[[k]]]]}]];
+    sp = Flatten[With[{v = Take[#, UpTo[notesPerStep]]}, Abs[v - Prepend[Most[v], First[v]]]] & /@ vals];
+    {left, right} = Most[SynthesizeDiscreteNotes[x, sp, t, noteDuration, sr, range]];
+    plan = STEMPeriodAnnouncementPlan[sweep["periods"], minSteps];
+    markers = SweepMarkerSteps[plan];
+    KeyValueMap[({left, right} = OverlayEvent[left, right, $sweepMarkers[#1]["freq"], $sweepMarkers[#1]["dur"],
+                   0.7, stepTimes[[#2]], sr]) &, markers];
+    mixed = If[TrueQ[announce],
+      STEMMixAnnouncements[left, right, plan, stepTimes, sr],
+      <|"left" -> left, "right" -> right, "events" -> {}, "dropped" -> {}|>];
+    <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "range" -> range, "stepDuration" -> stepDur,
+      "stepTimes" -> stepTimes, "noteValues" -> x, "noteTimes" -> t, "plan" -> plan,
+      "markers" -> markers, "announcements" -> mixed["events"], "dropped" -> mixed["dropped"]|>
+  ];

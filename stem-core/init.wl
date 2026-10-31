@@ -28,6 +28,11 @@
      narration.wl     — SpeakNarration (sentence cache), SpeakSentence,
                         NarrationSentences, NarrationConventionIssues,
                         ExportNarratedWAV
+     notes.wl         — SynthesizeDiscreteNotes, OverlayEvent,
+                        PitchScale3Octaves (discrete note bursts)
+     bifurcation.wl   — STEMSequencePeriod, STEMBisectThreshold,
+                        STEMPeriodIntervals, STEMPeriodAnnouncementPlan,
+                        STEMMixAnnouncements (bifurcation sweeps)
      runapp.wl        — STEMRunApp, STEMRunExperiments (run a main.wl
                         in this kernel, as demo.wl does)
      hilbert.wl       — HilbertTraversalOrder
@@ -52,6 +57,8 @@ Get[FileNameJoin[{$stemCoreRoot, "src", "export.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "accessibility.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "speech.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "narration.wl"}]];
+Get[FileNameJoin[{$stemCoreRoot, "src", "notes.wl"}]];
+Get[FileNameJoin[{$stemCoreRoot, "src", "bifurcation.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "runapp.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "hilbert.wl"}]];
 Get[FileNameJoin[{$stemCoreRoot, "src", "platform.wl"}]];

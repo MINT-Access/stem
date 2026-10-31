@@ -16,6 +16,12 @@
       "n_iterations": 300,
       "note_duration": 0.08,
       "x0": 0.5,
+      "sweep_announcements": {
+        "enabled": true,
+        "period_tolerance": 0.001,
+        "max_period": 50,
+        "min_steps": 2
+      },
       "lyapunov": {
         "r_min": 2.5,
         "r_max": 4.0,

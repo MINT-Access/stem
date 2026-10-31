@@ -79,6 +79,50 @@ suspicion does not hold up: every narration in both batches went through
 and in Terminal alike) returns in 0.2 s, not after an hour. See
 `oscillator/VERIFICATION_followup.md`.
 
+
+### 39. oscillator/ sweep mode — demo.wl and demo_html.wl
+
+**Decide:** demo.wl runs oscillator in iterate mode (period4) only. A
+sweep entry (`talk`, 1.5 min, or `cascade`, 2.5 min) would let the demo
+play the bifurcation diagram; demo_html.wl has no oscillator entry at all
+(item 34).
+
+### 40. asteroids/ CSVs — numbers printed on two lines
+
+**Fix:** `missDistanceKm` (millions of km) is written with
+`ToString[NumberForm[x, spec], OutputForm]`, which prints large values
+as a two-line "× 10^6", so every asteroids CSV on disk has broken rows
+(25 files, e.g. 34 of 34 rows in `asteroids_2026-10-01_2026-10-07.csv`).
+oscillator/'s iterate CSVs had the same fault (phi'(0) = −2.6e-23) and
+now pass `ExponentFunction -> (Null &)`. The root AGENTS.md CSV rule
+recommends the form that breaks; it needs the ExponentFunction (or a
+stem-core formatter), and every app's CSV writer a look.
+
+### 41. Test harness — a parse error exits 0
+
+**Fix:** the apps' tests count PASS/FAIL and exit 1 only when a counted
+test fails. A syntax error in a test file (seen in oscillator's while
+writing it: a comment holding `*)`) stops the script after the tests
+before it, prints no "Results" line and exits 0. Each test file could
+exit 1 unless it reaches its last line, e.g. by checking `$MessageList`
+for `Syntax::` or counting the expected tests.
+
+### 42. dynamical/ sweep — "period two" spoken 4 s before the 660 Hz marker
+
+**Decide:** the spoken changes are detected (tolerance 1e-3, 200
+transient iterations, 2 steps) and say "period two" at r = 2.981; the
+marker sits at the exact r1 = 3. Just below r1 the alternation decays
+too slowly to fall under 1e-3. Options: leave it (the words report what
+the sound does), a longer detection transient for the words only, or
+markers from the detected changes as in oscillator/.
+
+### 43. oscillator/ sweep — words queue up in the cascade's chaos
+
+**Decide:** with announce_min_steps 1 the cascade speaks 15 changes, 11 of
+them from 1.0829 to 1.0867 (chaos and the single-step windows 12, 20, 6,
+12, 18, 7), and 7 wait for the previous word, up to 3.9 s behind their step (talk: up to
+2.4 s). Options: keep (every window is named), or speak only windows of
+at least 2 steps after the first chaos.
 ---
 
 ## To be triaged (noticed but not yet fully specified)

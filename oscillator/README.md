@@ -52,12 +52,50 @@ other attractors.
 `n_periods` runs any other value. `--sonification.seconds_per_period=0.5`
 plays twice as fast.
 
+## Sweep: the bifurcation diagram
+
+```sh
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep            # cascade
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview
+afplay oscillator/output/sweep_cascade_audio.wav
+```
+
+The sweep raises the drive strength gamma step by step (Taylor 12.7).
+At each step the pendulum starts from −π/2, runs 500 drive cycles to
+settle, and the next 100 drive maxima are recorded.
+
+- **Notes**: the first 8 of them at each step, 0.08 s each, as in the
+  logistic map app's sweep: one repeated pitch for period 1, two
+  alternating pitches for period 2, and so on; a dense cluster in chaos.
+- **Words**: the sweep says "period two", "period four", "chaos",
+  "window, period six" as it passes them (the logistic map app now does
+  the same).
+- **Markers**: 660 Hz where period 2 begins, 440 Hz where chaos begins,
+  528 Hz at the first window after it.
+- The picture draws the diagram from left to right, one column of dots
+  per step, with a red line at the current gamma.
+
+| preset | gamma | step | plotted | time |
+|---|---|---|---|---|
+| cascade | 1.0600 to 1.0870 | 0.0001 | φ | 3.4 min of audio, 2.5 min to run |
+| overview | 1.030 to 1.530 | 0.001 | φ' | 5.8 min of audio, 7 min to run |
+| talk | 1.060 to 1.090 | 0.0002 | φ | 2.1 min of audio, 1.5 min to run |
+
+The cascade run also checks Taylor's thresholds (1.0663, 1.0793, 1.0821,
+1.0827), the Feigenbaum constant, the onset of chaos and the period-6
+window; the overview run checks the period-3 window at 1.13 and the
+rolling period-1 motion at 1.4.
+
 ## Outputs
 
 `oscillator/output/iterate_<preset>_audio.wav`, `iterate_<preset>.gif`
 (pendulum and phase portrait, with the drive-maximum samples as dots),
-`iterate_<preset>_data.csv` (one row per drive maximum).
+`iterate_<preset>_data.csv` (one row per drive maximum);
+`sweep_<preset>_audio.wav`, `sweep_<preset>.gif`, `sweep_<preset>_data.csv`
+(one row per recorded sample).
 
 Every run first prints nine correctness checks against Taylor's values
-and exits with code 1 if one fails. See `AGENTS.md` for the design and
-`VERIFICATION_iterate_mode.md` for the measured values.
+(sweep runs add checks 10–15) and exits with code 1 if one fails. See
+`AGENTS.md` for the design and `VERIFICATION_iterate_mode.md`,
+`VERIFICATION_followup.md` and `VERIFICATION_sweep_mode.md` for the
+measured values.

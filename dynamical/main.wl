@@ -109,6 +109,12 @@ nAttractor  =     GetCfg[cfg, {"simulation", "dynamical", "n_attractor"},  100];
 nIterations =     GetCfg[cfg, {"simulation", "dynamical", "n_iterations"}, 300];
 noteDuration = N @ GetCfg[cfg, {"simulation", "dynamical", "note_duration"}, 0.08];
 x0          = N @ GetCfg[cfg, {"simulation", "dynamical", "x0"},           0.5];
+(* Spoken period changes in the sweep (stem-core bifurcation.wl). *)
+sweepAnnounce = <|
+  "enabled"   -> TrueQ @ GetCfg[cfg, {"simulation", "dynamical", "sweep_announcements", "enabled"}, True],
+  "tolerance" -> N @ GetCfg[cfg, {"simulation", "dynamical", "sweep_announcements", "period_tolerance"}, 0.001],
+  "maxPeriod" ->     GetCfg[cfg, {"simulation", "dynamical", "sweep_announcements", "max_period"}, 50],
+  "minSteps"  ->     GetCfg[cfg, {"simulation", "dynamical", "sweep_announcements", "min_steps"}, 2]|>;
 sr          =     GetCfg[cfg, {"sonification", "sample_rate"},            44100];
 
 STEMHeading["Dynamical Systems: Logistic Map"];
@@ -160,6 +166,7 @@ Which[
     Print["[3/5] Sonifying sweep..."];
     STEMSay["Sonifying the sweep. Listen for the rhythm doubling into chaos."];
     sweepResult = SonifySweep[sweepModel, noteDuration, sr];
+    sweepResult = AnnounceSweep[sweepModel, sweepResult, noteDuration, sweepAnnounce, sr];
 
     introText = BuildSweepIntroText[rStart, rEnd];
     outroText = BuildSweepOutroText[rStart, rEnd];
@@ -172,6 +179,7 @@ Which[
     STEMDescribeWAV[outWAV, totalDurSec];
     PrintTimingLine[timing];
     PrintSweepSummary[sweepModel, sweepResult, timing["intro"]];
+    PrintSweepAnnouncements[sweepModel, sweepResult, sweepAnnounce, timing["intro"]];
     Print[""];
 
     Print["[4/5] Rendering bifurcation diagram animation..."];

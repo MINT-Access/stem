@@ -4,7 +4,10 @@
    pendulum model: the period detector on synthetic sequences, the wrap
    function, the rotation count, correctness checks 1-3 and 5 at reduced
    run length, the sonification's length and clicks, and the narration
-   conventions. Exit 1 on any failure. *)
+   conventions; for sweep mode the period-interval listing and the
+   announcements on synthetic data, the threshold bisection on the
+   logistic map (r1 = 3), and checks 13-15 at reduced resolution.
+   Exit 1 on any failure. *)
 
 $CharacterEncoding = "UTF8";
 $projectRoot  = FileNameJoin[{DirectoryName[$InputFileName], ".."}];
@@ -179,6 +182,73 @@ Module[{texts},
   AssertTrue["the outro says the period or no period up to the tested limit",
     StringContainsQ[texts[[-2]], "every 2 drive cycles"] && StringContainsQ[texts[[-1]], "no period up to 32"] &&
     StringContainsQ[texts[[-3]], "every drive cycle"]];
+];
+Print[""];
+
+(* -- Sweep mode: period intervals on synthetic data ------------------- *)
+Print["-- Period intervals and announcements (synthetic) --"];
+Module[{gs = {1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8},
+        per = {1, 1, 2, 2, 2, Missing["NoPeriod"], Missing["NoPeriod"], 6, Missing["NoPeriod"]}, iv, plan},
+  iv = STEMPeriodIntervals[gs, per];
+  AssertTrue["five intervals: 1, 2, none, 6, none", Length[iv] == 5 &&
+    (STEMPeriodKey /@ iv[[All, "period"]]) === {1, 2, "none", 6, "none"}];
+  AssertTrue["each interval has its first and last parameter and its step count",
+    iv[[1]] === <|"from" -> 1.0, "to" -> 1.1, "period" -> 1, "steps" -> 2|> &&
+    iv[[3, "from"]] == 1.5 && iv[[3, "to"]] == 1.6 && iv[[4, "steps"]] == 1];
+  plan = STEMPeriodAnnouncementPlan[per, 1];
+  AssertTrue["minSteps 1 announces period two, chaos, window period six, chaos at steps 3, 6, 8, 9",
+    plan[[All, "text"]] === {"period two", "chaos", "window, period six", "chaos"} && plan[[All, "step"]] === {3, 6, 8, 9}];
+  AssertTrue["minSteps 2 skips the one-step window and does not repeat chaos",
+    STEMPeriodAnnouncementPlan[per, 2][[All, "text"]] === {"period two", "chaos"}];
+  AssertTrue["the sweep's own starting period is not announced",
+    STEMPeriodAnnouncementPlan[{3, 3, 3}, 1] === {}];
+  AssertTrue["announcements are spoken as sentences (capital, full stop)",
+    STEMAnnouncementSentence["window, period six"] === "Window, period six." &&
+    NarrationConventionIssues[STEMAnnouncementSentence["chaos"]] === {}];
+  AssertTrue["STEMStablePeriods marks runs shorter than minSteps unsettled",
+    STEMStablePeriods[per, 2][[8]] === Missing["Unsettled"] && STEMStablePeriods[per, 2][[3]] === 2];
+  AssertTrue["SweepGrid gives the literal decimals (1.081 is 1.081)",
+    With[{g = SweepGrid[1.06, 1.087, 0.0001]}, Length[g] == 271 && g[[211]] === 1.081 && g[[-1]] === 1.087]];
+];
+Print[""];
+
+(* -- Threshold bisection on the logistic map (model-agnostic) --------- *)
+Print["-- STEMBisectThreshold on the logistic map --"];
+Module[{slopeTest, periodTest, r1, r1p, calls = 0},
+  (* the fixed point 1 - 1/r has slope 2 - r there: unstable when |2 - r| > 1 *)
+  slopeTest = Function[r, calls++; Abs[2 - r] > 1];
+  r1 = STEMBisectThreshold[slopeTest, 2.5, 3.4, 10^-10];
+  AssertTrue["r1 = 3 from the fixed point's slope, to 1e-10", Abs[r1["value"] - 3] < 10^-10 && r1["halfWidth"] <= 5*10^-11];
+  AssertTrue["the bracket is tested at both ends before bisecting", calls == r1["bisections"] + 2];
+  (* the same threshold from the detected period of an iterated orbit *)
+  periodTest = Function[r,
+    With[{orbit = NestList[r # (1 - #) &, Nest[r # (1 - #) &, 0.3, 20000], 99]},
+      STEMSequencePeriod[orbit, 10^-6, 50]["period"] =!= 1]];
+  r1p = STEMBisectThreshold[periodTest, 2.5, 3.4, 10^-4];
+  AssertTrue["r1 = 3 from the detected period (20000 transient iterations), within 2e-3",
+    AssociationQ[r1p] && Abs[r1p["value"] - 3] < 2*10^-3];
+  AssertTrue["a bracket on one side of the threshold is refused",
+    MatchQ[STEMBisectThreshold[slopeTest, 3.1, 3.4, 10^-6], Missing["BadBracket", "lower end", _]]];
+  AssertTrue["a Missing from the test stops the bisection and is returned",
+    STEMBisectThreshold[Function[r, If[r > 2.9, Missing["Lost", r], False]], 2.5, 3.4, 10^-6] === Missing["Lost", 3.4]];
+];
+Print[""];
+
+(* -- Checks 13-15 at reduced resolution ------------------------------- *)
+(* A 300-period transient and 60 samples instead of 500 and 100, on a
+   three-point grid around each gamma. *)
+Print["-- Checks 13-15 (reduced resolution) --"];
+Module[{p = DDPParameters[], sw},
+  sw[gs_] := SweepRun[p, gs, -Pi / 2, 0.0, 300, 60, 10^-3, 30];
+  With[{s = Block[{Print}, sw[{1.0844, 1.0845, 1.0846}]]},
+    AssertTrue["check 13: period 6 at gamma = 1.0845", WindowSixCheck[s]["pass"]]];
+  With[{s = Block[{Print}, sw[{1.129, 1.13, 1.131, 1.399, 1.4, 1.401}]]},
+    With[{c = OverviewCheck[s]},
+      AssertTrue["check 15: period 3 at 1.13", c["period3"] === 3];
+      AssertTrue["check 15: period 1 at 1.4, phi falling by 2 Pi per cycle", c["period1"] === 1 && Abs[c["rotationPerCycle"] + 1] < 10^-6]]];
+  With[{s = Block[{Print}, sw[{1.0779, 1.078, 1.0781}]]},
+    AssertTrue["check 14: period 2 at 1.078, and its samples equal the iterate path's at the same n",
+      With[{c = IterateConsistencyCheck[p, Join[s, <|"periods" -> s["periods"]|>]]}, c["entries"][[1, "pass"]] && c["entries"][[1, "period"]] === 2]]];
 ];
 Print[""];
 

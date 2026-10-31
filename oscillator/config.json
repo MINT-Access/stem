@@ -16,12 +16,31 @@
       "beta_over_omega0": 0.25,
       "transient_periods": 30,
       "period_tolerance": 0.01,
-      "max_period": 32
+      "max_period": 32,
+      "sweep": {
+        "preset": "cascade",
+        "gamma_start": 1.06,
+        "gamma_end": 1.087,
+        "gamma_step": 0.0001,
+        "quantity": "phi",
+        "phi0": -1.5707963267948966,
+        "dphi0": 0.0,
+        "transient_periods": 500,
+        "samples": 100,
+        "period_tolerance": 0.001,
+        "max_period": 50,
+        "announce_min_steps": 1
+      }
     }
   },
 
   "sonification": {
     "seconds_per_period": 1.0,
+    "sweep": {
+      "note_duration": 0.08,
+      "notes_per_step": 8,
+      "announcements": true
+    },
     "pitch": {
       "min_hz": 220,
       "max_hz": 660

@@ -56,7 +56,7 @@ stem/
   scattering/       Rutherford alpha-particle scattering (single trajectory, beam, Thomson vs Rutherford)
   resonance/        Orbital resonance (Galilean 4:2:1 Laplace resonance, Kirkwood gaps, Cassini Division)
   fluid/            Karman vortex street (vortex shedding, Strouhal sweep, flag flutter)
-  oscillator/       Driven damped pendulum (iterate mode: period doubling, chaos, Taylor ch. 12 checks)
+  oscillator/       Driven damped pendulum (iterate and sweep modes: period doubling, bifurcation diagram, Feigenbaum, Taylor ch. 12 checks)
   config/           Global config defaults (config.json)
   docs/             Workflow guides
 ```
@@ -146,6 +146,8 @@ wolframscript -file fluid/main.wl -- --simulation.mode=strouhal
 wolframscript -file fluid/main.wl -- --simulation.mode=flag
 wolframscript -file oscillator/main.wl                                   # driven damped pendulum, period2 (default)
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=chaos   # presets: linear period1 period2 period4 period8 subharmonic period3 chaos window rolling
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep             # bifurcation diagram over gamma, cascade preset
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview   # sweep presets: cascade overview talk
 ```
 
 `asteroids/main.wl` and `asteroids/experiment.wl` accept `[-- YYYY-MM-DD YYYY-MM-DD [Scale]]`.
@@ -250,6 +252,8 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `$STEMSpeakEnabled` | accessibility | Boolean flag; `True` when `STEM_SPEAK=1` env var is set at load time |
 | `STEMSay[text]` | accessibility | Print text + optionally speak via `say` |
 | `SpeakNarration[text, sr]` / `ExportNarratedWAV[outWAV, intro, left, right, outro, sr, introSlot, outroSlot]` | narration | Narration one cached sentence at a time; the narrated WAV (intro, 0.4 s, notes, 0.4 s, outro, −17 LUFS, optional speech slots); also `NarrationSentences`, `NarrationConventionIssues`, `SpeakSentence` |
+| `SynthesizeDiscreteNotes[...]` / `OverlayEvent[...]` | notes | Discrete note bursts (one note per attractor point) and accent tones, shared by dynamical and oscillator |
+| `STEMSequencePeriod` / `STEMBisectThreshold` / `STEMPeriodAnnouncementPlan` / `STEMMixAnnouncements` | bifurcation | Period of a sample sequence, model-agnostic threshold bisection, spoken period changes ("period two", "chaos", "window, period six") in a sweep |
 | `STEMSpeakToBuffer[text, sr]` | speech | Narration PCM: SpeechSynthesize[] -> platform tool (UTF-8 text file) -> `{}` with one warning sentence |
 | `STEMRunApp[appDir, args, opts]` / `STEMRunExperiments[appDir, runs]` | runapp | Run a main.wl in this kernel (demo.wl's Block + Get pattern), record status, messages and new files; used by experiments.wl files and tools/smoke_test.wl |
 | `STEMSpeechAvailable[]` | speech | `True` when a speech tier can produce audio (`False` under `STEM_SPEECH_OFF=1`) |

@@ -174,21 +174,18 @@ PoincareSweep[sys_Association, gammas_List, phi0_?NumericQ, Optional[dphi0_?Nume
    at least k comparisons (2 k samples after the transient), so every
    sample of one cycle is compared with its successor at least once; the
    largest k tested is Min[maxPeriod, Floor[m / 2]] for m samples.
+   The search itself is stem-core's STEMSequencePeriod (bifurcation.wl).
    Returns <|"period" (Integer or Missing["NoPeriod"]), "residual" (the
    largest disagreement for that k), "testedUpTo", "samples" (m),
    "deviations" (per k)|>. *)
 DetectPeriod[samples_List, transient_Integer, tol_?NumericQ, maxPeriod_Integer] :=
-  Module[{post = Drop[samples, Min[transient, Length[samples]]], m, kMax, dev, devs, k},
-    m = Length[post];
-    kMax = Min[maxPeriod, Floor[m / 2]];
-    dev[kk_] := Max[Table[
-      Max[Abs[AngleDifference[post[[i + kk, 1]], post[[i, 1]]]], Abs[post[[i + kk, 2]] - post[[i, 2]]]],
-      {i, m - kk}]];
-    devs = Table[dev[kk], {kk, 1, kMax}];
-    k = SelectFirst[Range[kMax], devs[[#]] < tol &, Missing["NoPeriod"]];
-    <|"period" -> k, "residual" -> If[IntegerQ[k], devs[[k]], Missing[]],
-      "testedUpTo" -> kMax, "samples" -> m, "deviations" -> devs|>
-  ];
+  STEMSequencePeriod[Drop[samples, Min[transient, Length[samples]]], tol, maxPeriod, DDPSampleDistance];
+
+(* DDPSampleDistance — for two lists of {phi, phi'} samples, the larger
+   of |AngleDifference| in phi and |difference| in phi', sample by sample
+   (the distance STEMSequencePeriod compares with the tolerance). *)
+DDPSampleDistance[a_List, b_List] :=
+  MapThread[Max, {Abs[AngleDifference[a[[All, 1]], b[[All, 1]]]], Abs[a[[All, 2]] - b[[All, 2]]]}];
 
 (* DDPEnergy — energy per unit m L^2: phi'^2 / 2 + omega0^2 (1 - Cos[phi]). *)
 DDPEnergy[p_Association, phi_, dphi_] := 0.5 dphi^2 + p["omega0"]^2 (1.0 - Cos[phi]);
@@ -282,33 +279,31 @@ GenuinePeriodQ[fs_Association, gamma_?NumericQ, x_List, k_Integer] :=
    real multiplier can get there. *)
 UnstableByFlipQ[mu_List] := Min[Re[mu]] < -1;
 
+(* FloquetFlipTest — the test for stem-core STEMBisectThreshold: at gamma,
+   Newton finds the period-k orbit from the orbit at the last stable
+   gamma tested (seed at first), so it stays on the same branch. False:
+   stable; True: a multiplier is below -1 (period 2k born);
+   Missing["LostOrbit", gamma] when Newton does not converge or finds an
+   orbit of period k/2. *)
+FloquetFlipTest[fs_Association, seed_List, k_Integer] :=
+  Module[{sd = N[seed]},
+    Function[g,
+      Module[{c = CycleNewton[fs, g, sd, k]},
+        Which[
+          !c["converged"] || !GenuinePeriodQ[fs, g, c["x"], k], Missing["LostOrbit", g],
+          UnstableByFlipQ[c["multipliers"]], True,
+          True, sd = c["x"]; False]]]];
+
 (* ThresholdBisection — the gamma in [lo, hi] at which the period-k
    orbit loses stability by a multiplier through -1, i.e. where period k
-   gives way to period 2k. The bracket is checked at both ends (stable,
-   genuine period k at lo; multiplier below -1 at hi), else
-   Missing["BadBracket", ...]. Newton for each midpoint starts from the
-   orbit at the current lower end, so it stays on the same branch.
-   Bisects until the bracket is narrower than width. *)
-ThresholdBisection[fs_Association, lo0_?NumericQ, hi0_?NumericQ, seed_List, k_Integer,
+   gives way to period 2k: STEMBisectThreshold on FloquetFlipTest, until
+   the bracket is no wider than width. A bracket that is not stable at
+   lo and flipped at hi gives Missing["BadBracket", ...]. Returns
+   <|"gamma", "halfWidth", "bisections"|>. *)
+ThresholdBisection[fs_Association, lo_?NumericQ, hi_?NumericQ, seed_List, k_Integer,
                    Optional[width_?NumericQ, 10^-6]] :=
-  Module[{lo = N[lo0], hi = N[hi0], cLo, cHi, mid, c, sd, n = 0},
-    cLo = CycleNewton[fs, lo, seed, k];
-    If[!cLo["converged"] || UnstableByFlipQ[cLo["multipliers"]] || !GenuinePeriodQ[fs, lo, cLo["x"], k],
-      Return[Missing["BadBracket", "lower end " <> ToString[lo]]]];
-    sd = cLo["x"];
-    cHi = CycleNewton[fs, hi, sd, k];
-    If[!cHi["converged"] || !UnstableByFlipQ[cHi["multipliers"]],
-      Return[Missing["BadBracket", "upper end " <> ToString[hi]]]];
-    While[hi - lo > width,
-      mid = (lo + hi) / 2.0;
-      c = CycleNewton[fs, mid, sd, k];
-      If[!c["converged"] || !GenuinePeriodQ[fs, mid, c["x"], k],
-        Return[Missing["LostOrbit", mid]]];
-      If[UnstableByFlipQ[c["multipliers"]], hi = mid, lo = mid; sd = c["x"]];
-      n++];
-    <|"gamma" -> (lo + hi) / 2.0, "halfWidth" -> (hi - lo) / 2.0, "bisections" -> n,
-      "lowerMultipliers" -> cLo["multipliers"], "upperMultipliers" -> cHi["multipliers"]|>
-  ];
+  With[{r = STEMBisectThreshold[FloquetFlipTest[fs, seed, k], lo, hi, width]},
+    If[MissingQ[r], r, <|"gamma" -> r["value"], "halfWidth" -> r["halfWidth"], "bisections" -> r["bisections"]|>]];
 
 
 (* ── Correctness checks ──────────────────────────────────────────── *)
@@ -467,4 +462,177 @@ RollingRotationCheck[sys_Association] :=
     r18 = RotationCount[run["phi0"], run["phi"][18.0 run["T"]]];
     <|"rotations" -> r18, "reference" -> $taylorRolling18, "phi18" -> run["phi"][18.0 run["T"]],
       "pass" -> r18 == $taylorRolling18|>
+  ];
+
+
+(* ── Sweep mode ──────────────────────────────────────────────────── *)
+
+(* Sweep presets (Taylor 12.7): gamma grid, the plotted quantity
+   ("phi", wrapped to (-Pi, Pi], or "phi_dot") and how many steps a
+   period must hold before the sweep announces it (minSteps). The
+   cascade's step resolves single-step windows (period 6 at 1.0845), so
+   it announces every change; the overview's windows of one or two steps
+   would crowd the words, so it waits for three. "spoken" is the name
+   the narration uses; "listen" completes "listen for ...". *)
+$sweepPresets = <|
+  "cascade"  -> <|"start" -> 1.06, "end" -> 1.087, "step" -> 0.0001, "quantity" -> "phi", "minSteps" -> 1,
+                  "spoken" -> "cascade",
+                  "listen" -> "one note becoming two, four and eight, then a dense cluster of notes in chaos"|>,
+  "overview" -> <|"start" -> 1.03, "end" -> 1.53, "step" -> 0.001, "quantity" -> "phi_dot", "minSteps" -> 3,
+                  "spoken" -> "overview",
+                  "listen" -> "the cascade into chaos, the period-3 window, and a second cascade after a long stretch of period one"|>,
+  "talk"     -> <|"start" -> 1.06, "end" -> 1.09, "step" -> 0.0002, "quantity" -> "phi", "minSteps" -> 1,
+                  "spoken" -> "talk",
+                  "listen" -> "one note becoming two, four and eight, then chaos"|>
+|>;
+
+(* Taylor's threshold table (12.6): gamma_n where period 2^(n-1) gives
+   way to 2^n, and the onset of chaos. *)
+$taylorCascade = <|"gamma1" -> 1.0663, "gamma2" -> 1.0793, "gamma3" -> 1.0821, "gamma4" -> 1.0827,
+                   "gammaC" -> 1.0829|>;
+$feigenbaumDelta = 4.669201609;
+
+(* SweepGrid — start, start + step, ..., end, each the machine number
+   nearest its decimal value (rounded to 1e-8 as an exact rational), so
+   the grid's 1.081 is the literal 1.081 and not 1.0810000000000002: the
+   integrator then takes exactly the steps it takes for the iterate
+   preset (check 14). *)
+SweepGrid[start_?NumericQ, end_?NumericQ, step_?NumericQ] :=
+  N[Round[10^8 (start + step Range[0, Round[(end - start) / step]])] / 10^8];
+
+(* SweepRun — the Poincare samples at n = transient + 1 .. transient +
+   nSamples for every gamma, all from (phi0, dphi0), with one DDPSystem
+   of transient + nSamples periods (PoincareSweep, no continuation), and
+   the period detected from them (DetectPeriod, as in iterate mode).
+   Prints one progress sentence per tenth of the grid. Returns
+   <|"gammas", "samples" ({n, t, phi, phi'} per gamma), "periods",
+   "residuals", "testedUpTo", "seconds", "transient", "nSamples", "tol",
+   "phi0", "dphi0"|>. *)
+SweepRun[p_Association, gammas_List, phi0_?NumericQ, dphi0_?NumericQ, transient_Integer,
+         nSamples_Integer, tol_?NumericQ, maxPeriod_Integer] :=
+  Module[{sys = DDPSystem[p, transient + nSamples], chunks, done = 0, t0 = AbsoluteTime[], out, dets},
+    chunks = Partition[gammas, UpTo[Max[1, Ceiling[Length[gammas] / 10]]]];
+    out = Flatten[Map[Function[c,
+      With[{r = PoincareSweep[sys, c, phi0, dphi0]},
+        done += Length[c];
+        Print["  Swept ", done, " of ", Length[gammas], " gamma values in ",
+              FmtDec[AbsoluteTime[] - t0, 1], " s."];
+        r]], chunks], 1];
+    out = Map[Take[#["samples"], {transient + 2, transient + 1 + nSamples}] &, out];
+    dets = DetectPeriod[#[[All, {3, 4}]], 0, tol, maxPeriod] & /@ out;
+    <|"gammas" -> gammas, "samples" -> out, "periods" -> dets[[All, "period"]],
+      "residuals" -> dets[[All, "residual"]], "testedUpTo" -> dets[[1, "testedUpTo"]],
+      "seconds" -> AbsoluteTime[] - t0, "transient" -> transient, "nSamples" -> nSamples,
+      "tol" -> tol, "phi0" -> N[phi0], "dphi0" -> N[dphi0]|>
+  ];
+
+(* SweepQuantity — the plotted and played value of each sample. *)
+SweepQuantity[samples_List, "phi"]     := WrapAngle[samples[[All, 3]]];
+SweepQuantity[samples_List, "phi_dot"] := samples[[All, 4]];
+
+(* SweepIndex — the grid index of gamma (within half a step), or Missing. *)
+SweepIndex[sweep_Association, gamma_?NumericQ] :=
+  Module[{i = First[Nearest[sweep["gammas"] -> "Index", gamma]]},
+    If[Abs[sweep["gammas"][[i]] - gamma] < 10^-9 + Min[Abs[Differences[sweep["gammas"]]]] / 2, i, Missing["NotOnGrid", gamma]]];
+
+(* Check 10: the cascade's four thresholds from the sweep's own data:
+   ThresholdBisection (Floquet multiplier through -1) to a bracket of at
+   most 1e-5, in [1.06, 1.078], [1.078, 1.081], [1.081, 1.0826] and
+   [1.0826, 1.0829] for the period-1, 2, 4 and 8 orbits, each seeded with
+   the sweep's last sample at the lower end. Pass: all four found, each
+   within 2e-4 of Taylor's 1.0663, 1.0793, 1.0821, 1.0827 (he gives four
+   decimals). *)
+$sweepThresholdBrackets = {{1, 1.06, 1.078}, {2, 1.078, 1.081}, {4, 1.081, 1.0826}, {8, 1.0826, 1.0829}};
+
+SweepThresholdCheck[fs_Association, sweep_Association, Optional[width_?NumericQ, 10^-5]] :=
+  Module[{refs = Lookup[$taylorCascade, {"gamma1", "gamma2", "gamma3", "gamma4"}], res, seedAt},
+    seedAt[g_] := With[{i = SweepIndex[sweep, g]},
+      If[MissingQ[i], i, With[{s = sweep["samples"][[i, -1]]}, {WrapAngle[s[[3]]], s[[4]]}]]];
+    res = MapThread[Function[{b, ref},
+      With[{sd = seedAt[b[[2]]]},
+        With[{t = If[MissingQ[sd], sd, ThresholdBisection[fs, b[[2]], b[[3]], sd, b[[1]], width]]},
+          <|"k" -> b[[1]], "bracket" -> b[[2 ;; 3]], "reference" -> ref, "result" -> t,
+            "pass" -> AssociationQ[t] && Abs[t["gamma"] - ref] <= 2*^-4|>]]],
+      {$sweepThresholdBrackets, refs}];
+    <|"entries" -> res, "gammas" -> If[AllTrue[res, AssociationQ[#["result"]] &], #["result"]["gamma"] & /@ res, Missing[]],
+      "halfWidths" -> If[AllTrue[res, AssociationQ[#["result"]] &], #["result"]["halfWidth"] & /@ res, Missing[]],
+      "pass" -> AllTrue[res, #["pass"] &]|>
+  ];
+
+(* Check 11: the Feigenbaum ratios (g2 - g1)/(g3 - g2) and
+   (g3 - g2)/(g4 - g3) against delta = 4.6692. Each ratio's range is
+   taken over every combination of g_i +- its bracket half-width. Pass:
+   the first ratio within 15 % of delta; the second is reported with its
+   range only (differences of about 3e-4 and 6e-4 known to 1e-5). *)
+FeigenbaumRatioCheck[c10_Association] :=
+  Module[{g = c10["gammas"], h = c10["halfWidths"], ratio, range, r1, r2},
+    If[MissingQ[g], Return[<|"pass" -> False, "missing" -> True|>]];
+    ratio[x_, i_] := (x[[i + 1]] - x[[i]]) / (x[[i + 2]] - x[[i + 1]]);
+    range[i_] := MinMax[Table[ratio[g + s h, i], {s, Tuples[{-1, 1}, 4]}]];
+    r1 = ratio[g, 1]; r2 = ratio[g, 2];
+    <|"ratio1" -> r1, "range1" -> range[1], "ratio2" -> r2, "range2" -> range[2],
+      "delta" -> $feigenbaumDelta, "relError1" -> r1 / $feigenbaumDelta - 1,
+      "pass" -> Abs[r1 / $feigenbaumDelta - 1] <= 0.15|>
+  ];
+
+(* Check 12: gamma_c ~ g3 + (g3 - g2) / (delta - 1), against Taylor's
+   1.0829; tolerance 2e-4, as for check 10. The same estimate from g4
+   is printed as well (informational). *)
+GammaCCheck[c10_Association] :=
+  Module[{g = c10["gammas"], est, est4},
+    If[MissingQ[g], Return[<|"pass" -> False, "missing" -> True|>]];
+    est  = g[[3]] + (g[[3]] - g[[2]]) / ($feigenbaumDelta - 1);
+    est4 = g[[4]] + (g[[4]] - g[[3]]) / ($feigenbaumDelta - 1);
+    <|"estimate" -> est, "estimate4" -> est4, "reference" -> $taylorCascade["gammaC"],
+      "pass" -> Abs[est - $taylorCascade["gammaC"]] <= 2*^-4|>
+  ];
+
+(* Check 13: the period-6 window, detected period 6 at gamma = 1.0845. *)
+WindowSixCheck[sweep_Association] :=
+  Module[{i = SweepIndex[sweep, 1.0845]},
+    <|"gamma" -> 1.0845, "period" -> If[MissingQ[i], i, sweep["periods"][[i]]],
+      "residual" -> If[MissingQ[i], i, sweep["residuals"][[i]]],
+      "pass" -> !MissingQ[i] && sweep["periods"][[i]] === 6|>];
+
+(* Check 14: at gamma = 1.078 and 1.081 the sweep's samples against the
+   iterate mode's code path (DDPRun of the period2 and period4 presets
+   from their phi(0)) run for the sweep's transient + samples periods,
+   at the same n: largest |difference| in phi and phi' below 1e-6. Also
+   (informational) how far the iterate presets' own 60-period samples
+   after their 30-period transient are from the sweep's attractor at the
+   same phase of the cycle. *)
+IterateConsistencyCheck[p_Association, sweep_Association] :=
+  Module[{entries, nTot = sweep["transient"] + sweep["nSamples"], sysLong, sys60},
+    sysLong = DDPSystem[p, nTot];
+    sys60 = DDPSystem[p, $oscillatorPresets["period2"]["periods"]];
+    entries = Map[Function[name,
+      Module[{pr = $oscillatorPresets[name], i, sw, it, d, k, it60, d60},
+        i = SweepIndex[sweep, pr["gamma"]];
+        If[MissingQ[i], <|"preset" -> name, "pass" -> False, "missing" -> True|>,
+          sw = sweep["samples"][[i]];
+          it = Take[PoincareSamples[DDPRun[sysLong, pr["gamma"], pr["phi0"]]], {sweep["transient"] + 2, nTot + 1}];
+          d  = Max[Abs[sw[[All, 3 ;; 4]] - it[[All, 3 ;; 4]]]];
+          k  = sweep["periods"][[i]];
+          it60 = Drop[PoincareSamples[DDPRun[sys60, pr["gamma"], pr["phi0"]]], 30];
+          d60 = If[IntegerQ[k], Max[Map[Function[s,
+            With[{j = First[FirstPosition[Mod[sw[[All, 1]] - s[[1]], k], 0]]},
+              Max[Abs[AngleDifference[sw[[j, 3]], s[[3]]]], Abs[sw[[j, 4]] - s[[4]]]]]], it60]], Missing[]];
+          <|"preset" -> name, "gamma" -> pr["gamma"], "period" -> k, "difference" -> d, "difference60" -> d60,
+            "pass" -> d <= 10^-6|>]]],
+      {"period2", "period4"}];
+    <|"entries" -> entries, "pass" -> AllTrue[entries, TrueQ[#["pass"]] &]|>
+  ];
+
+(* Check 15 (overview): period 3 at gamma = 1.13, and period 1 at 1.4
+   with phi falling by 2 Pi per drive cycle (Taylor fig. 12.19): the
+   rotation per cycle is (phi(last) - phi(first)) / (2 Pi (samples - 1))
+   and must be -1 within 1e-6. *)
+OverviewCheck[sweep_Association] :=
+  Module[{i3 = SweepIndex[sweep, 1.13], i1 = SweepIndex[sweep, 1.4], p3, p1, rot},
+    p3 = If[MissingQ[i3], i3, sweep["periods"][[i3]]];
+    p1 = If[MissingQ[i1], i1, sweep["periods"][[i1]]];
+    rot = If[MissingQ[i1], Missing[],
+      With[{s = sweep["samples"][[i1]]}, (s[[-1, 3]] - s[[1, 3]]) / (2.0 Pi (Length[s] - 1))]];
+    <|"period3" -> p3, "period1" -> p1, "rotationPerCycle" -> rot,
+      "pass" -> p3 === 3 && p1 === 1 && NumericQ[rot] && Abs[rot + 1] < 10^-6|>
   ];

@@ -48,6 +48,8 @@ RunExperiment[name_String, overrides_Association] :=
 
       sweepModel  = SweepModel[rStart, rEnd, rSteps, x0, nTransient, nAttractor];
       sweepResult = SonifySweep[sweepModel, noteDuration, sr];
+      sweepResult = AnnounceSweep[sweepModel, sweepResult, noteDuration,
+        <|"enabled" -> True, "tolerance" -> 0.001, "maxPeriod" -> 50, "minSteps" -> 2|>, sr];
       timing = ExportNarratedWAV[outWAV, SpeakNarration[BuildSweepIntroText[rStart, rEnd], sr],
         sweepResult["leftBuf"], sweepResult["rightBuf"], SpeakNarration[BuildSweepOutroText[rStart, rEnd], sr], sr];
       STEMDescribeWAV[outWAV, timing["total"]];

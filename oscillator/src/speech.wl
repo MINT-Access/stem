@@ -49,3 +49,43 @@ BuildIterateOutroText[det_Association] :=
   If[IntegerQ[det["period"]],
     "End of the run: after the transient, the motion repeats " <> SpokenCycles[det["period"]] <> ".",
     "End of the run: no period up to " <> ToString[det["testedUpTo"]] <> " drive cycles was found."];
+
+
+(* ── Sweep mode ──────────────────────────────────────────────────── *)
+
+SpokenQuantity["phi"]     = "the angle";
+SpokenQuantity["phi_dot"] = "the angular velocity";
+
+(* BuildSweepIntroText — preset, gamma range, phi(0), what is played and
+   what to listen for, in two sentences. A custom sweep (no preset)
+   says so. *)
+BuildSweepIntroText[presetName_String, g0_?NumericQ, g1_?NumericQ, phi0_?NumericQ, quantity_String] :=
+  If[KeyExistsQ[$sweepPresets, presetName],
+    "The " <> $sweepPresets[presetName]["spoken"] <> " sweep raises gamma from " <> SpokenDec[g0] <>
+      " to " <> SpokenDec[g1] <> " with the pendulum started at " <> SpokenAngle[phi0] <>
+      ", and plays " <> SpokenQuantity[quantity] <> " at each drive maximum as notes. " <>
+      "Listen for " <> $sweepPresets[presetName]["listen"] <> ".",
+    "This sweep raises gamma from " <> SpokenDec[g0] <> " to " <> SpokenDec[g1] <>
+      " with the pendulum started at " <> SpokenAngle[phi0] <> ", and plays " <> SpokenQuantity[quantity] <>
+      " at each drive maximum as notes. Listen for the number of notes in each repeating group."];
+
+(* SweepThresholdsFound — the doublings before the first chaos and the
+   chaos onset, from the announcement plan: {{"period two", gamma}, ...}. *)
+SweepThresholdsFound[plan_List, gammas_List] :=
+  Module[{pre = TakeWhile[plan, #["text"] =!= "chaos" &], chaos = SelectFirst[plan, #["text"] === "chaos" &, Missing[]]},
+    <|"doublings" -> ({#["period"], gammas[[#["step"]]]} & /@ Select[pre, IntegerQ[#["period"]] &]),
+      "chaos" -> If[MissingQ[chaos], Missing[], gammas[[chaos["step"]]]]|>];
+
+(* BuildSweepOutroText — the thresholds found on the sweep's grid. *)
+BuildSweepOutroText[th_Association] :=
+  Module[{d = th["doublings"], dbl, ch},
+    dbl = If[d === {}, "",
+      "the period doubled at gamma " <> StringRiffle[SpokenDec[#[[2]]] & /@ d, {"", ", ", ""}] /.
+        s_String :> StringReplace[s, RegularExpression[", ([^,]*)$"] -> " and $1"]];
+    ch = If[MissingQ[th["chaos"]], "", "chaos began at " <> SpokenDec[th["chaos"]]];
+    "End of the sweep: " <> Which[
+      dbl =!= "" && ch =!= "", dbl <> ", and " <> ch <> ".",
+      dbl =!= "", dbl <> ".",
+      ch =!= "", ch <> ".",
+      True, "the period did not change in this range."]
+  ];

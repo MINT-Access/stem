@@ -19,11 +19,11 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 ```
 
 `init.wl` resolves its own location from `$InputFileName`, sets `$stemCoreRoot`,
-sets `$CharacterEncoding = "UTF8"`, and loads the twelve modules in dependency order:
+sets `$CharacterEncoding = "UTF8"`, and loads the fourteen modules in dependency order:
 
 ```
 utils.wl  →  scales.wl  →  synth.wl  →  export.wl  →  accessibility.wl
-  →  speech.wl  →  narration.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
+  →  speech.wl  →  narration.wl  →  notes.wl  →  bifurcation.wl  →  runapp.wl  →  hilbert.wl  →  platform.wl  →  config.wl
   →  sonification.wl
 ```
 
@@ -31,7 +31,8 @@ utils.wl  →  scales.wl  →  synth.wl  →  export.wl  →  accessibility.wl
 `accessibility.wl` calls `FmtN`/`FmtDec` from `utils.wl`; `speech.wl` calls `STEMSay`
 from `accessibility.wl` and `FmtDec`; `narration.wl` calls `STEMSpeakToBuffer` and the
 voice and rate settings from `speech.wl`, `NormalizeBuffer`/`NormalizeToLoudness` and
-`EnsureDir`; `runapp.wl` calls `FmtDec`. `config.wl` calls `DeepMerge`
+`EnsureDir`; `notes.wl` calls `StemSynthNote` and `ScaleLookup`; `bifurcation.wl`
+calls `SpeakNarration`; `runapp.wl` calls `FmtDec`. `config.wl` calls `DeepMerge`
 internally. Nothing requires a later module, so the order is fixed and must not
 be changed.
 
@@ -303,6 +304,33 @@ here from `dynamical/` and `oscillator/` (which each carried a copy).
 `$STEMSpeechRequests` (sentences asked for) are reset whenever `init.wl`
 is loaded, so once per app run, also inside `demo.wl`. Apps print the
 counts in their own narration line.
+
+### notes.wl — Discrete note bursts and accent tones
+
+dynamical/'s event-driven notes (one `StemSynthNote` per attractor point,
+so a period-k orbit is a countable k-note rhythm), shared with
+oscillator/'s sweep mode.
+
+| Symbol | Purpose |
+|---|---|
+| `PitchScale3Octaves[]` | Minor pentatonic offsets 0..36 semitones |
+| `$STEMNoteRootHz` | 130.81 Hz (C3) |
+| `SynthesizeDiscreteNotes[xVals, speeds, times, noteDuration, sr, range, rootHz]` | Notes at their attack times: pitch `ScaleLookup` over `range` (default `{0, 1}`) on the scale above, pan from the value, volume 0.25–0.95 from the speed; harmonics `{1, 0.25}`, decay 0.35. Returns `{left, right, nSamples}` |
+| `OverlayEvent[left, right, freq, dur, amp, startSec, sr]` | A centred accent burst (the sweep markers) |
+
+### bifurcation.wl — Periods, thresholds and spoken period changes
+
+Model-agnostic helpers for bifurcation sweeps (dynamical over r,
+oscillator over gamma).
+
+| Symbol | Purpose |
+|---|---|
+| `STEMSequencePeriod[samples, tol, maxPeriod, dist]` | Smallest k with samples n and n+k within tol for all n (k tested up to `Min[maxPeriod, Floor[m/2]]`); `dist` maps two lists of samples to distances (default: largest absolute component difference). Returns `<\|"period", "residual", "testedUpTo", "samples", "deviations"\|>` |
+| `STEMBisectThreshold[test, lo, hi, width]` | Bisection on `test` (False below, True above, or a `Missing` that stops it; may keep state, called on lo, hi, then each midpoint) until `hi - lo <= width`; `Missing["BadBracket", ...]` if the ends do not straddle. Returns `<\|"value", "halfWidth", "bisections", "lo", "hi"\|>` |
+| `STEMPeriodIntervals[params, periods]` | Runs of equal period: `<\|"from", "to", "period", "steps"\|>` |
+| `STEMStablePeriods[periods, minSteps]` | Runs shorter than minSteps become `Missing["Unsettled"]` |
+| `STEMPeriodAnnouncementPlan[periods, minSteps]` | Spoken changes: "period two" before the first chaos, "chaos", "window, period six" after it; a change counts once it holds minSteps steps; the starting period is not announced |
+| `STEMMixAnnouncements[left, right, plan, stepTimes, sr, opts]` | Speaks the plan into the buffers (centred, `"Delay"` 0.15 s after the step, notes ducked to `"Duck"` 0.35 with 20 ms ramps, never overlapping: a word waits for the previous one plus `"Gap"` 0.15 s, and is dropped if it would pass the end) |
 
 
 ---
@@ -833,6 +861,8 @@ init.wl
  ├── accessibility.wl  ← utils.wl  (FmtN)
  ├── speech.wl         ← accessibility.wl (STEMSay), utils.wl (FmtDec)
  ├── narration.wl      ← speech.wl (STEMSpeakToBuffer), synth.wl (NormalizeBuffer, NormalizeToLoudness), utils.wl (EnsureDir)
+ ├── notes.wl          ← synth.wl (StemSynthNote), scales.wl (ScaleLookup)
+ ├── bifurcation.wl    ← narration.wl (SpeakNarration)
  ├── runapp.wl         ← utils.wl (FmtDec)
  ├── hilbert.wl        (no deps)
  ├── platform.wl       (no deps)

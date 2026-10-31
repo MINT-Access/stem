@@ -169,6 +169,25 @@ PrintSweepSummary[sweepModel_Association, sweepResult_Association, introSec_?Num
   ];
 
 
+(* PrintSweepAnnouncements — the spoken period changes, one sentence each,
+   with the r at which each is heard and its time in the audio. *)
+PrintSweepAnnouncements[sweepModel_Association, sweepResult_Association, settings_Association,
+                        introSec_?NumericQ] :=
+  Module[{rValues = sweepModel["rValues"]},
+    If[!TrueQ[settings["enabled"]],
+      Print["  Spoken period changes are switched off (simulation.dynamical.sweep_announcements.enabled)."];
+      Return[Null]];
+    Print["  The period at each r step is detected from its ", sweepModel["nAttractor"],
+          " recorded points with tolerance ", FmtN[settings["tolerance"], 3],
+          ", and a change is spoken once it holds for ", settings["minSteps"], " steps."];
+    If[sweepResult["announcements"] === {}, Print["  No period change is spoken in this r range."]];
+    Scan[Print["  At r = ", FmtDec[rValues[[#["step"]]], 4], " the sweep says \"", #["text"], "\", ",
+               FmtDec[introSec + #["time"], 2], " s into the audio."] &, sweepResult["announcements"]];
+    Scan[Print["  The announcement \"", #, "\" was left out because it would have run past the end of the notes."] &,
+      sweepResult["droppedAnnouncements"]];
+  ];
+
+
 (* PrintIterateSummary
    One self-contained sentence per line, including the fixed point and
    its stability (FixedPointStability). *)

@@ -29,6 +29,13 @@
                           wrapped angle, a click marks every drive
                           maximum t = n T, an 880 Hz marker the end of
                           the transient; spoken intro and outro
+     sweep             -- the bifurcation diagram over gamma (presets
+                          cascade, overview, talk): dynamical's sweep
+                          sound, spoken period changes, a progressive
+                          diagram; checks 10-14 (cascade) and 15
+                          (overview)
+       wolframscript -file main.wl -- --simulation.mode=sweep
+       wolframscript -file main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview
 
    Every run first computes and prints the nine correctness checks
    (decay rate, linear amplitude, energy balance, Taylor's tables, the
@@ -38,6 +45,7 @@
 
    Outputs (oscillator/output/):
      iterate_<preset>_audio.wav / iterate_<preset>.gif / iterate_<preset>_data.csv
+     sweep_<preset>_audio.wav / sweep_<preset>.gif / sweep_<preset>_data.csv
    ======================================================== *)
 
 $CharacterEncoding = "UTF8";   (* text I/O; keep literals ASCII, see AGENTS.md *)
@@ -191,9 +199,100 @@ Which[
       "Play audio: " <> STEMPlayCmd[outWAV]
     ],
 
+  (* ===== Sweep mode ===== *)
+  mode === "sweep",
+
+    swCfg[key_, default_] := GetCfg[cfg, {"simulation", "oscillator", "sweep", key}, default];
+    swPreset = ToString @ swCfg["preset", "cascade"];
+    If[swPreset === "", swPreset = "custom"];
+    If[swPreset =!= "custom" && !KeyExistsQ[$sweepPresets, swPreset],
+      Print["  Preset \"", swPreset, "\" is not a sweep preset; the presets are ",
+            StringRiffle[Keys[$sweepPresets], ", "], ", or custom. The custom keys are used."];
+      swPreset = "custom"];
+    {swStart, swEnd, swStep, swQuantity, swMinSteps} = If[swPreset === "custom",
+      {N @ swCfg["gamma_start", 1.06], N @ swCfg["gamma_end", 1.087], N @ swCfg["gamma_step", 0.0001],
+       ToString @ swCfg["quantity", "phi"], Round @ swCfg["announce_min_steps", 1]},
+      Lookup[$sweepPresets[swPreset], {"start", "end", "step", "quantity", "minSteps"}]];
+    If[!MemberQ[{"phi", "phi_dot"}, swQuantity],
+      Print["  The quantity \"", swQuantity, "\" is not phi or phi_dot; phi is used."]; swQuantity = "phi"];
+    swPhi0      = N @ swCfg["phi0", -Pi / 2];
+    swDphi0     = N @ swCfg["dphi0", 0.0];
+    swTransient = Round @ swCfg["transient_periods", 500];
+    swSamples   = Round @ swCfg["samples", 100];
+    swTol       = N @ swCfg["period_tolerance", 0.001];
+    swMaxPeriod = Round @ swCfg["max_period", 50];
+    swNoteDur   = N @ GetCfg[cfg, {"sonification", "sweep", "note_duration"}, 0.08];
+    swNotes     = Round @ GetCfg[cfg, {"sonification", "sweep", "notes_per_step"}, 8];
+    swAnnounce  = TrueQ @ GetCfg[cfg, {"sonification", "sweep", "announcements"}, True];
+    swGammas    = SweepGrid[swStart, swEnd, swStep];
+    swName  = "sweep_" <> swPreset;
+    outWAV = FileNameJoin[{$outDir, swName <> "_audio.wav"}];
+    outGIF = FileNameJoin[{$outDir, swName <> ".gif"}];
+    outCSV = FileNameJoin[{$outDir, swName <> "_data.csv"}];
+
+    PrintSweepParameters[ddpParams, <|"preset" -> swPreset, "start" -> swStart, "end" -> swEnd, "step" -> swStep,
+      "nSteps" -> Length[swGammas], "phi0" -> swPhi0, "dphi0" -> swDphi0, "transient" -> swTransient,
+      "samples" -> swSamples, "tolerance" -> swTol, "maxPeriod" -> swMaxPeriod, "quantity" -> swQuantity,
+      "notesPerStep" -> swNotes, "noteDuration" -> swNoteDur, "minSteps" -> swMinSteps|>];
+    Print[""];
+
+    Print["[2/5] Sweeping gamma..."];
+    STEMSay["Sweeping gamma from " <> FmtDec[swStart, 4] <> " to " <> FmtDec[swEnd, 4] <> "."];
+    swRun = SweepRun[ddpParams, swGammas, swPhi0, swDphi0, swTransient, swSamples, swTol, swMaxPeriod];
+    Print["  The sweep took ", FmtDec[swRun["seconds"], 1], " s for ", Length[swGammas], " values of gamma."];
+    PrintSweepIntervals[swRun];
+    Print[""];
+
+    (* Checks 10-14 (cascade) and 15 (overview) use Taylor's parameters,
+       as checks 1-9 do; they need the preset's own grid. *)
+    $sweepChecks = Which[
+      swPreset === "cascade",
+        Module[{c10 = SweepThresholdCheck[DDPFlowSystem[$checkParams], swRun]},
+          <|10 -> c10, 11 -> FeigenbaumRatioCheck[c10], 12 -> GammaCCheck[c10],
+            13 -> WindowSixCheck[swRun], 14 -> IterateConsistencyCheck[$checkParams, swRun]|>],
+      swPreset === "overview", <|15 -> OverviewCheck[swRun]|>,
+      True, <||>];
+    $failedChecks = Join[$failedChecks, PrintSweepChecks[$sweepChecks]];
+    Print[""];
+
+    Print["[3/5] Sonifying the sweep..."];
+    STEMSay["Sonifying the sweep."];
+    swSound = SonifySweepDDP[swRun, swQuantity, swNoteDur, swNotes, swMinSteps, swAnnounce, sr];
+    Print["  The ", Length[swSound["noteValues"]], " notes map ", If[swQuantity === "phi", "phi", "phi'"], " from ",
+          FmtN[swSound["range"][[1]], 5], " to ", FmtN[swSound["range"][[2]], 5], " onto three octaves of the minor pentatonic scale from 130.81 Hz."];
+    introText = BuildSweepIntroText[swPreset, swStart, swEnd, swPhi0, swQuantity];
+    outroText = BuildSweepOutroText[SweepThresholdsFound[swSound["plan"], swGammas]];
+    introBuffer = SpeakNarration[introText, sr];
+    outroBuffer = SpeakNarration[outroText, sr];
+    PrintNarration[introText, outroText];
+    timing = ExportNarratedWAV[outWAV, introBuffer, swSound["leftBuf"], swSound["rightBuf"], outroBuffer, sr];
+    totalDurSec = timing["total"];
+    STEMDescribeWAV[outWAV, totalDurSec];
+    PrintTiming[timing];
+    PrintSweepAnnouncements[swRun, swSound, timing["intro"]];
+    PrintSweepThresholds[swRun, swSound["plan"]];
+    Print[""];
+
+    Print["[4/5] Rendering the bifurcation diagram animation..."];
+    STEMSay["Rendering the bifurcation diagram."];
+    {$gifFrames, $gifFps} = AnimateSweep[swRun, swQuantity, swSound["markers"], outGIF,
+      <|"intro" -> timing["intro"], "stepDuration" -> swSound["stepDuration"], "total" -> totalDurSec|>];
+    STEMDescribeGIF[outGIF, $gifFrames, $gifFps];
+    SyncWAVToGIF[outGIF, outWAV];
+    STEMLoudnessLine[outWAV, -17.0];
+    Print[""];
+
+    Print["[5/5] Exporting data table..."];
+    ExportSweepCSV[swRun, swQuantity, swNotes, swSound, timing["intro"], outCSV];
+    Print[""];
+
+    STEMHeading["Done"];
+    STEMSay["Sweep complete, with gamma from " <> FmtDec[swStart, 4] <> " to " <> FmtDec[swEnd, 4] <>
+      ". The total duration is " <> FmtDec[totalDurSec, 1] <> " seconds. Play audio: " <> STEMPlayCmd[outWAV]],
+
   (* ===== Unknown mode ===== *)
   True,
-    Print["Error: unknown simulation.mode \"", mode, "\" -- expected \"iterate\"."];
+    Print["Error: unknown simulation.mode \"", mode, "\" -- expected \"iterate\" or \"sweep\"."];
     Exit[1]
 ];
 

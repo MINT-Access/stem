@@ -81,3 +81,50 @@ AnimateIterate[run_Association, outGIF_String, timing_Association, transient_Int
     ExportGIF[frames, outGIF, plan];
     {plan["FrameCount"], plan["FrameRate"]}
   ];
+
+
+(* ── Sweep mode: progressive bifurcation diagram ─────────────────── *)
+
+(* Dynamical's sweep picture and timing contract: gamma across, the
+   plotted quantity up; the Poincare samples of each step appear as dots
+   when its notes are heard, a red cursor marks the current gamma, dashed
+   grey lines the markers (first period doubling, chaos onset, first
+   window). The diagram waits at the first step during the intro and
+   rests complete during the outro; a 150-frame budget, so GIFFramePlan's
+   2 fps floor sets the rate for these long sweeps, as in dynamical. *)
+RenderSweepFrame[sweep_Association, vals_List, upToStep_Integer, yRange_List, markerGammas_List,
+                 quantity_String] :=
+  Module[{gs = sweep["gammas"], pts, cur, per, header},
+    pts = Flatten[Table[Map[{gs[[k]], #} &, vals[[k]]], {k, upToStep}], 1];
+    cur = gs[[upToStep]];
+    per = sweep["periods"][[upToStep]];
+    header = "\[Gamma] = " <> FmtDec[cur, 4] <> "   " <>
+      If[IntegerQ[per], "period " <> ToString[per], "no period up to " <> ToString[sweep["testedUpTo"]]];
+    Graphics[{
+        {PointSize[0.0025], RGBColor[0.2, 0.9, 0.9], Point[pts]},
+        Map[{Dashed, GrayLevel[0.55], Line[{{#, yRange[[1]]}, {#, yRange[[2]]}}]} &, markerGammas],
+        {Red, Thickness[0.004], Line[{{cur, yRange[[1]]}, {cur, yRange[[2]]}}]}},
+      PlotRange  -> {MinMax[gs] + {-1, 1} 10^-9, yRange},
+      Background -> Black, ImageSize -> {600, 420}, AspectRatio -> 0.7, Frame -> True,
+      FrameStyle -> Directive[White, Thin],
+      FrameLabel -> {Style["\[Gamma]", White, 11],
+                     Style[If[quantity === "phi", "\[Phi] (wrapped) at t = n T", "\[Phi]' at t = n T"], White, 11]},
+      PlotLabel  -> Style["Driven damped pendulum: " <> header, White, 11],
+      Axes -> False]
+  ];
+
+AnimateSweep[sweep_Association, quantity_String, markerSteps_Association, outGIF_String,
+             timing_Association, Optional[nFrames_Integer, 150]] :=
+  Module[{plan, nSteps = Length[sweep["gammas"]], vals, yr, times, indices, frames, mg},
+    vals = SweepQuantity[#, quantity] & /@ sweep["samples"];
+    yr   = MinMax[vals] + {-1, 1} 0.04 Max[10^-6, Subtract @@ Reverse[MinMax[vals]]];
+    mg   = sweep["gammas"][[Values[markerSteps]]];
+    plan = GIFFramePlan[timing["total"], nFrames / timing["total"]];
+    times   = (Range[plan["FrameCount"]] - 0.5) * plan["FrameDelay"];
+    indices = Clip[Floor[(times - timing["intro"]) / timing["stepDuration"]] + 1, {1, nSteps}];
+    Print["  Rendering ", Length[indices], " bifurcation-diagram frames at ", FmtDec[plan["FrameRate"]],
+          " fps (", FmtDec[plan["FrameDelay"]], " s per frame, ", FmtDec[plan["GIFDuration"]], " s in total)."];
+    frames = RenderSweepFrame[sweep, vals, #, yr, mg, quantity] & /@ indices;
+    ExportGIF[frames, outGIF, plan];
+    {plan["FrameCount"], plan["FrameRate"]}
+  ];

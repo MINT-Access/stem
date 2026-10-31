@@ -404,8 +404,9 @@ dynamical/
                           BifurcationPoint (Feigenbaum root-finder),
                           correctness checks, SweepModel, IterateModelData,
                           LyapunovExponent, LyapunovSweep, LyapunovZeroCrossings
-    sonify.wl            — Discrete event-driven note synthesis (SynthesizeDiscreteNotes,
-                          OverlayEvent), SonifySweep, SonifyIterate, SonifyLyapunov
+    sonify.wl            — Discrete event-driven notes (SynthesizeDiscreteNotes and
+                          OverlayEvent from stem-core notes.wl), SonifySweep, AnnounceSweep
+                          (spoken period changes), SonifyIterate, SonifyLyapunov
                           (continuous λ and reference tones, A-weighting compensation)
     speech.wl             — Spoken intro/outro synthesis (SpeechSynthesize -> platform TTS ->
                           text-only fallback) through stem-core's per-sentence cache

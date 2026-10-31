@@ -7,18 +7,27 @@ The driven damped pendulum (DDP),
     phi'' + 2 beta phi' + omega0^2 sin(phi) = gamma omega0^2 cos(omega t),
 
 and its route to chaos, after Taylor, *Classical Mechanics*, chapter 12
-(sections 12.4–12.6), which is the reference for every default, preset
+(sections 12.4–12.7), which is the reference for every default, preset
 and check value. Defaults: omega = 2π (drive period T = 1), omega0 =
 1.5 omega, beta = omega0 / 4, phi'(0) = 0.
 
-This is task 1 of 3: the model, `iterate` mode and the correctness
-checks. Planned: `sweep` (bifurcation diagram over gamma), then
+Tasks 1 and 2 of 3 are done: the model, `iterate` mode and checks 1–9;
+`sweep` mode (bifurcation diagram over gamma) and checks 10–15. Planned:
 `divergence` and `lyapunov` (after dynamical/'s modes of the same names).
 The model is structured for them (decision 1).
 
 | Mode | gamma | Time axis | Output |
 |------|-------|-----------|--------|
 | `iterate` | fixed (preset or custom) | drive periods, `seconds_per_period` s each | Stereo WAV (spoken intro, tone + clicks + transient marker, spoken outro); pendulum + phase-portrait GIF; Poincaré-sample CSV |
+| `sweep` | a grid (preset or custom) | gamma steps, 8 notes × 0.08 s each | Stereo WAV (spoken intro, dynamical's sweep notes + markers + spoken period changes, spoken outro); progressive bifurcation-diagram GIF; CSV of every Poincaré sample |
+
+Sweep presets (gamma range, step, plotted quantity, announce after):
+`cascade` (1.0600–1.0870, 0.0001, phi, 1 step; the config default),
+`overview` (1.030–1.530, 0.001, phi', 3 steps), `talk` (1.060–1.090,
+0.0002, phi, 1 step). Every gamma starts from phi(0) = −π/2, phi'(0) = 0
+(keys `simulation.oscillator.sweep.phi0` / `dphi0`), discards 500 drive
+periods and records 100 samples. Files: `sweep_<preset>_audio.wav`,
+`sweep_<preset>.gif`, `sweep_<preset>_data.csv`.
 
 Presets (gamma, phi(0), drive periods): `linear` (0.2, 0, 60), `period1`
 (1.06, −π/2, 60), `period2` (1.078, −π/2, 60, the config default),
@@ -176,6 +185,47 @@ first version started them from 0: `rolling` then made 1 net clockwise
 rotation in the first 18 cycles instead of Taylor's 13; from −π/2 it
 makes exactly 13 (phi(18) = −83.39), which is now check 9.
 
+### 9. Sweep mode: transient 500, tolerance 1e-3, so period 8 and 16 separate
+
+Each gamma is one DDPRun of 600 periods from the same `DDPSystem`
+(PoincareSweep without continuation; 0.1–0.8 s each), and the period is
+`DetectPeriod` (stem-core `STEMSequencePeriod`) on the 100 samples at
+t = 501 … 600 with tolerance 1e-3, periods up to 50. At gamma = 1.0828
+the period-8 test disagrees by 0.044 and the period-16 test by 9.6e-5,
+so 1e-3 separates them; the floor at stable orbits is about 7e-7.
+
+- **The grid's thresholds lie below the Floquet ones.** Period 2 is
+  detected from 1.0661, while the period-1 orbit loses stability at
+  1.066376: just below a threshold the flip mode decays as |mu|^n with
+  |mu| close to 1, so after 500 periods the samples still alternate by
+  more than 1e-3 and repeat every 2. Check 10 therefore bisects on the
+  Floquet multiplier (as check 6 does), seeded from the sweep's own
+  samples, not on the detected period.
+- **The grid is exact decimals** (`SweepGrid` rounds to 1e-8 as a
+  rational): with `Round[x, step/100]` the grid's 1.081 was
+  1.0810000000000002, the integrator took different steps from the
+  iterate preset's, and check 14 differed by 6.2e-7 instead of 0.
+- **Coexisting attractors.** At gamma = 1.030 and 1.031 the pendulum
+  started from −π/2 settles on a different period-1 orbit (phi' ≈ 14.3)
+  than from 1.032 on (phi' ≈ 18.7); the overview diagram shows it as two
+  dots at its left edge. That is the physics, not noise.
+
+### 10. Sweep sound: dynamical's, plus spoken period changes (shared)
+
+The sound is dynamical's sweep, so both apps speak one language: per
+gamma step the first 8 samples become 0.08 s notes (stem-core
+`SynthesizeDiscreteNotes`, minor pentatonic over three octaves, over the
+quantity's range in this sweep), and the markers are dynamical's (660 Hz
+first period doubling, 440 Hz chaos onset, 528 Hz first window), placed
+from the sweep's own detected periods. On top, the sweep speaks its
+period changes ("period two", "chaos", "window, period six"; stem-core
+`STEMPeriodAnnouncementPlan` and `STEMMixAnnouncements`), which
+dynamical's sweep now does too. A change counts once it holds for the
+preset's `minSteps`: 1 for cascade and talk (their windows are a single
+step), 3 for overview (whose windows of one or two steps would crowd the
+words). Words never overlap: in the cascade's chaos 7 of its 15 words wait,
+up to 3.9 s behind their step (talk: 6 of 13, up to 2.4 s; overview: none).
+
 ## The nine correctness checks
 
 Run by every `main.wl` before the mode (about 6 s), printed `[PASS]` /
@@ -205,6 +255,25 @@ a finding to report. Check 8's cycle-20 value moves with the integrator
 difference sits within a few orders of the integration error floor;
 cycle 8's value is stable to 1e-8.
 
+## Sweep checks 10–15
+
+Run in sweep mode for the preset they belong to (10–14 for `cascade`,
+15 for `overview`), with Taylor's parameters; a failure is printed and
+the run exits with code 1, as for checks 1–9.
+
+| # | What | Rule | Measured (cascade / overview) |
+|---|------|------|----------|
+| 10 | gamma1..gamma4 by Floquet bisection to a bracket ≤ 1e-5, in [1.06, 1.078], [1.078, 1.081], [1.081, 1.0826], [1.0826, 1.0829] | within 2e-4 of 1.0663, 1.0793, 1.0821, 1.0827 | 1.066376, 1.079315, 1.082084, 1.08268 |
+| 11 | (g2 − g1)/(g3 − g2) and (g3 − g2)/(g4 − g3) vs delta = 4.6692 | first within 15 %; second reported with its range | 4.6729 (0.08 %); 4.6512, range 4.581–4.723 |
+| 12 | gamma_c ≈ g3 + (g3 − g2)/(delta − 1) | within 2e-4 of 1.0829 | 1.082839 |
+| 13 | detected period at gamma = 1.0845 | 6 | 6 |
+| 14 | sweep samples at 1.078 and 1.081 vs the iterate presets run 600 periods | below 1e-6 | 0 and 0 |
+| 15 | overview: period at 1.13; period and rotation per cycle at 1.4 | 3; 1 and −1 | 3; 1 and −1 |
+
+Check 14 also prints how far the iterate presets' own 60-period samples
+are from the sweep's attractor (period2: 2.2e-3, not yet converged;
+period4: 4.9e-7).
+
 ## Project structure
 
 ```
@@ -215,6 +284,8 @@ oscillator/
   AGENTS.md          — this file
   README.md          — user-facing summary
   VERIFICATION_iterate_mode.md — measured values of task 1
+  VERIFICATION_followup.md     — follow-up before task 2
+  VERIFICATION_sweep_mode.md   — measured values of task 2
   src/
     model.wl    — DDPParameters, $oscillatorPresets, $taylorTables, $taylorThresholds,
                   WrapAngle, AngleDifference, RotationCount,
@@ -223,18 +294,29 @@ oscillator/
                   DDPFlowSystem, CycleNewton, GenuinePeriodQ, UnstableByFlipQ, ThresholdBisection,
                   LogSlope, DecayRateCheck, LinearAmplitudeCheck, EnergyBalanceCheck,
                   TaylorTableCheck, CascadeCheck, ThresholdCheck, DeltaPhi, LocalPeaks,
-                  SensitivityCheck, WindowCheck, RollingRotationCheck
-    sonify.wl   — MarkerBurst, AddBurst, AnglePitchHz, SonifyIterate
+                  SensitivityCheck, WindowCheck, RollingRotationCheck,
+                  FloquetFlipTest, DDPSampleDistance,
+                  $sweepPresets, $taylorCascade, SweepGrid, SweepRun, SweepQuantity, SweepIndex,
+                  SweepThresholdCheck, FeigenbaumRatioCheck, GammaCCheck, WindowSixCheck,
+                  IterateConsistencyCheck, OverviewCheck
+    sonify.wl   — MarkerBurst, AddBurst, AnglePitchHz, SonifyIterate,
+                  $sweepMarkers, SweepMarkerSteps, SonifySweepDDP
     speech.wl   — narration text (sentence cache: stem-core narration.wl),
-                  SpokenDec, SpokenAngle, SpokenCycles, BuildIterateIntroText/OutroText
-    animate.wl  — PhasePortraitLines, RenderOscillatorFrame, AnimateIterate
+                  SpokenDec, SpokenAngle, SpokenCycles, BuildIterateIntroText/OutroText,
+                  SpokenQuantity, BuildSweepIntroText/OutroText, SweepThresholdsFound
+    animate.wl  — PhasePortraitLines, RenderOscillatorFrame, AnimateIterate,
+                  RenderSweepFrame, AnimateSweep
     output.wl   — PrintParameters, PrintChecks, PrintPoincareSamples, PrintRunSummary,
-                  RotationPhrase, ExportIterateCSV, PrintTiming, PrintNarration
+                  RotationPhrase, ExportIterateCSV, PrintTiming, PrintNarration,
+                  PrintSweepParameters, PrintSweepIntervals, PrintSweepAnnouncements,
+                  PrintSweepThresholds, PrintSweepChecks, ExportSweepCSV
                   (ExportNarratedWAV: stem-core narration.wl)
   tests/
     test_oscillator.wl — period detector (synthetic, incl. a rolling period-1 sequence),
                          wrap, rotation count, checks 1-3 and 5 at reduced run length,
-                         PoincareSweep, sonification length/clicks, narration conventions
+                         PoincareSweep, sonification length/clicks, narration conventions;
+                         period intervals and announcements (synthetic), STEMBisectThreshold
+                         on the logistic map (r1 = 3), checks 13-15 at reduced resolution
   output/              — generated files (gitignored)
 ```
 
@@ -246,6 +328,9 @@ wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=period4
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=chaos
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=custom --simulation.oscillator.gamma=1.09 --simulation.oscillator.phi0=-1.5708
 wolframscript -file oscillator/main.wl -- --sonification.seconds_per_period=0.5
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep                         # cascade (2.5 min)
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=talk      # 1.5 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview  # 7 min
 wolframscript -file oscillator/main.wl -- --config-dump
 wolframscript -file oscillator/tests/test_oscillator.wl
 wolframscript -file oscillator/experiments.wl
@@ -270,9 +355,20 @@ config.json + CLI args -> LoadConfig (stem-core)
 
 ## CSV columns
 
-`n, t, phi, phi_wrapped, phi_dot, net_rotations, energy, after_transient,
-pitch_hz, audio_time_s` — one row per drive maximum t = nT, n = 0 … N;
-`audio_time_s` is when that click sounds in the WAV (intro included).
+Iterate: `n, t, phi, phi_wrapped, phi_dot, net_rotations, energy,
+after_transient, pitch_hz, audio_time_s` — one row per drive maximum
+t = nT, n = 0 … N; `audio_time_s` is when that click sounds in the WAV
+(intro included).
+
+Sweep: `gamma, period, n, t, phi, phi_wrapped, phi_dot,
+plotted_phi_wrapped | plotted_phi_dot, note, audio_time_s` — one row per
+Poincaré sample (100 per gamma); `period` is empty where none was found;
+`note` is 1 for the 8 samples played, with their time in the WAV.
+
+Numbers are written with `NumberForm[x, {16, 10}, ExponentFunction ->
+(Null &)]`: without the ExponentFunction a value such as phi'(0) =
+−2.6e-23 printed as a two-line "× 10^-23" and broke the iterate CSVs'
+first row.
 
 ## Common pitfalls
 

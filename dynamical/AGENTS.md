@@ -364,6 +364,33 @@ stability and the Lyapunov exponent touches zero from below
   `bifurcation_period_born` / `bifurcation_r` columns. `BifurcationPoint`
   (FindRoot) remains only for the sweep's first-bifurcation marker.
 
+### 11. Sweep mode speaks its period changes (shared with oscillator/)
+
+The sweep says "period two", "period four", "period eight", "period
+sixteen", "chaos", "window, period three", "window, period six" as it
+passes them, the same words oscillator/'s sweep mode speaks (stem-core
+`bifurcation.wl`; `AnnounceSweep` in sonify.wl). The period at each r
+step is detected from its 100 recorded points (`STEMSequencePeriod`,
+tolerance 1e-3, periods up to 50), and a change counts once it holds for
+2 steps (config `simulation.dynamical.sweep_announcements`). The words
+are centred, start 0.15 s after their step's notes begin, duck the notes
+to 0.35 while spoken and never overlap (a word waits for the previous
+one). The three accent tones are unchanged and still sit at their
+literature values of r.
+
+- **The words are detected, the markers are fixed.** "Period two" is
+  spoken at r = 2.981, the 660 Hz marker sounds at r = 3: with 200
+  transient iterations the slowly decaying alternation just below r1
+  already repeats every two iterations within 1e-3. A tighter tolerance
+  makes it worse (1e-6 breaks the period-2 and period-4 runs into
+  chaos and windows); 1e-3 with 2 steps gives exactly the listed words.
+- **Switched off, the WAV is byte-identical** to the sweep before this
+  change (`--simulation.dynamical.sweep_announcements.enabled=false`,
+  `cmp`); the WAV's length does not change either way.
+- `SynthesizeDiscreteNotes`, `OverlayEvent` and `PitchScale3Octaves`
+  are stem-core's (`notes.wl`) since oscillator/ uses them too;
+  `$dynamicalRootHz` is `$STEMNoteRootHz`.
+
 ## Project structure
 
 ```
@@ -387,7 +414,8 @@ dynamical/
                             $divergenceSeparationFloor, DivergenceOrbits, DivergenceFit,
                             DivergencePredictedSaturation, AttractorPeriod, DivergenceCase,
                             DivergenceCheck, $divergencePresets
-    sonify.wl               — PitchScale3Octaves, SynthesizeDiscreteNotes, OverlayEvent,
+    sonify.wl               — (PitchScale3Octaves, SynthesizeDiscreteNotes, OverlayEvent: stem-core notes.wl),
+                            AnnounceSweep (spoken period changes, stem-core bifurcation.wl),
                             SonifySweep, SonifyIterate ($sweepNotesPerStep constant),
                             LyapunovMarkers, LyapunovToneHz, AWeightingResponse,
                             LyapunovLoudnessGain, LyapunovHarmonicClearance,

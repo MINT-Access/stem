@@ -29,71 +29,9 @@
    ======================================================== *)
 
 
-(* PitchScale3Octaves
-   Minor pentatonic semitone offsets spanning 3 octaves (0 to 36
-   semitones): 5 notes/octave x 3 octaves, plus the top octave's root. *)
-PitchScale3Octaves[] :=
-  Join[Flatten[Table[{0, 3, 5, 7, 10} + 12 * k, {k, 0, 2}]], {36}];
-
-$dynamicalRootHz = 130.81;  (* C3, consistent with other stem apps *)
-
-
-(* SynthesizeDiscreteNotes
-   xVals, speeds, times are parallel lists (same length): the map value,
-   |change from previous point|, and attack time (seconds) for each note.
-   Pitch: ScaleLookup on xVals over the 3-octave minor pentatonic scale.
-   Pan: xVals rescaled to [-1,1] (low x = left, high x = right).
-   Volume: speeds rescaled to [0.25, 0.95] (floor keeps period-1's
-   zero-change notes audible rather than silent).
-   Returns {leftBuffer, rightBuffer, nSamples}. *)
-SynthesizeDiscreteNotes[xVals_List, speeds_List, times_List,
-                        noteDuration_?NumericQ, sr_Integer] :=
-  Module[{n, pitchScale, speedMax, nSamples, toneSamples,
-          leftBuf, rightBuf, freq, pan, amp, mono, start, len},
-    n           = Length[xVals];
-    pitchScale  = PitchScale3Octaves[];
-    speedMax    = Max[speeds];
-    If[speedMax <= 0, speedMax = 1.0];
-    toneSamples = Round[noteDuration * sr];
-    nSamples    = Round[(Last[times] + noteDuration) * sr] + 1;
-    leftBuf     = ConstantArray[0.0, nSamples];
-    rightBuf    = ConstantArray[0.0, nSamples];
-
-    Do[
-      freq  = ScaleLookup[xVals[[i]], 0.0, 1.0, pitchScale, $dynamicalRootHz];
-      pan   = Clip[Rescale[xVals[[i]], {0.0, 1.0}, {-1.0, 1.0}], {-1.0, 1.0}];
-      amp   = Clip[0.25 + 0.70 * (speeds[[i]] / speedMax), {0.25, 0.95}];
-      mono  = StemSynthNote[freq, noteDuration, amp, {1.0, 0.25}, 0.35, sr];
-      start = Clip[Round[times[[i]] * sr] + 1, {1, nSamples}];
-      len   = Min[toneSamples, nSamples - start + 1, Length[mono]];
-      If[len > 0,
-        leftBuf[[start ;; start + len - 1]]  += Sqrt[(1.0 - pan) / 2.0] * mono[[1 ;; len]];
-        rightBuf[[start ;; start + len - 1]] += Sqrt[(1.0 + pan) / 2.0] * mono[[1 ;; len]]
-      ],
-      {i, n}
-    ];
-
-    {leftBuf, rightBuf, nSamples}
-  ];
-
-
-(* OverlayEvent
-   Mixes a centred (pan=0) accent burst into leftBuf/rightBuf at
-   startTimeSec. Returns the updated {leftBuf, rightBuf} — only called
-   a handful of times (three sweep events), so the whole-buffer
-   pass-by-value here is negligible, unlike the per-note hot loop above. *)
-OverlayEvent[leftBuf_List, rightBuf_List, freq_?NumericQ, dur_?NumericQ,
-            amp_?NumericQ, startTimeSec_?NumericQ, sr_Integer] :=
-  Module[{burst, start, len, n = Length[leftBuf], lb = leftBuf, rb = rightBuf},
-    burst = StemSynthNote[freq, dur, amp, {1.0}, 0.3, sr];
-    start = Clip[Round[startTimeSec * sr] + 1, {1, n}];
-    len   = Min[Length[burst], n - start + 1];
-    If[len > 0,
-      lb[[start ;; start + len - 1]] += Sqrt[0.5] * burst[[1 ;; len]];
-      rb[[start ;; start + len - 1]] += Sqrt[0.5] * burst[[1 ;; len]]
-    ];
-    {lb, rb}
-  ];
+(* PitchScale3Octaves, SynthesizeDiscreteNotes and OverlayEvent are
+   stem-core's (notes.wl), shared with oscillator/'s sweep mode. *)
+$dynamicalRootHz = $STEMNoteRootHz;  (* C3, 130.81 Hz *)
 
 
 (* ── Sweep mode ─────────────────────────────────────────────────────
@@ -179,6 +117,31 @@ SonifySweep[sweepModel_Association, noteDuration_?NumericQ, sr_Integer] :=
       "eventFreqs" -> eventFreqs, "eventTimes" -> Map[stepStartTimes[[#]] &, eventStepIndices],
       "sr" -> sr
     |>
+  ];
+
+
+(* AnnounceSweep — the spoken period changes of a sweep ("period two",
+   "chaos", "window, period three"; stem-core bifurcation.wl), the same
+   words oscillator/'s sweep mode speaks. The period at each r step is
+   detected from its recorded attractor (all n_attractor points) with
+   tolerance settings["tolerance"] and periods up to
+   settings["maxPeriod"]; a change counts once it holds for
+   settings["minSteps"] steps. With settings["enabled"] False the buffers
+   are returned unchanged (byte-identical to the sweep without words).
+   Returns sweepResult with the new buffers and "periods",
+   "announcements" (the events heard) and "droppedAnnouncements". *)
+AnnounceSweep[sweepModel_Association, sweepResult_Association, noteDuration_?NumericQ,
+              settings_Association, sr_Integer] :=
+  Module[{periods, plan, stepTimes, mixed},
+    periods = STEMSequencePeriod[#, settings["tolerance"], settings["maxPeriod"]]["period"] & /@
+      sweepModel["attractors"];
+    plan = STEMPeriodAnnouncementPlan[periods, settings["minSteps"]];
+    If[!TrueQ[settings["enabled"]],
+      Return[Join[sweepResult, <|"periods" -> periods, "announcements" -> {}, "droppedAnnouncements" -> {}|>]]];
+    stepTimes = Table[(k - 1) * $sweepNotesPerStep * noteDuration, {k, Length[periods]}];
+    mixed = STEMMixAnnouncements[sweepResult["leftBuf"], sweepResult["rightBuf"], plan, stepTimes, sr];
+    Join[sweepResult, <|"leftBuf" -> mixed["left"], "rightBuf" -> mixed["right"], "periods" -> periods,
+      "announcements" -> mixed["events"], "droppedAnnouncements" -> mixed["dropped"]|>]
   ];
 
 
