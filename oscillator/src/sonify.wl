@@ -42,10 +42,16 @@ AnglePitchHz[phiWrapped_, minHz_?NumericQ, maxHz_?NumericQ] :=
 (* SonifyIterate — the run's nPeriods drive periods at secondsPerPeriod
    seconds each. Returns <|"leftBuf", "rightBuf", "nSamples",
    "pitchRange" (Hz), "clickTimes" (s into the notes), "markerTime",
-   "clicks", "speedMax"|>. *)
+   "clicks", "speedMax"|>. "CarrierGain" scales the angle tone (not the
+   clicks or the marker): a number, or a list of one gain per sample (the
+   Poincare layer's ducking); 0 leaves only clicks and marker. With the
+   default 1.0 the buffers are those of the angle layer alone, sample for
+   sample. "MarkerPeriods" places the end-of-transient marker (default:
+   transient). *)
+Options[SonifyIterate] = {"CarrierGain" -> 1.0, "MarkerPeriods" -> Automatic};
 SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
-              minHz_?NumericQ, maxHz_?NumericQ, sr_Integer] :=
-  Module[{nP = run["periods"], T = run["T"], nS, tSim, phi, dphi, wrapped, freq, carrier,
+              minHz_?NumericQ, maxHz_?NumericQ, sr_Integer, OptionsPattern[]] :=
+  Module[{gain = OptionValue["CarrierGain"], markerPeriods = OptionValue["MarkerPeriods"], nP = run["periods"], T = run["T"], nS, tSim, phi, dphi, wrapped, freq, carrier,
           speed, speedMax, volDB, amp, pan, left, right, click, marker, clickTimes, markerTime},
     nS   = Round[nP * secondsPerPeriod * sr];
     tSim = N[Range[0, nS - 1]] / sr * (T / secondsPerPeriod);
@@ -54,6 +60,7 @@ SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
     wrapped = WrapAngle[phi];
     freq    = AnglePitchHz[wrapped, minHz, maxHz];
     carrier = Sin[2.0 Pi Accumulate[freq] / sr];
+    If[gain =!= 1.0, carrier = gain carrier];            (* the angle layer's gain (ducking), or 0 *)
     speed    = Abs[dphi];
     speedMax = Max[speed, 10^-12];
     volDB = Rescale[speed, {0.0, speedMax}, $oscillatorVolumeRangeDB];
@@ -66,12 +73,97 @@ SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
     marker = MarkerBurst[$oscillatorTransientMarker, sr];
     clickTimes = N[Range[0, nP - 1] * secondsPerPeriod];
     Scan[(AddBurst[left, click, Round[# sr] + 1]; AddBurst[right, click, Round[# sr] + 1]) &, clickTimes];
-    markerTime = If[0 < transient < nP, N[transient * secondsPerPeriod], Missing[]];
+    If[markerPeriods === Automatic, markerPeriods = transient];
+    markerTime = If[0 < markerPeriods < nP, N[markerPeriods * secondsPerPeriod], Missing[]];
     If[NumericQ[markerTime],
       AddBurst[left, marker, Round[markerTime sr] + 1]; AddBurst[right, marker, Round[markerTime sr] + 1]];
 
     <|"leftBuf" -> left, "rightBuf" -> right, "nSamples" -> nS, "pitchRange" -> MinMax[freq],
       "clickTimes" -> clickTimes, "markerTime" -> markerTime, "speedMax" -> speedMax|>
+  ];
+
+
+(* ── Iterate mode: Poincare note layer ───────────────────────────── *)
+
+(* sonification.oscillator.iterate.layer: "angle" (the tone above alone),
+   "poincare" (clicks, marker and one note per drive maximum), "both"
+   (the angle tone ducked to duckGain while a note plays).
+
+   One note of `seconds` at each drive maximum t = n T from the audible
+   transient (simulation.oscillator.iterate.transient_periods_audio) to the
+   last maximum before the end, pitch from the Poincare sample phi(n T),
+   wrapped to (-Pi, Pi] as period detection compares it (mod 2 Pi), mapped
+   linearly in pitch over one octave from lowHz: the attractor's smallest
+   sample (n >= the detection transient) at lowHz, its largest at 2 lowHz.
+   Notes between the audible and the detection transient that fall outside
+   that range sit at the octave's edge ("clamped"). If the attractor's
+   spread is below the period-detection tolerance, all notes sound at the
+   octave's middle (lowHz Sqrt[2]): period 1 is one repeated pitch. The
+   spec's 1e-6 for that threshold was raised to the tolerance (0.01 rad)
+   because period1 (gamma 1.06) is still converging after 30 periods
+   (spread 6e-5), which an octave stretch would play as two pitches. *)
+$poincareNote = <|"seconds" -> 0.15, "amplitude" -> 0.3, "harmonics" -> {1.0, 0.35, 0.12},
+                  "decayFrac" -> 0.5, "duckGain" -> 0.3, "rampSeconds" -> 0.01|>;
+$iterateLayers = {"angle", "poincare", "both"};
+
+(* PoincareNotes — the notes of one run. Returns <|"n" (drive maxima),
+   "times" (s into the notes), "phi" (wrapped samples), "u" (0..1 in the
+   octave), "freqs" (Hz), "min", "max", "spread", "unison", "clamped",
+   "lowHz"|>. *)
+PoincareNotes[samples_List, nPeriods_Integer, secondsPerPeriod_?NumericQ, audioTransient_Integer,
+              detectTransient_Integer, tol_?NumericQ, lowHz_?NumericQ] :=
+  Module[{wrapped = WrapAngle[samples[[All, 3]]], att, lo, hi, spread, unison, ns, phis, u, out},
+    att = Drop[wrapped, Min[detectTransient, Length[wrapped] - 1]];
+    {lo, hi} = MinMax[att];
+    spread = hi - lo;
+    unison = spread < tol;
+    ns   = Range[Max[0, audioTransient], nPeriods - 1];
+    phis = wrapped[[ns + 1]];
+    u    = If[unison, ConstantArray[0.5, Length[ns]], (phis - lo) / spread];
+    out  = Count[u, x_ /; x < 0 || x > 1];
+    u    = Clip[u, {0.0, 1.0}];
+    <|"n" -> ns, "times" -> N[ns secondsPerPeriod], "phi" -> phis, "u" -> u, "freqs" -> lowHz 2.0^u,
+      "min" -> lo, "max" -> hi, "spread" -> spread, "unison" -> unison, "clamped" -> out, "lowHz" -> N[lowHz]|>
+  ];
+
+(* PoincareNoteBuffer — the notes as one mono buffer of nS samples. *)
+PoincareNoteBuffer[notes_Association, nS_Integer, sr_Integer] :=
+  Module[{buf = ConstantArray[0.0, nS], m = $poincareNote},
+    MapThread[AddBurst[buf, StemSynthNote[#1, m["seconds"], m["amplitude"], m["harmonics"], m["decayFrac"], sr],
+                       Round[#2 sr] + 1] &, {notes["freqs"], notes["times"]}];
+    buf];
+
+(* DuckEnvelope — gain 1 except duckGain from each start for `seconds`,
+   with linear ramps of rampSeconds before the start and after the end. *)
+DuckEnvelope[starts_List, seconds_?NumericQ, duckGain_?NumericQ, rampSeconds_?NumericQ, nS_Integer, sr_Integer] :=
+  Module[{g = ConstantArray[1.0, nS], r = Max[1, Round[rampSeconds sr]], len = Round[seconds sr], a, b},
+    Scan[Function[t0,
+      a = Round[t0 sr] + 1; b = a + len - 1;
+      Do[If[1 <= i <= nS, g[[i]] = Min[g[[i]], 1.0 - (1.0 - duckGain) (i - (a - r)) / r]], {i, a - r, a - 1}];
+      g[[Max[1, a] ;; Min[nS, b]]] = duckGain;
+      Do[If[1 <= i <= nS, g[[i]] = Min[g[[i]], duckGain + (1.0 - duckGain) (i - b) / r]], {i, b + 1, b + r}]],
+      starts];
+    g];
+
+(* SonifyIterateLayers — the iterate WAV's notes for one layer. Returns
+   SonifyIterate's association plus "layer", "notes" (PoincareNotes, or
+   Missing for "angle") and "noteCount". *)
+SonifyIterateLayers[run_Association, samples_List, secondsPerPeriod_?NumericQ, transient_Integer,
+                    audioTransient_Integer, tol_?NumericQ, minHz_?NumericQ, maxHz_?NumericQ,
+                    lowHz_?NumericQ, layer_String, sr_Integer] :=
+  Module[{nS = Round[run["periods"] secondsPerPeriod sr], notes, noteBuf, gain, base},
+    If[layer === "angle",
+      Return[Join[SonifyIterate[run, secondsPerPeriod, transient, minHz, maxHz, sr],
+                  <|"layer" -> "angle", "notes" -> Missing["NotPlayed"], "noteCount" -> 0|>], Module]];
+    notes   = PoincareNotes[samples, run["periods"], secondsPerPeriod, audioTransient, transient, tol, lowHz];
+    noteBuf = PoincareNoteBuffer[notes, nS, sr];
+    gain = If[layer === "poincare", 0.0,
+      DuckEnvelope[notes["times"], $poincareNote["seconds"], $poincareNote["duckGain"],
+                   $poincareNote["rampSeconds"], nS, sr]];
+    base = SonifyIterate[run, secondsPerPeriod, transient, minHz, maxHz, sr,
+                         "CarrierGain" -> gain, "MarkerPeriods" -> audioTransient];
+    Join[base, <|"leftBuf" -> base["leftBuf"] + noteBuf, "rightBuf" -> base["rightBuf"] + noteBuf,
+                 "layer" -> layer, "notes" -> notes, "noteCount" -> Length[notes["n"]]|>]
   ];
 
 

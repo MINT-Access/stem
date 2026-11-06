@@ -135,6 +135,34 @@ PrintPoincareSamples[samples_List, transient_Integer, nShow_Integer] :=
                Fixed[#[[4]], 4], " rad/s."] &, post]
   ];
 
+(* PrintIterateLayer — the iterate layer and, for "poincare" and "both",
+   the note layer: the attractor's smallest and largest Poincare sample
+   (wrapped phi, n >= the detection transient), their spread, the octave,
+   the note count and the clamped notes. *)
+PrintIterateLayer[snd_Association, layer_String, transient_Integer, audioTransient_Integer,
+                  secondsPerPeriod_?NumericQ, tol_?NumericQ] :=
+  Module[{nt = snd["notes"]},
+    Print["  Layer: ", layer, Switch[layer,
+      "angle", " (the angle tone and clicks).",
+      "poincare", " (one note per drive maximum after the transient, with the clicks; no angle tone).",
+      _, " (the angle tone, ducked while a note plays, and one note per drive maximum after the transient)."]];
+    If[layer =!= "angle",
+      STEMPrintN["Smallest Poincare sample phi(nT), wrapped, n >= " <> ToString[transient], nt["min"], "rad", 6];
+      STEMPrintN["Largest Poincare sample phi(nT), wrapped, n >= " <> ToString[transient], nt["max"], "rad", 6];
+      STEMPrintN["Spread of the Poincare samples", nt["spread"], "rad", 4];
+      Print["  ", If[nt["unison"],
+        "The spread is below the period tolerance " <> FmtDec[tol, 4] <> " rad, so every note sounds at " <>
+          FmtDec[nt["lowHz"] Sqrt[2.], 1] <> " Hz (period 1: one pitch).",
+        "The smallest sample sounds at " <> FmtDec[nt["lowHz"], 1] <> " Hz and the largest at " <>
+          FmtDec[2 nt["lowHz"], 1] <> " Hz, linear in pitch over the octave."]];
+      Print["  ", Length[nt["n"]], " notes of ", FmtDec[$poincareNote["seconds"], 3], " s, one at each drive maximum from n = ",
+            audioTransient, " to ", Last[nt["n"], audioTransient], " (", FmtDec[audioTransient secondsPerPeriod, 2],
+            " s into the notes); the audible transient is ", audioTransient, " periods, the detection transient ",
+            transient, "."];
+      If[nt["clamped"] > 0,
+        Print["  ", nt["clamped"], " of the notes before n = ", transient,
+              " fall outside the attractor's range and sound at the octave's edge."]]]];
+
 PrintRunSummary[summary_Association, run_Association, presetName_String] :=
   Module[{det = summary["period"], eb = summary["energy"], r = summary["rotations"]},
     If[IntegerQ[det["period"]],

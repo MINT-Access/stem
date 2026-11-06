@@ -34,7 +34,16 @@ SpokenCycles[k_Integer] := If[k == 1, "every drive cycle", "every " <> ToString[
 (* ── Iterate mode ────────────────────────────────────────────────── *)
 
 (* BuildIterateIntroText — one sentence: preset, gamma, phi(0), what to
-   listen for. A custom run (no preset) says so. *)
+   listen for. A custom run (no preset) says so. With a layer argument,
+   the "poincare" and "both" layers add the note layer's sentence. *)
+BuildIterateIntroText[presetName_String, gamma_?NumericQ, phi0_?NumericQ, layer_String] :=
+  If[layer === "angle", BuildIterateIntroText[presetName, gamma, phi0],
+    BuildIterateIntroText[presetName, gamma, phi0] <> " " <> $poincareIntroSentence];
+
+(* The Poincare layer's sentence ("poincare" and "both" layers). *)
+$poincareIntroSentence =
+  "After the transient, one note per drive cycle; listen for how many notes before the pattern repeats.";
+
 BuildIterateIntroText[presetName_String, gamma_?NumericQ, phi0_?NumericQ] :=
   If[KeyExistsQ[$oscillatorPresets, presetName],
     "The " <> $oscillatorPresets[presetName]["spoken"] <> " preset drives the pendulum with gamma " <>

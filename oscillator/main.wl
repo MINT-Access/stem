@@ -99,6 +99,9 @@ minHz       = N @ GetCfg[cfg, {"sonification", "pitch", "min_hz"}, 220];
 maxHz       = N @ GetCfg[cfg, {"sonification", "pitch", "max_hz"}, 660];
 gifFps      = N @ GetCfg[cfg, {"animation", "fps"}, 10];
 sr          = GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
+itLayer     = ToString @ GetCfg[cfg, {"sonification", "oscillator", "iterate", "layer"}, "both"];
+itLowHz     = N @ GetCfg[cfg, {"sonification", "oscillator", "iterate", "poincare_low_hz"}, 440];
+itAudioTransient = Round @ GetCfg[cfg, {"simulation", "oscillator", "iterate", "transient_periods_audio"}, 20];
 
 STEMHeading["Nonlinear Oscillators: Driven Damped Pendulum"];
 Print["  Mode: ", mode];
@@ -159,17 +162,25 @@ Which[
 
     Print["[3/5] Sonifying the motion..."];
     STEMSay["Sonifying the motion."];
-    itSound = SonifyIterate[itRun, secondsPerPeriod, transient, minHz, maxHz, sr];
-    Print["  The tone ranges from ", FmtDec[itSound["pitchRange"][[1]], 1], " to ", FmtDec[itSound["pitchRange"][[2]], 1],
-          " Hz, and ", Length[itSound["clickTimes"]], " clicks mark the drive maxima ", FmtDec[secondsPerPeriod, 3], " s apart."];
-    introText = BuildIterateIntroText[preset, itGamma, itPhi0];
+    If[!MemberQ[$iterateLayers, itLayer],
+      Print["  Layer \"", itLayer, "\" is not an iterate layer; the layers are ", StringRiffle[$iterateLayers, ", "],
+            ". The both layer is used."];
+      itLayer = "both"];
+    itSound = SonifyIterateLayers[itRun, itSummary["samples"], secondsPerPeriod, transient, itAudioTransient,
+      tolerance, minHz, maxHz, itLowHz, itLayer, sr];
+    PrintIterateLayer[itSound, itLayer, transient, itAudioTransient, secondsPerPeriod, tolerance];
+    If[itLayer =!= "poincare",
+      Print["  The tone ranges from ", FmtDec[itSound["pitchRange"][[1]], 1], " to ", FmtDec[itSound["pitchRange"][[2]], 1],
+            " Hz", If[itLayer === "both", ", ducked to " <> FmtDec[$poincareNote["duckGain"], 2] <> " while a note plays", ""], "."]];
+    Print["  ", Length[itSound["clickTimes"]], " clicks mark the drive maxima ", FmtDec[secondsPerPeriod, 3], " s apart."];
+    introText = BuildIterateIntroText[preset, itGamma, itPhi0, itLayer];
     outroText = BuildIterateOutroText[itSummary["period"]];
     introBuffer = SpeakNarration[introText, sr];
     outroBuffer = SpeakNarration[outroText, sr];
     PrintNarration[introText, outroText];
     timing = ExportNarratedWAV[outWAV, introBuffer, itSound["leftBuf"], itSound["rightBuf"], outroBuffer, sr];
     If[NumericQ[itSound["markerTime"]],
-      Print["  The end-of-transient marker (880 Hz) sounds at t = ", transient, " T, ",
+      Print["  The end-of-transient marker (880 Hz) sounds at t = ", If[itLayer === "angle", transient, itAudioTransient], " T, ",
             FmtDec[timing["intro"] + itSound["markerTime"], 2], " s into the audio."]];
     totalDurSec = timing["total"];
     STEMDescribeWAV[outWAV, totalDurSec];

@@ -171,6 +171,57 @@ Module[{p = DDPParameters[], run, s, srT = 8000},
 ];
 Print[""];
 
+(* -- Poincare note layer ---------------------------------------------- *)
+Print["-- Poincare note layer --"];
+Module[{mk, s2, s1, n2, n1, g, srT = 8000, p = DDPParameters[], run, sm, la, an, po, bo, quiet},
+  (* synthetic samples {n, t, phi, phi'}: n = 0 .. 10, period 2 after n = 4 *)
+  mk[f_] := Table[{n, n, f[n], 0.0}, {n, 0, 10}];
+  s2 = mk[If[# < 4, 2.0, If[EvenQ[#], 0.1, 0.5]] &];
+  s1 = mk[If[# < 4, 2.0, 0.3 + 10^-4 (-1)^#] &];
+  n2 = PoincareNotes[s2, 10, 0.5, 3, 4, 0.01, 440.0];
+  n1 = PoincareNotes[s1, 10, 0.5, 3, 4, 0.01, 440.0];
+  AssertTrue["notes from the audible transient (3) to the last maximum before the end (9)", n2["n"] === Range[3, 9]];
+  AssertTrue["note times are n times the seconds per period", n2["times"] == 0.5 Range[3, 9]];
+  AssertTrue["the attractor's range is taken from n >= the detection transient (4)",
+    n2["min"] == 0.1 && n2["max"] == 0.5 && Abs[n2["spread"] - 0.4] < 10^-12];
+  AssertTrue["period 2 alternates between the octave's ends, 440 and 880 Hz",
+    Max[Abs[n2["freqs"][[2 ;;]] - {440., 880., 440., 880., 440., 880.}]] < 10^-9];
+  AssertTrue["the note at n = 3 (phi = 2, outside the range) is clamped to the top", n2["clamped"] === 1 && n2["freqs"][[1]] == 880.];
+  AssertTrue["a spread below the tolerance gives one pitch, 440 Sqrt[2] Hz",
+    n1["unison"] && Max[Abs[n1["freqs"] - 440. Sqrt[2.]]] < 10^-9];
+  AssertTrue["wrapped samples: phi and phi + 2 Pi give the same note",
+    Max[Abs[PoincareNotes[mk[0.2 + 0.1 Mod[#, 2] + 2 Pi # &], 10, 1.0, 4, 4, 0.01, 440.0]["freqs"] -
+            PoincareNotes[mk[0.2 + 0.1 Mod[#, 2] &], 10, 1.0, 4, 4, 0.01, 440.0]["freqs"]]] < 10^-9];
+  g = DuckEnvelope[{0.5}, 0.15, 0.3, 0.01, srT, srT];
+  AssertTrue["the duck envelope is 0.3 during the note, 1 well away from it, and ramps in between",
+    g[[Round[0.55 srT]]] == 0.3 && g[[Round[0.2 srT]]] == 1.0 && g[[Round[0.9 srT]]] == 1.0 &&
+    0.3 < g[[Round[0.495 srT]]] < 1.0 && Min[g] == 0.3];
+  run = DDPRun[DDPSystem[p, 6], 1.078, -Pi/2.];
+  sm  = PoincareSamples[run];
+  la = SonifyIterate[run, 0.5, 4, 220.0, 660.0, srT];
+  an = SonifyIterateLayers[run, sm, 0.5, 4, 2, 0.01, 220.0, 660.0, 440.0, "angle", srT];
+  po = SonifyIterateLayers[run, sm, 0.5, 4, 2, 0.01, 220.0, 660.0, 440.0, "poincare", srT];
+  bo = SonifyIterateLayers[run, sm, 0.5, 4, 2, 0.01, 220.0, 660.0, 440.0, "both", srT];
+  AssertTrue["the angle layer is SonifyIterate sample for sample, with no notes",
+    an["leftBuf"] === la["leftBuf"] && an["rightBuf"] === la["rightBuf"] && an["noteCount"] === 0];
+  AssertTrue["poincare and both play 4 notes (n = 2 .. 5) and move the marker to the audible transient",
+    po["noteCount"] === 4 && bo["noteCount"] === 4 && po["markerTime"] === 1. && bo["markerTime"] === 1.];
+  quiet = Round[0.3 srT] ;; Round[0.45 srT];   (* between the first two clicks, before any note *)
+  AssertTrue["the poincare layer has no angle tone: silence between clicks before the first note",
+    Max[Abs[po["leftBuf"][[quiet]]]] == 0.];
+  AssertTrue["in both, the angle tone is unchanged away from the notes and smaller under them",
+    bo["leftBuf"][[quiet]] == la["leftBuf"][[quiet]] &&
+    Max[Abs[(bo["leftBuf"] - po["leftBuf"])[[Round[1.02 srT] ;; Round[1.14 srT]]]]] <
+      0.31 Max[Abs[la["leftBuf"][[Round[1.02 srT] ;; Round[1.14 srT]]]]] + 10^-12];
+  AssertTrue["the poincare and both intros add the note sentence; angle stays one sentence",
+    Length[NarrationSentences[BuildIterateIntroText["period2", 1.078, -Pi/2., "both"]]] === 2 &&
+    StringContainsQ[BuildIterateIntroText["period2", 1.078, -Pi/2., "poincare"],
+      "After the transient, one note per drive cycle; listen for how many notes before the pattern repeats."] &&
+    BuildIterateIntroText["period2", 1.078, -Pi/2., "angle"] === BuildIterateIntroText["period2", 1.078, -Pi/2.] &&
+    NarrationConventionIssues[BuildIterateIntroText["chaos", 1.105, -Pi/2., "both"]] === {}];
+];
+Print[""];
+
 (* -- Narration ------------------------------------------------------- *)
 Print["-- Narration --"];
 Module[{texts},

@@ -24,8 +24,16 @@ afplay oscillator/output/iterate_period4_audio.wav
 - **A click** marks every push of the drive (one drive period, 1 s by
   default). Count the clicks between repeats of the melody: that is the
   period.
-- **An 880 Hz marker** marks the end of the transient (30 drive
-  periods); the period is detected from the samples after it.
+- **A short note** at each click after the transient (by default the
+  angle tone and the notes play together, the tone quieter under each
+  note): its pitch is the angle at that push, the attractor's lowest at
+  440 Hz and its highest an octave up. Count the notes before the
+  pattern repeats; for period 1 every note has the same pitch. Choose
+  with `--sonification.oscillator.iterate.layer=angle`, `poincare` or
+  `both`.
+- **An 880 Hz marker** marks the end of the audible transient (20 drive
+  periods), where the notes begin; the period is detected from the
+  samples after 30 periods.
 - A spoken sentence before says the preset, gamma, the starting angle and
   what to listen for; one after says the period that was found.
 

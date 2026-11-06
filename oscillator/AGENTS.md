@@ -19,7 +19,7 @@ the same names and share their sound through stem-core.
 
 | Mode | gamma | Time axis | Output |
 |------|-------|-----------|--------|
-| `iterate` | fixed (preset or custom) | drive periods, `seconds_per_period` s each | Stereo WAV (spoken intro, tone + clicks + transient marker, spoken outro); pendulum + phase-portrait GIF; Poincaré-sample CSV |
+| `iterate` | fixed (preset or custom) | drive periods, `seconds_per_period` s each | Stereo WAV (spoken intro, tone + clicks + transient marker + one Poincaré note per drive cycle after the transient, spoken outro); pendulum + phase-portrait GIF; Poincaré-sample CSV |
 | `sweep` | a grid (preset or custom) | gamma steps, 8 notes × 0.08 s each | Stereo WAV (spoken intro, dynamical's sweep notes + markers + spoken period changes, spoken outro); progressive bifurcation-diagram GIF; CSV of every Poincaré sample |
 | `divergence` | fixed (preset or custom) | 40 drive periods, `seconds_per_period` s each | Stereo WAV (the two pendulums left and right, separation voice in the centre, saturation marker, clicks; spoken intro/outro padded across presets); two pendulums + Log10\|Δφ\| GIF; CSV every T/20 |
 | `lyapunov` | the sweep presets' grids | gamma steps, 0.64 s each (as sweep) | Stereo WAV (λ1 tone against a 220 Hz reference, sweep's markers and words); progressive λ1(γ) GIF; CSV of λ1, λ2 per gamma |
@@ -172,7 +172,28 @@ click; at t = `transient_periods` · T the apex marker of stem-core's
 `EventLayer` (880 Hz, 40 ms, e^(−8 i/len), amplitude 0.5). Real-time
 scale `sonification.seconds_per_period` (default 1.0).
 
-### 7. Narration: one sentence in, one sentence out
+**Poincaré note layer** (`sonification.oscillator.iterate.layer`:
+`angle`, `poincare`, `both`; default `both`). `angle` is the tone above
+alone and is sample-for-sample the WAV it was before the layer existed
+(cmp on period3). `poincare` and `both` add one note (0.15 s, harmonics
+1, 0.35, 0.12, amplitude 0.3) at every drive maximum from
+`simulation.oscillator.iterate.transient_periods_audio` (default 20) to
+the last one before the end; the 880 Hz marker moves there too, while
+period detection keeps its 30-period transient. Pitch: the wrapped
+φ(nT), linear in pitch over one octave from
+`sonification.oscillator.iterate.poincare_low_hz` (440 Hz): the
+attractor's smallest sample (n ≥ 30) at 440 Hz, its largest at 880 Hz;
+notes between n = 20 and 30 outside that range sit at the octave's edge
+(the console counts them). A spread below the period tolerance (0.01
+rad) gives every note one pitch, 622 Hz: the spec asked for 1e-6, but
+period1 (γ = 1.06) still spreads 6e-5 after 30 periods (it converges
+slowly near γ1), and an octave stretch would play that as two pitches.
+`poincare` drops the angle tone (clicks and marker stay); `both` ducks it
+to 0.3 under each note, with 10 ms ramps. The intro adds "After the
+transient, one note per drive cycle; listen for how many notes before
+the pattern repeats." The CSV and the GIF do not change with the layer.
+
+### 7. Narration: one sentence in (two with the note layer), one sentence out
 
 Speech goes through stem-core `STEMSpeakToBuffer`, one cached sentence
 at a time (stem-core `SpeakNarration`, narration.wl, shared with dynamical).
@@ -387,7 +408,7 @@ oscillator/
                   $divergencePresets, DivergenceRuns, DivergenceAnalysis, DivergenceChaosCheck,
                   DivergenceWindowCheck, DDPLyapunov, DDPLyapunovAt, LyapunovSweepDDP,
                   ExponentSumCheck, LinearExponentCheck, ExponentPointsCheck, ChaosRateCheck
-    sonify.wl   — MarkerBurst, AddBurst, AnglePitchHz, SonifyIterate,
+    sonify.wl   — MarkerBurst, AddBurst, AnglePitchHz, SonifyIterate, PoincareNotes, DuckEnvelope, SonifyIterateLayers,
                   $sweepMarkers, SweepMarkerSteps, SweepAnnouncementPlan, SonifySweepDDP,
                   DivergenceSeparationFloor, PendulumTone, SonifyDivergenceDDP, SonifyLyapunovDDP
     speech.wl   — narration text (sentence cache: stem-core narration.wl),
@@ -423,6 +444,7 @@ wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=period4
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=chaos
 wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=custom --simulation.oscillator.gamma=1.09 --simulation.oscillator.phi0=-1.5708
 wolframscript -file oscillator/main.wl -- --sonification.seconds_per_period=0.5
+wolframscript -file oscillator/main.wl -- --sonification.oscillator.iterate.layer=angle      # angle tone only (poincare: notes only)
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep                         # cascade (2.5 min)
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=talk      # 1.5 min
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview  # 7 min
@@ -446,7 +468,7 @@ config.json + CLI args -> LoadConfig (stem-core)
    preset -> gamma, phi(0), periods -> DDPSystem -> DDPRun -> RunSummary
         (PoincareSamples, DetectPeriod, RotationCount, EnergyBalance)
    |
-   SonifyIterate -> {leftBuf, rightBuf}; BuildIterateIntroText/OutroText -> SpeakNarration
+   SonifyIterateLayers (SonifyIterate + PoincareNotes) -> {leftBuf, rightBuf}; BuildIterateIntroText/OutroText -> SpeakNarration
    ExportNarratedWAV: [intro, 0.4 s, notes, 0.4 s, outro] -> -17 LUFS -> WAV
    |
    AnimateIterate -> GIF (whole WAV; holds during intro and outro); SyncWAVToGIF; STEMLoudnessLine
