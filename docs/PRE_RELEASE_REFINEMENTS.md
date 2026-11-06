@@ -170,6 +170,16 @@ divergence presets (1 min each) and the sweep and lyapunov `talk` runs
 (1.5 and 3.3 min) could join it; `cascade`/`overview` take 2.6–11 min.
 dynamical/experiments.wl was run once after its spoken words were added
 (exit 0, 129 s).
+
+### 46. oscillator/ config — the iterate keys at two depths
+
+**Housekeeping for the v1.7.0 consolidation, not now:** the Poincaré
+layer's keys sit under `simulation.oscillator.iterate.*`
+(`transient_periods_audio`) and `sonification.oscillator.iterate.*`
+(`layer`, `poincare_low_hz`), while the older iterate keys are flat
+under `simulation.oscillator` (`preset`, `gamma`, `transient_periods`, …).
+Worth flattening when the docs are written.
+
 ---
 
 ## To be triaged (noticed but not yet fully specified)
