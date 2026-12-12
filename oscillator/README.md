@@ -29,7 +29,7 @@ afplay oscillator/output/iterate_period4_audio.wav
   note): its pitch is the angle at that push, the attractor's lowest at
   440 Hz and its highest an octave up. Count the notes before the
   pattern repeats; for period 1 every note has the same pitch. Choose
-  with `--sonification.oscillator.iterate.layer=angle`, `poincare` or
+  with `--sonification.oscillator.layer=angle`, `poincare` or
   `both`.
 - **An 880 Hz marker** marks the end of the audible transient (20 drive
   periods), where the notes begin; the period is detected from the

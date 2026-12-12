@@ -17,6 +17,7 @@ $stemCoreRoot = FileNameJoin[{$projectRoot, "..", "stem-core"}];
 Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "analyse.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "animate.wl"}]];
+Get[FileNameJoin[{$projectRoot, "src", "output.wl"}]];
 
 passed = 0; failed = 0;
 
@@ -169,6 +170,27 @@ Module[{testAst, augmented, angle},
   AssertTrue["Fallback: geocentricAngle key present", KeyExistsQ[augmented[[1]], "geocentricAngle"]];
   AssertTrue["Fallback: angle is numeric",  NumericQ[angle]];
   AssertTrue["Fallback: angle in [0, 2Pi]", 0 <= angle <= 2*Pi]
+];
+
+(* ExportResults: every number on one line, so every row parses (the
+   writer once printed missDistanceKm >= 1e7 as a two-line "4.5 x 10^7"). *)
+Print[""];
+Print["CSV writer (ExportResults)..."];
+Module[{f = FileNameJoin[{$TemporaryDirectory, "stem_asteroids_csvtest_" <> ToString[$ProcessID] <> ".csv"}],
+        wide, rows, lines},
+  wide = Append[Map[Append[#, "id" -> #["name"]] &, testAsteroids],
+    <| "id" -> "far", "name" -> "Ast-E", "approachDate" -> "2026-06-24", "missDistanceKm" -> 4.5123456*^7,
+       "velocityKmS" -> 1.5*^-7, "diamMinKm" -> 2.0*^-6, "diamMaxKm" -> 3.0*^-6, "diamMeanKm" -> 2.5*^-6,
+       "isHazardous" -> False, "absoluteMag" -> 33.0,
+       "orbital_elements" -> <| "a" -> 1.2*^-9, "e" -> 0.5, "i" -> 12.0, "per" -> 1234.5 |>, "geocentricAngle" -> 1.0 |>];
+  Block[{Print}, ExportResults[wide, f]];
+  lines = StringSplit[Import[f, "Text", CharacterEncoding -> "UTF8"], "\n"];
+  rows  = Import[f, "CSV"];
+  AssertTrue["CSV: one line per asteroid plus the header (6 lines)", Length[lines] == 6];
+  AssertTrue["CSV: every row has the header's 17 fields", Length[rows] == 6 && AllTrue[rows, Length[#] == 17 &]];
+  AssertTrue["CSV: missDistanceKm 4.5123456e7 written as 45123456.0", rows[[6, 4]] === 45123456.0 || rows[[6, 4]] === "45123456.0"];
+  AssertTrue["CSV: no field in scientific notation", !StringContainsQ[Import[f, "Text"], "\[Times]" | "*^"]];
+  Quiet[DeleteFile[f]]
 ];
 
 Print[""];

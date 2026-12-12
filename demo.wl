@@ -136,6 +136,19 @@ $demoApps = {
                    "logistic map showed, here in a differential equation"
   |>,
   <|
+    "name"      -> "oscillator",
+    "preset"    -> "driven damped pendulum, sweep over gamma 1.06 to 1.09 (talk preset), the bifurcation diagram",
+    "cliArgs"   -> {"main.wl", "--", "--simulation.mode=sweep",
+                    "--simulation.oscillator.sweep.preset=talk"},
+    "expected"  -> {"output/sweep_talk_audio.wav",
+                    "output/sweep_talk.gif",
+                    "output/sweep_talk_data.csv"},
+    "listenFor" -> "The whole cascade in two minutes: the drive strength rises step by step, eight " <>
+                   "notes per step, and one repeated pitch becomes two, four and eight alternating " <>
+                   "pitches before the notes scatter into chaos; the sweep says \"period two\", " <>
+                   "\"period four\" and \"chaos\" as it passes them, as the logistic map's sweep does"
+  |>,
+  <|
     "name"      -> "asteroids",
     "preset"    -> "last 7 days, live NASA data with orbital elements",
     "cliArgs"   -> {"main.wl"},
@@ -489,7 +502,7 @@ $nUniqueApps = Length[DeleteDuplicates[Map[#["name"] &, $demoApps]]];
 Print[""];
 STEMHeading["STEM Demo \[LongDash] " <> Which[$checkOnly, "Check Only", $quickRun, "Quick Run", True, "Full Run"]];
 Print["  Apps:   ", $nUniqueApps, " (", $nTotal,
-      " runs \[LongDash] dynamical runs twice: sweep and period-3 window iterate)"];
+      " runs \[LongDash] dynamical runs twice: sweep and period-3 window iterate; oscillator runs twice: period-4 iterate and talk sweep)"];
 Print["  Output: ", $demoDir];
 If[$checkOnly,
   Print["  Mode:   --check-only (checking previous run outputs)"],
@@ -975,7 +988,9 @@ If[!$checkOnly,
   dl["   From the H\[EAcute]non map to a real physical system: a driven damped pendulum."];
   dl["   Pitch follows the angle, a click marks every push of the drive, and an 880 Hz"];
   dl["   marker the end of the transient. After it the swing repeats only every fourth"];
-  dl["   click \[LongDash] the period-doubling cascade, now in a differential equation."]; dl[""];
+  dl["   click \[LongDash] the period-doubling cascade, now in a differential equation."];
+  dl["   Then `sweep_talk_audio.wav`: the same cascade swept over the drive strength, the"];
+  dl["   pendulum's own bifurcation diagram, with the period changes spoken."]; dl[""];
   dl["27. **asteroids** \[LongDash] any `asteroids_*.wav`"];
   dl["   Each note is one asteroid this week: pitch = miss distance,"];
   dl["   bright timbre = hazardous. Live data, always different."]; dl[""];
@@ -1037,6 +1052,7 @@ If[!$checkOnly,
   dl[DemoPlayLine["demo/dynamical/output/sweep_audio.wav"]];
   dl[DemoPlayLine["demo/henon/output/henon_attractor.wav"]];
   dl[DemoPlayLine["demo/oscillator/output/iterate_period4_audio.wav"]];
+  dl[DemoPlayLine["demo/oscillator/output/sweep_talk_audio.wav"]];
   dl[DemoPlayLine["demo/asteroids/output/*.wav"]];
   dl[DemoPlayLine["demo/lagrange/output/l4_audio.wav"]];
   dl[DemoPlayLine["demo/resonance/output/galilean_audio.wav"]];

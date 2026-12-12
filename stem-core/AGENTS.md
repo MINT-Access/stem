@@ -1,6 +1,6 @@
 # stem-core — Agent & API Reference
 
-stem-core is a shared Wolfram Language library for all thirty-two STEM
+stem-core is a shared Wolfram Language library for all thirty-three STEM
 sonification projects in this repository (see the root `README.md` for the
 full list). It consolidates shared helpers into eight modules loaded through a
 single entry point.
@@ -696,18 +696,21 @@ values = grid[[#[[2]], #[[1]]]] & /@ order   (* sample the grid in traversal ord
 One human-readable string for the platform, computed once per kernel and
 printed by `demo.wl` (System section) and `tools/smoke_test.wl` (environment
 block). Never "Windows NT" and never a bare version number; the architecture
-is `$ProcessorType` (the engine's, so the x64 engine under emulation says
-x86-64).
+is `$ProcessorType`, the engine's. On Windows the host's architecture is
+read as well; when it differs from the engine's, the line names both:
+`Windows 11 25H2 (build 26200), host ARM64, Wolfram Engine x86-64 under
+emulation`. That form, and the registry read behind it, are unit-tested
+from fixed inputs only, not yet run on Windows.
 
 | Platform | Source | Example |
 |---|---|---|
 | macOS | `sw_vers -productVersion`; major 26 Tahoe, 15 Sequoia, 14 Sonoma, others without a name | `macOS 26.7.1 (Tahoe) on ARM64` |
-| Windows | registry `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` (`CurrentBuildNumber`, `DisplayVersion`, else `ReleaseId`) via PowerShell, `cmd /c ver` for the build if that fails; build >= 22000 is Windows 11, 10240-19045 Windows 10 | `Windows 11 25H2 (build 26200) on x86-64` |
+| Windows | registry `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` (`CurrentBuildNumber`, `DisplayVersion`, else `ReleaseId`) and the host's `PROCESSOR_ARCHITECTURE` from the machine-wide environment key, via PowerShell, `cmd /c ver` for the build if that fails; build >= 22000 is Windows 11, 10240-19045 Windows 10 | `Windows 11 25H2 (build 26200) on x86-64` |
 | Linux | `PRETTY_NAME` from `/etc/os-release`, `uname -r` | `Ubuntu 24.04.1 LTS, kernel 6.8.0-45-generic, on x86-64` |
 
 The strings are built by pure helpers (`STEMMacPlatformString[version, arch]`,
-`STEMWindowsProduct[build]`, `STEMWindowsPlatformString[build, displayVersion,
-arch]`, `STEMLinuxPlatformString[prettyName, kernel, arch]`,
+`STEMWindowsProduct[build]`, `STEMWindowsArchName[name]`,
+`STEMWindowsPlatformString[build, displayVersion, arch, hostArch]`, `STEMLinuxPlatformString[prettyName, kernel, arch]`,
 `STEMOsReleasePrettyName[text]`), tested with fixed inputs in
 `tests/test_platform.wl`.
 

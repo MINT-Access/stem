@@ -85,12 +85,12 @@ SonifyIterate[run_Association, secondsPerPeriod_?NumericQ, transient_Integer,
 
 (* ── Iterate mode: Poincare note layer ───────────────────────────── *)
 
-(* sonification.oscillator.iterate.layer: "angle" (the tone above alone),
+(* sonification.oscillator.layer: "angle" (the tone above alone),
    "poincare" (clicks, marker and one note per drive maximum), "both"
    (the angle tone ducked to duckGain while a note plays).
 
    One note of `seconds` at each drive maximum t = n T from the audible
-   transient (simulation.oscillator.iterate.transient_periods_audio) to the
+   transient (simulation.oscillator.transient_periods_audio) to the
    last maximum before the end, pitch from the Poincare sample phi(n T),
    wrapped to (-Pi, Pi] as period detection compares it (mod 2 Pi), mapped
    linearly in pitch over one octave from lowHz: the attractor's smallest

@@ -6,11 +6,12 @@
    block):
      macOS 26.7.1 (Tahoe) on ARM64
      Windows 11 25H2 (build 26200) on x86-64
+     Windows 11 25H2 (build 26200), host ARM64, Wolfram Engine x86-64 under emulation
      Ubuntu 24.04.1 LTS, kernel 6.8.0-45-generic, on x86-64
    Never "Windows NT" (what .NET's OSVersion reports for every Windows)
    and never a bare version number. The architecture is $ProcessorType,
-   the engine's own: the x64 engine under emulation on Apple silicon
-   reports x86-64.
+   the engine's own. On Windows the host's architecture is read too, and
+   when it differs (the x86-64 engine on Windows on ARM) the line names both.
 
    The string is built by pure functions from fixed inputs, so the
    mappings are unit-tested (tests/test_platform.wl); only
@@ -38,14 +39,22 @@ STEMWindowsProduct[build_Integer] :=
         10240 <= build <= 19045, "Windows 10",
         True, "Windows"]
 
-STEMWindowsPlatformString[build_Integer, displayVersion_String, arch_String] :=
-  STEMWindowsProduct[build] <>
+STEMWindowsVersionString[build_, displayVersion_String] :=
+  If[IntegerQ[build], STEMWindowsProduct[build], "Windows"] <>
   If[displayVersion === "", "", " " <> displayVersion] <>
-  " (build " <> ToString[build] <> ") on " <> arch
+  " (build " <> If[IntegerQ[build], ToString[build], "unknown"] <> ")"
 
-STEMWindowsPlatformString[_, displayVersion_String, arch_String] :=
-  "Windows" <> If[displayVersion === "", "", " " <> displayVersion] <>
-  " (build unknown) on " <> arch
+(* Windows' PROCESSOR_ARCHITECTURE names -> the names $ProcessorType uses *)
+STEMWindowsArchName[name_String] :=
+  Replace[ToUpperCase[StringTrim[name]], {"AMD64" -> "x86-64", "X86" -> "x86"}]
+
+(* arch is the engine's architecture, hostArch the machine's ("" if not
+   known); both are named only when they differ *)
+STEMWindowsPlatformString[build_, displayVersion_String, arch_String, hostArch_String : ""] :=
+  STEMWindowsVersionString[build, displayVersion] <>
+  If[hostArch === "" || hostArch === arch,
+    " on " <> arch,
+    ", host " <> hostArch <> ", Wolfram Engine " <> arch <> " under emulation"]
 
 
 STEMLinuxPlatformString[prettyName_String, kernel_String, arch_String] :=
@@ -74,12 +83,16 @@ STEMPlatformDescription[] := STEMPlatformDescription[] =
       "Windows",
         (* one PowerShell call: build number and display version from
            HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion (ReleaseId
-           on Windows 10 releases before DisplayVersion existed) *)
+           on Windows 10 releases before DisplayVersion existed), and the
+           host's architecture from the machine-wide environment in the
+           registry; a process's own PROCESSOR_ARCHITECTURE names the
+           architecture it is emulated as *)
         Module[{out, parts, build},
           out = STEMRunText[{"powershell", "-NoProfile", "-NonInteractive", "-Command",
             "$k = Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion'; " <>
             "$v = $k.DisplayVersion; if (-not $v) { $v = $k.ReleaseId }; " <>
-            "Write-Output ($k.CurrentBuildNumber + '|' + $v)"}];
+            "$h = (Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment').PROCESSOR_ARCHITECTURE; " <>
+            "Write-Output ($k.CurrentBuildNumber + '|' + $v + '|' + $h)"}];
           parts = StringSplit[out, "|", All];
           build = If[Length[parts] >= 1, Quiet[ToExpression[StringTrim[First[parts]]]], None];
           If[!IntegerQ[build],
@@ -87,7 +100,8 @@ STEMPlatformDescription[] := STEMPlatformDescription[] =
             build = Quiet[ToExpression[First[StringCases[STEMRunText[{"cmd", "/c", "ver"}],
               "10.0." ~~ b : DigitCharacter .. :> b], None]]]];
           STEMWindowsPlatformString[build,
-            If[Length[parts] >= 2, StringTrim[parts[[2]]], ""], arch]],
+            If[Length[parts] >= 2, StringTrim[parts[[2]]], ""], arch,
+            If[Length[parts] >= 3, STEMWindowsArchName[parts[[3]]], ""]]],
       "Unix",
         STEMLinuxPlatformString[
           If[FileExistsQ["/etc/os-release"],

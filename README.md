@@ -1,6 +1,6 @@
 # stem
 
-[![Version](https://img.shields.io/badge/version-1.6.0-blue.svg)](RELEASE_NOTES_v1.6.0.md)
+[![Version](https://img.shields.io/badge/version-1.7.0-blue.svg)](RELEASE_NOTES_v1.7.0.md)
 [![Wolfram Engine](https://img.shields.io/badge/Wolfram_Engine-supported_platforms-DD1100.svg)](#supported-platforms)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -12,23 +12,27 @@ and producing CSV data, an animated GIF, and audio output.
 
 ## Supported platforms
 
-- **Supported** (tested with `tools/smoke_test.wl` and `demo.wl` at this
-  release):
+- **Supported**: all three verified at v1.7.0 with a full
+  `tools/smoke_test.wl` run, 33 of 33 apps and `demo.wl` 35 of 35, no
+  Wolfram messages:
   - macOS 26 on Apple silicon with Wolfram Engine 15.0.1
-    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-10-16_1344.txt)).
-  - Windows 11 x86-64 with Wolfram Engine 15.0.0
-    ([smoke report](docs/smoke_test_Windows-x86-64_2026-10-10.txt),
-    [demo report](docs/demo_report_Windows-x86-64_2026-10-11.md)). Tested in
-    Parallels on Apple silicon, so the x64 engine runs under emulation,
-    about three times slower than on the Mac.
-  - Ubuntu 26.04 LTS x86-64 with Wolfram Engine 15.0.0: 32 of 32 apps and
-    `demo.wl` 33 of 33 in two consecutive clean runs
-    ([smoke report 17:19](docs/smoke_test_Linux-x86-64_2026-10-16_1719.txt),
-    [smoke report 18:48](docs/smoke_test_Linux-x86-64_2026-10-16_1848.txt),
-    [demo report](docs/demo_report_Linux-x86-64_2026-10-16.md), a separate
-    standalone `demo.wl` run, 33 of 33),
-    about four times slower than the Mac (3.9 times for the apps, 4.5 for
-    `demo.wl`). The runs of 2026-10-13, 10-14 and 10-15 in `docs/` are the
+    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-08_2327.txt)).
+  - Windows 11 with the x86-64 Wolfram Engine 15.0.0, two full runs
+    ([smoke report 12-10](docs/smoke_test_Windows-x86-64_2026-12-10_2221.txt),
+    [smoke report 12-11](docs/smoke_test_Windows-ARM64_2026-12-11_0756.txt),
+    [demo report](docs/demo_report_Windows-x86-64_2026-12-11.md)). Tested on
+    Windows 11 on ARM64 (Parallels on Apple silicon), with the engine under
+    emulation: 3.8 to 3.9 times the Mac's time for the apps, 3.3 to 3.4
+    times for `demo.wl`. A native x86-64 PC has not been tested; it runs
+    the same engine build.
+  - Ubuntu 26.04 LTS x86-64 with Wolfram Engine 15.0.0, one full run at
+    v1.7.0 ([smoke report](docs/smoke_test_Linux-x86-64_2026-12-11_2329.txt),
+    [demo report](docs/demo_report_Linux-x86-64_2026-12-12.md)): 4.0 times the
+    Mac's time for the apps, 4.2 times for `demo.wl`. Two consecutive clean
+    runs at v1.6.0
+    ([17:19](docs/smoke_test_Linux-x86-64_2026-10-16_1719.txt),
+    [18:48](docs/smoke_test_Linux-x86-64_2026-10-16_1848.txt)) came before it.
+    The runs of 2026-10-13, 10-14 and 10-15 in `docs/` are the
     record of the failures fixed before that: intermittent GIF export
     errors, the memory of GIF export and of the frame check, and runs that
     stopped without saying why ([details](docs/VERIFICATION_linux_gif.md),
@@ -66,7 +70,7 @@ regardless (`SyncWAVToGIF`).
 The asteroids loudness figure is not a regression indicator: the app
 sonifies live NASA data, which differ from week to week, and a week's file
 can be held below the -17 LUFS target by the peak ceiling (-18.1 LUFS in the
-two Linux runs).
+two Linux runs at v1.6.0).
 
 ---
 
@@ -79,6 +83,7 @@ stem/
   lorenz/           Lorenz and Rössler strange attractor simulation
   dynamical/        Logistic map and period-doubling route to chaos
   henon/            Hénon map: 2D invertible chaotic attractor, Lorenz Poincaré-section link
+  oscillator/       Driven damped pendulum: period doubling, bifurcation diagram, divergence, Lyapunov exponents (Taylor ch. 12)
   asteroids/        NASA near-Earth asteroid tracker (live API data)
   cellular/         Conway's Game of Life and Wolfram Rule 110
   signal/           Fourier analysis demonstration (chord, sweep, AM)
@@ -285,6 +290,13 @@ wolframscript -file henon/main.wl                                          # att
 wolframscript -file henon/main.wl -- --simulation.mode=sweep                # period-doubling sweep, a 0.2→1.4
 wolframscript -file henon/main.wl -- --simulation.mode=reverse              # forward/reversed/inverse-demo
 
+# Driven damped pendulum — period doubling in a differential equation
+wolframscript -file oscillator/main.wl                                     # iterate, period 2 (gamma=1.078)
+wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=period4   # presets: linear period1 period2 period4 period8 subharmonic period3 chaos window rolling
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep           # bifurcation diagram, gamma 1.060→1.087
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence      # two pendulums 1e-4 apart, chaos
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov        # lambda1 over gamma against a 220 Hz reference
+
 # Live NASA asteroid data
 wolframscript -file asteroids/main.wl                                    # last 7 days
 wolframscript -file asteroids/main.wl -- 2026-01-01 2026-12-31           # full year
@@ -461,6 +473,13 @@ wolframscript -file dynamical\main.wl '--' --simulation.dynamical.preset=period3
 wolframscript -file henon\main.wl   # attractor, canonical a=1.4,b=0.3
 wolframscript -file henon\main.wl '--' --simulation.mode=sweep   # period-doubling sweep, a 0.2→1.4
 wolframscript -file henon\main.wl '--' --simulation.mode=reverse   # forward/reversed/inverse-demo
+
+# Driven damped pendulum — period doubling in a differential equation
+wolframscript -file oscillator\main.wl   # iterate, period 2 (gamma=1.078)
+wolframscript -file oscillator\main.wl '--' --simulation.oscillator.preset=period4   # presets: linear period1 period2 period4 period8 subharmonic period3 chaos window rolling
+wolframscript -file oscillator\main.wl '--' --simulation.mode=sweep   # bifurcation diagram, gamma 1.060→1.087
+wolframscript -file oscillator\main.wl '--' --simulation.mode=divergence   # two pendulums 1e-4 apart, chaos
+wolframscript -file oscillator\main.wl '--' --simulation.mode=lyapunov   # lambda1 over gamma against a 220 Hz reference
 
 # Live NASA asteroid data
 wolframscript -file asteroids\main.wl   # last 7 days
@@ -641,6 +660,13 @@ wolframscript -file henon\main.wl
 wolframscript -file henon\main.wl -- --simulation.mode=sweep
 wolframscript -file henon\main.wl -- --simulation.mode=reverse
 
+REM Driven damped pendulum — period doubling in a differential equation
+wolframscript -file oscillator\main.wl
+wolframscript -file oscillator\main.wl -- --simulation.oscillator.preset=period4
+wolframscript -file oscillator\main.wl -- --simulation.mode=sweep
+wolframscript -file oscillator\main.wl -- --simulation.mode=divergence
+wolframscript -file oscillator\main.wl -- --simulation.mode=lyapunov
+
 REM Live NASA asteroid data
 wolframscript -file asteroids\main.wl
 wolframscript -file asteroids\main.wl -- 2026-01-01 2026-12-31
@@ -807,7 +833,7 @@ Each project writes outputs into its own directory:
 
 | Project | Output dir | File types |
 |---------|-----------|------------|
-| all thirty-two apps | `output/` | CSV, GIF, WAV (+ PNG for signal, quantum, primes, relativity, images, cosmology, waves, lagrange, hydrogen, blackbody, compton, quantum_tunnelling, clt, henon, brownian, qubit, bell, grover, quantum_statistics, mandelbrot) |
+| all thirty-three apps | `output/` | CSV, GIF, WAV (+ PNG for signal, quantum, primes, relativity, images, cosmology, waves, lagrange, hydrogen, blackbody, compton, quantum_tunnelling, clt, henon, brownian, qubit, bell, grover, quantum_statistics, mandelbrot) |
 
 Play audio. `afplay` is built into macOS; on Linux `aplay` comes with
 alsa-utils (see Prerequisites); in Windows PowerShell `Media.SoundPlayer`
@@ -826,6 +852,10 @@ afplay dynamical/output/iterate_audio.wav
 afplay henon/output/henon_attractor.wav
 afplay henon/output/henon_sweep.wav
 afplay henon/output/henon_reverse.wav
+afplay oscillator/output/iterate_period2_audio.wav
+afplay oscillator/output/sweep_cascade_audio.wav
+afplay oscillator/output/divergence_chaos_audio.wav
+afplay oscillator/output/lyapunov_cascade_audio.wav
 afplay asteroids/output/asteroids_*.wav
 afplay cellular/output/life_rpentomino_audio.wav
 afplay quantum/output/qho_audio.wav
@@ -901,6 +931,10 @@ aplay dynamical/output/iterate_audio.wav
 aplay henon/output/henon_attractor.wav
 aplay henon/output/henon_sweep.wav
 aplay henon/output/henon_reverse.wav
+aplay oscillator/output/iterate_period2_audio.wav
+aplay oscillator/output/sweep_cascade_audio.wav
+aplay oscillator/output/divergence_chaos_audio.wav
+aplay oscillator/output/lyapunov_cascade_audio.wav
 aplay asteroids/output/asteroids_*.wav
 aplay cellular/output/life_rpentomino_audio.wav
 aplay quantum/output/qho_audio.wav
@@ -976,6 +1010,10 @@ aplay brownian/output/brownian_temperature.wav
 (New-Object Media.SoundPlayer "$PWD\henon\output\henon_attractor.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\henon\output\henon_sweep.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\henon\output\henon_reverse.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\oscillator\output\iterate_period2_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\oscillator\output\sweep_cascade_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\oscillator\output\divergence_chaos_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\oscillator\output\lyapunov_cascade_audio.wav").PlaySync()
 Get-ChildItem asteroids\output\asteroids_*.wav | ForEach-Object { (New-Object Media.SoundPlayer $_.FullName).PlaySync() }
 (New-Object Media.SoundPlayer "$PWD\cellular\output\life_rpentomino_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\quantum\output\qho_audio.wav").PlaySync()
@@ -1051,6 +1089,10 @@ start "" "dynamical\output\iterate_audio.wav"
 start "" "henon\output\henon_attractor.wav"
 start "" "henon\output\henon_sweep.wav"
 start "" "henon\output\henon_reverse.wav"
+start "" "oscillator\output\iterate_period2_audio.wav"
+start "" "oscillator\output\sweep_cascade_audio.wav"
+start "" "oscillator\output\divergence_chaos_audio.wav"
+start "" "oscillator\output\lyapunov_cascade_audio.wav"
 for %f in (asteroids\output\asteroids_*.wav) do start "" "%f"
 start "" "cellular\output\life_rpentomino_audio.wav"
 start "" "quantum\output\qho_audio.wav"
@@ -1115,13 +1157,13 @@ start "" "brownian\output\brownian_temperature.wav"
 
 </details>
 
-See [RELEASE_NOTES_v1.6.0.md](RELEASE_NOTES_v1.6.0.md) for what changed in this release, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
+See [RELEASE_NOTES_v1.7.0.md](RELEASE_NOTES_v1.7.0.md) for what changed in this release, [docs/archive/RELEASE_NOTES_v1.6.0.md](docs/archive/RELEASE_NOTES_v1.6.0.md) for the release before it, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
 
 ---
 
 ## Demo
 
-Run all thirty-two apps with their most interesting presets and collect outputs into `demo/`:
+Run all thirty-three apps with their most interesting presets and collect outputs into `demo/`:
 
 ```sh
 wolframscript -file demo.wl
@@ -1169,7 +1211,7 @@ wolframscript -file demo.wl -- --check-only
 wolframscript -file demo.wl -- --quick
 ```
 
-Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes approximately five to six minutes (33/33 runs — 32 unique apps, `dynamical` runs twice — including live asteroid data).
+Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes about eleven minutes on an Apple silicon Mac (35/35 runs — 33 unique apps, `dynamical` and `oscillator` run twice — including live asteroid data).
 
 
 ### Checking an installation
@@ -1197,8 +1239,8 @@ report's name (`_<HHMM>`) keeps two runs on one day apart; `--resume` picks
 the newest report.
 
 On a machine you are not watching, run the smoke test through the wrapper,
-`tools/smoke_test.sh` (macOS, Linux) or `tools\smoke_test.ps1` (Windows; not
-yet run there). It passes its options on, writes the console to
+`tools/smoke_test.sh` (macOS, Linux) or `tools\smoke_test.ps1`
+(Windows). It passes its options on, writes the console to
 `smoke_console_<...>.txt`, rewrites `smoke_heartbeat_<...>.txt` every 10 s
 with the time and the app being run, and when wolframscript ends appends one
 line to the report, for example "The smoke test process ended at 01:52 with
@@ -1307,6 +1349,26 @@ checks run on every invocation, including verifying the map's constant
 Jacobian determinant (exactly -b, everywhere on the plane) and that the
 two Lyapunov exponents sum to log(b) exactly.
 See [`henon/README.md`](henon/README.md).
+
+### oscillator
+
+Sonifies the driven damped pendulum, φ'' + 2β φ' + ω0² sin φ = γ ω0² cos ωt,
+after Taylor, *Classical Mechanics*, chapter 12: the period-doubling route to
+chaos the logistic map plays in `dynamical/`, here in a differential equation
+for a real physical system. `iterate` mode (default) runs one drive strength γ
+(ten presets from `linear` through `period2`, `period4`, `period8` and `chaos`
+to `rolling`): the angle is a gliding tone, a click marks every push of the
+drive, and after the transient one short note per push sounds the angle at
+that push, so period 4 is four notes that repeat. `sweep` mode raises γ step by
+step and plays the bifurcation diagram the way `dynamical/`'s sweep does,
+speaking "period two", "period four" and "chaos" as it passes them; `divergence`
+starts two pendulums 0.0001 rad apart and plays one in each ear; `lyapunov`
+plays the largest Lyapunov exponent as a tone against a steady 220 Hz zero.
+Every run checks itself against Taylor's values (21 numbered checks across the
+modes), among them the cascade's thresholds γ1..γ4 = 1.066376, 1.079315,
+1.082084, 1.082680 (Taylor: 1.0663, 1.0793, 1.0821, 1.0827) and the
+Feigenbaum ratio between them (4.6729).
+See [`oscillator/README.md`](oscillator/README.md).
 
 ### asteroids
 
@@ -1917,7 +1979,7 @@ See [`docs/APPS.md`](docs/APPS.md) for a full listing of each app's config keys.
 
 ## stem-core
 
-All thirty-two projects load `stem-core` as a shared library. It provides:
+All thirty-three projects load `stem-core` as a shared library. It provides:
 
 - **Config** — `LoadConfig`, `GetCfg`, `DeepMerge` — four-layer config merging and safe key lookup
 - **Sonification pipeline** — `SonifyTrajectory`, `SpatialLayer`, `MotionLayer`, `EventLayer`, `MixLayers`, `RenderAudio`

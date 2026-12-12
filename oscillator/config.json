@@ -17,9 +17,7 @@
       "transient_periods": 30,
       "period_tolerance": 0.01,
       "max_period": 32,
-      "iterate": {
-        "transient_periods_audio": 20
-      },
+      "transient_periods_audio": 20,
       "sweep": {
         "preset": "cascade",
         "gamma_start": 1.06,
@@ -56,10 +54,8 @@
   "sonification": {
     "seconds_per_period": 1.0,
     "oscillator": {
-      "iterate": {
-        "layer": "both",
-        "poincare_low_hz": 440
-      }
+      "layer": "both",
+      "poincare_low_hz": 440
     },
     "sweep": {
       "note_duration": 0.08,

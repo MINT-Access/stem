@@ -1,6 +1,6 @@
 # STEM Apps — Quick Reference
 
-All thirty-two apps share the same invocation pattern and config system. This
+All thirty-three apps share the same invocation pattern and config system. This
 document covers CLI options, modes, config keys, and output files for each.
 
 ---
@@ -41,6 +41,7 @@ document covers CLI options, modes, config keys, and output files for each.
 | `grover` | Grover's search algorithm | `search`, `compare`, `geometry` | `output/` | No |
 | `quantum_statistics` | Bose-Einstein/Fermi-Dirac/Maxwell-Boltzmann | `spectrum`, `temperature`, `fermi_sea` | `output/` | No |
 | `mandelbrot` | Mandelbrot/Julia sets | `mandelbrot`, `julia`, `zoom` | `output/` | No |
+| `oscillator` | Driven damped pendulum / route to chaos | `iterate`, `sweep`, `divergence`, `lyapunov` | `output/` | No |
 
 ---
 
@@ -53,7 +54,7 @@ $HardcodedDefaults → config/config.json → <app>/config.json → CLI --key=va
 ```
 
 Keys use dot notation for nesting. CLI overrides accept both
-`--key.subkey=value` and `--key.subkey value` (space form) — all 32 apps
+`--key.subkey=value` and `--key.subkey value` (space form) — all 33 apps
 support both conventions.
 Dump the active config without running the simulation:
 
@@ -2035,3 +2036,113 @@ wolframscript -file mandelbrot/main.wl -- --simulation.mode=zoom        # four s
   exterior's).
 - See [`mandelbrot/LISTENING_GUIDE.md`](../mandelbrot/LISTENING_GUIDE.md)
   for the recommended listening sequence.
+
+---
+
+## oscillator
+
+Sonifies the driven damped pendulum,
+φ'' + 2β φ' + ω0² sin φ = γ ω0² cos ωt, and its period-doubling route to
+chaos after Taylor, *Classical Mechanics*, chapter 12: the cascade the
+logistic map (`dynamical/`) shows, here in a differential equation.
+Defaults are Taylor's: drive period T = 1, ω0 = 1.5 ω, β = ω0/4,
+φ'(0) = 0. Four modes: one run at fixed γ (`iterate`), the bifurcation
+diagram over γ (`sweep`), two pendulums started δ apart (`divergence`),
+and the Lyapunov exponents over γ (`lyapunov`). The last three share
+their sound with `dynamical/`'s modes of the same names through
+stem-core.
+
+**Run:**
+```sh
+wolframscript -file oscillator/main.wl                                                # iterate, period2 (default)
+wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=period4
+wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=custom --simulation.oscillator.gamma=1.09
+wolframscript -file oscillator/main.wl -- --sonification.oscillator.layer=angle        # angle tone only
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep                     # cascade, 2.5 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=talk       # 1.5 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview   # 7 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence                # chaos, 1 min
+wolframscript -file oscillator/main.wl -- --simulation.mode=divergence --simulation.oscillator.divergence.preset=window
+wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov --simulation.oscillator.lyapunov.preset=talk  # 3.3 min
+wolframscript -file oscillator/experiments.wl                                         # all four modes, 17 runs
+```
+
+**Presets:**
+
+| Mode | Preset key | Presets (default first) |
+|------|------------|-------------------------|
+| `iterate` | `simulation.oscillator.preset` | `period2` (γ 1.078), `linear` (0.2), `period1` (1.06), `period4` (1.081), `period8` (1.0826), `subharmonic` (1.073), `period3` (1.077), `chaos` (1.105), `window` (1.13), `rolling` (1.503), `custom` |
+| `sweep` | `simulation.oscillator.sweep.preset` | `cascade` (γ 1.0600–1.0870, step 0.0001, φ), `overview` (1.030–1.530, 0.001, φ'), `talk` (1.060–1.090, 0.0002, φ), `custom` |
+| `divergence` | `simulation.oscillator.divergence.preset` | `chaos` (γ 1.105, δ 1e-4), `window` (1.13, 1e-3), `rolling` (1.503, 1e-3), `period2` (1.078, 1e-3), `linear` (0.2, 1e-3), `custom` |
+| `lyapunov` | `simulation.oscillator.lyapunov.preset` | the sweep presets: `cascade`, `talk`, `overview`, `custom` |
+
+The iterate presets start from φ(0) = −π/2 (`period1`, `period2`,
+`period4`, `period8`, `chaos`, `window`, `rolling`) or 0 (`linear`,
+`subharmonic`, `period3`) and run 60 drive periods, or 100 for `chaos`,
+`window` and `rolling`.
+
+**Key config keys (`oscillator/config.json`):**
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `simulation.mode` | `"iterate"` | `"iterate"`, `"sweep"`, `"divergence"` or `"lyapunov"` |
+| `simulation.oscillator.preset` | `"period2"` | Iterate preset; `"custom"` uses the next four keys |
+| `simulation.oscillator.gamma` / `phi0` / `dphi0` / `n_periods` | `1.078` / `0` / `0` / `60` | Custom iterate run |
+| `simulation.oscillator.drive_period` / `omega0_over_omega` / `beta_over_omega0` | `1.0` / `1.5` / `0.25` | The pendulum (the checks always use Taylor's values) |
+| `simulation.oscillator.transient_periods` | `30` | Drive periods before period detection |
+| `simulation.oscillator.period_tolerance` / `max_period` | `0.01` / `32` | Period detection (iterate) |
+| `simulation.oscillator.transient_periods_audio` | `20` | Where the Poincaré notes and the 880 Hz marker begin (iterate) |
+| `simulation.oscillator.sweep.preset` | `"cascade"` | Sweep preset; `"custom"` uses `gamma_start` / `gamma_end` / `gamma_step` / `quantity` |
+| `simulation.oscillator.sweep.phi0` / `dphi0` | `−π/2` / `0` | Start of every γ in the sweep |
+| `simulation.oscillator.sweep.transient_periods` / `samples` | `500` / `100` | Discarded drive periods / recorded samples per γ |
+| `simulation.oscillator.sweep.period_tolerance` / `max_period` | `0.001` / `50` | Period detection per γ |
+| `simulation.oscillator.sweep.announce_min_steps` / `announce_max_window_period` | `1` / `6` | Spoken period changes: steps a period must hold; longest window period spoken inside the chaos |
+| `simulation.oscillator.divergence.preset` | `"chaos"` | Divergence preset; `"custom"` uses `gamma` / `delta` |
+| `simulation.oscillator.divergence.n_periods` | `40` | Length of the two runs |
+| `simulation.oscillator.lyapunov.preset` | `"cascade"` | Lyapunov preset (a sweep grid) |
+| `simulation.oscillator.lyapunov.average_periods` / `check_periods` / `linear_periods` | `200` / `1000` / `3000` | Benettin averaging per γ / for check 20 / for check 19 |
+| `sonification.seconds_per_period` | `1.0` | Seconds of audio per drive period (iterate, divergence) |
+| `sonification.oscillator.layer` | `"both"` | Iterate: `"angle"` (the angle tone), `"poincare"` (one note per drive maximum) or `"both"` |
+| `sonification.oscillator.poincare_low_hz` | `440` | Iterate: the Poincaré notes span one octave up from here |
+| `sonification.pitch.min_hz` / `max_hz` | `220` / `660` | The angle tone's range (iterate, divergence) |
+| `sonification.sweep.note_duration` / `notes_per_step` / `announcements` | `0.08` / `8` / `true` | Sweep notes and spoken period changes |
+| `sonification.lyapunov.seconds_per_step` / `reference_hz` / `octaves_per_unit` / `floor` / `announcements` | `0.64` / `220` / `1.0` / `−0.5` / `true` | The λ1 tone against its reference |
+| `animation.fps` | `10` | GIF frame rate |
+
+Until v1.7.0 `transient_periods_audio`, `layer` and `poincare_low_hz`
+sat one level deeper (`simulation.oscillator.iterate.*`,
+`sonification.oscillator.iterate.*`); the old paths still work and print
+one deprecation line.
+
+**Output files:**
+
+| File | Description |
+|------|-------------|
+| `output/iterate_<preset>_audio.wav` | Spoken intro; the angle as a gliding tone, a click at every drive maximum, an 880 Hz marker at the end of the audible transient, one note per drive maximum after it; spoken outro naming the period found |
+| `output/iterate_<preset>.gif` | The pendulum (with a drive bar) and its phase portrait, Poincaré samples as dots |
+| `output/iterate_<preset>_data.csv` | Per drive maximum: n, t, φ, φ wrapped, φ', net rotations, energy, after transient, pitch, audio time |
+| `output/sweep_<preset>_audio.wav` | Eight notes per γ step, markers at period 2 (660 Hz), chaos (440 Hz) and the first window (528 Hz), spoken period changes |
+| `output/sweep_<preset>.gif` | The bifurcation diagram drawn left to right |
+| `output/sweep_<preset>_data.csv` | Per recorded sample: γ, period, n, t, φ, φ wrapped, φ', plotted value, note, audio time |
+| `output/divergence_<preset>_audio.wav` | The two pendulums left and right, their separation as a centre tone, a 1320 Hz ping at half a turn apart |
+| `output/divergence_<preset>.gif` | Both pendulums and log10 \|Δφ\| over time |
+| `output/divergence_<preset>_data.csv` | Every T/20: t, both angles and velocities, \|Δφ\|, cycle, audio time |
+| `output/lyapunov_<preset>_audio.wav` | λ1 as a tone against a steady 220 Hz (zero), with the sweep's markers and words |
+| `output/lyapunov_<preset>.gif` | λ1(γ) drawn left to right |
+| `output/lyapunov_<preset>_data.csv` | Per γ: λ1, λ2, their sum, period, audio time |
+
+**Notes:**
+- Every run prints numbered correctness checks against Taylor's values
+  and exits with code 1 if one fails: checks 1–9 on every run (decay
+  rate, linear amplitude, energy balance, Taylor's tables, the cascade's
+  periods, γ1 and γ2, sensitivity in chaos, convergence in the window,
+  13 clockwise rotations for `rolling`); sweep adds 10–15 (γ1..γ4 by
+  bisection, the Feigenbaum ratio, γc, the period-6 window, sweep against
+  iterate, the overview's period-3 window and rolling motion);
+  divergence 16–17; lyapunov 18–21 (λ1 + λ2 = −2β, the linear exponents,
+  λ1 at the thresholds, λ1 against the divergence slope).
+- Measured: γ1..γ4 = 1.066376, 1.079315, 1.082084, 1.082680 (Taylor:
+  1.0663, 1.0793, 1.0821, 1.0827); Feigenbaum ratios 4.6729 and 4.6512.
+- See [`oscillator/README.md`](../oscillator/README.md) for the
+  listening guide and [`oscillator/AGENTS.md`](../oscillator/AGENTS.md)
+  for the design and every check's measured value.

@@ -3,6 +3,7 @@
 ## Context
 - Repo HEAD: b523d24 (main); all changes uncommitted, as asked.
 - Every value below comes from runs made in this session after the last code change. "Before" values come from docs/STATE_supporting_apps.md, measured earlier in this session on the unchanged code.
+- Note, 2026-12-12: docs/STATE_supporting_apps.md was never committed and has been deleted. The "before" values used here are quoted in this file; its two findings that were still open are items 47 and 48 in docs/PRE_RELEASE_REFINEMENTS.md.
 - WAV duration = Python wave frames / rate; GIF duration = sum of PIL frame durations; loudness = pyloudnorm integrated LUFS; peak = max |sample| dBFS. The apps' own loudness line uses stem-core MeasureIntegratedLoudness.
 - Run script: batch.sh (scratchpad), the commands below in this order; report: report.py (scratchpad).
 

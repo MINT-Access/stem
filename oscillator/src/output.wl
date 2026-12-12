@@ -7,6 +7,20 @@
 
 PassFail[pass_] := If[TrueQ[pass], "[PASS]", "[FAIL]"];
 
+(* RenamedCfg -- a config value read at its current path, or at the path
+   it had before v1.7.0. The iterate keys of the Poincare layer moved from
+   simulation.oscillator.iterate.* and sonification.oscillator.iterate.*
+   to simulation.oscillator.* and sonification.oscillator.*. An old path
+   that is set (in a config file or on the command line) still wins, with
+   one line naming the new path; config.json holds only the new paths. *)
+RenamedCfg[cfg_Association, newKeys_List, oldKeys_List, default_] :=
+  Module[{old = Quiet[GetCfg[cfg, oldKeys, Missing["Unset"]]]},
+    If[MissingQ[old] || AssociationQ[old],
+      GetCfg[cfg, newKeys, default],
+      Print["  Note: ", StringRiffle[oldKeys, "."], " is deprecated; it still works, but use ",
+        StringRiffle[newKeys, "."], "."];
+      old]];
+
 (* Fixed[x, d] — exactly d decimals, for the Poincare table. *)
 Fixed[x_?NumericQ, d_Integer] := ToString[NumberForm[N[x], {12, d}, NumberSigns -> {"-", ""}], OutputForm];
 

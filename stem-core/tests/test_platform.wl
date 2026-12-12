@@ -43,6 +43,14 @@ AssertEqual["no display version", STEMWindowsPlatformString[22631, "", "ARM64"],
   "Windows 11 (build 22631) on ARM64"];
 AssertEqual["no build number", STEMWindowsPlatformString[None, "", "x86-64"],
   "Windows (build unknown) on x86-64"];
+AssertEqual["x86-64 engine on an ARM64 host", STEMWindowsPlatformString[26200, "25H2", "x86-64", "ARM64"],
+  "Windows 11 25H2 (build 26200), host ARM64, Wolfram Engine x86-64 under emulation"];
+AssertEqual["x86-64 engine on an x86-64 host", STEMWindowsPlatformString[26200, "25H2", "x86-64", "x86-64"],
+  "Windows 11 25H2 (build 26200) on x86-64"];
+AssertEqual["host not known", STEMWindowsPlatformString[26200, "25H2", "x86-64", ""],
+  "Windows 11 25H2 (build 26200) on x86-64"];
+AssertEqual["Windows architecture names", STEMWindowsArchName /@ {"AMD64", "ARM64 ", "x86", ""},
+  {"x86-64", "ARM64", "x86", ""}];
 
 Print["-- Linux --"];
 AssertEqual["PRETTY_NAME read without quotes",

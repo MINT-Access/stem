@@ -46,6 +46,8 @@
    Outputs (oscillator/output/):
      iterate_<preset>_audio.wav / iterate_<preset>.gif / iterate_<preset>_data.csv
      sweep_<preset>_audio.wav / sweep_<preset>.gif / sweep_<preset>_data.csv
+     divergence_<preset>_audio.wav / divergence_<preset>.gif / divergence_<preset>_data.csv
+     lyapunov_<preset>_audio.wav / lyapunov_<preset>.gif / lyapunov_<preset>_data.csv
    ======================================================== *)
 
 $CharacterEncoding = "UTF8";   (* text I/O; keep literals ASCII, see AGENTS.md *)
@@ -99,9 +101,12 @@ minHz       = N @ GetCfg[cfg, {"sonification", "pitch", "min_hz"}, 220];
 maxHz       = N @ GetCfg[cfg, {"sonification", "pitch", "max_hz"}, 660];
 gifFps      = N @ GetCfg[cfg, {"animation", "fps"}, 10];
 sr          = GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
-itLayer     = ToString @ GetCfg[cfg, {"sonification", "oscillator", "iterate", "layer"}, "both"];
-itLowHz     = N @ GetCfg[cfg, {"sonification", "oscillator", "iterate", "poincare_low_hz"}, 440];
-itAudioTransient = Round @ GetCfg[cfg, {"simulation", "oscillator", "iterate", "transient_periods_audio"}, 20];
+itLayer     = ToString @ RenamedCfg[cfg, {"sonification", "oscillator", "layer"},
+                            {"sonification", "oscillator", "iterate", "layer"}, "both"];
+itLowHz     = N @ RenamedCfg[cfg, {"sonification", "oscillator", "poincare_low_hz"},
+                            {"sonification", "oscillator", "iterate", "poincare_low_hz"}, 440];
+itAudioTransient = Round @ RenamedCfg[cfg, {"simulation", "oscillator", "transient_periods_audio"},
+                            {"simulation", "oscillator", "iterate", "transient_periods_audio"}, 20];
 
 STEMHeading["Nonlinear Oscillators: Driven Damped Pendulum"];
 Print["  Mode: ", mode];

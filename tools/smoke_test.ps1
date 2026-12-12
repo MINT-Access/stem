@@ -19,7 +19,12 @@
 #   Windows has no signals; a crashed process ends with an NTSTATUS code,
 #   named here for the common ones. If the report already ends with its
 #   Summary line, only the end time is appended.
-# Not yet run on Windows (written on macOS, 2026-10-16).
+# - The system ID in the file names is Wolfram's $SystemID, asked with one
+#   short wolframscript call before the run (not made when --out is given).
+#   The host's PROCESSOR_ARCHITECTURE is not used: it says ARM64 on Windows
+#   on ARM, where the engine, and the report, say Windows-x86-64.
+# Run on Windows 11 on 2026-12-11 (docs/smoke_test_Windows-ARM64_2026-12-11_0756.txt).
+# The $SystemID call was added on macOS on 2026-12-12, not yet run on Windows.
 # ================================================================
 
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -30,9 +35,17 @@ $start = Get-Date
 # given; with --resume the newest smoke_test_<SystemID>_*.txt; otherwise
 # smoke_test_<SystemID>_<date>_<HHMM>.txt from the start time (_2, _3 ...
 # if a run in the same minute already used the name).
-$sysid = 'Windows-' + $(if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'ARM64' } else { 'x86-64' })
 $out   = ($args | Where-Object { $_ -like '--out=*' } | Select-Object -First 1)
 if ($out) { $out = $out.Substring(6) }
+if (-not $out) {
+  # wolframscript prints the ID and then "Null"; keep the line that is an ID
+  $sysid = & wolframscript -code 'Print[$SystemID]' | ForEach-Object { "$_".Trim() } |
+    Where-Object { $_ -match '^Windows(-[A-Za-z0-9]+)+$' } | Select-Object -First 1
+  if (-not $sysid) {
+    $sysid = 'Windows-x86-64'
+    Write-Warning "wolframscript did not return a system ID; the report is named $sysid."
+  }
+}
 $resume = $args -contains '--resume'
 $pass  = @($args | Where-Object { $_ -notlike '--out=*' })
 if (-not $out -and $resume) {

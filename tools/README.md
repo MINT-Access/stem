@@ -23,7 +23,7 @@ the pendulum frame-clipping check (a Wolfram port of
 Wolfram message in full. Exit code 0 only if every app wrote a WAV.
 
 ```sh
-wolframscript -file tools/smoke_test.wl              # all 32 apps + demo.wl (about 30 min)
+wolframscript -file tools/smoke_test.wl              # all 33 apps + demo.wl (about 30 min)
 wolframscript -file tools/smoke_test.wl -- --quick   # 6 apps + demo.wl --quick (about 8 min)
 ```
 

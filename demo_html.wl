@@ -137,11 +137,16 @@ $stemVersion = Module[{versions},
    iteration count instead of brightness, still one step before
    relativity's own binary-inspiral chirp; "images" already immediately
    precedes "relativity" here, so this is a pure insertion too, the
-   same pattern once more. *)
+   same pattern once more.
+
+   "oscillator" follows immediately after "henon", before "asteroids" --
+   from the two maps to a real physical system, the driven damped
+   pendulum, whose period-doubling cascade the logistic map's sweep has
+   already played, as in demo.wl's order; a pure insertion again. *)
 $appOrder = {
   "signal", "waves", "fluid", "pendulum", "cellular", "primes", "bayes", "quantum",
   "qubit", "bell", "grover", "hydrogen", "blackbody", "compton", "quantum_tunnelling", "clt", "brownian", "thermo", "quantum_statistics", "montecarlo", "magnetic", "scattering",
-  "lorenz", "dynamical", "henon", "asteroids", "lagrange", "resonance", "images", "mandelbrot", "relativity", "cosmology"
+  "lorenz", "dynamical", "henon", "oscillator", "asteroids", "lagrange", "resonance", "images", "mandelbrot", "relativity", "cosmology"
 };
 
 (* Spelled-out app count for the intro prose, derived from $appOrder
@@ -1152,6 +1157,48 @@ appMeta = <|
     "github_path" -> "henon"
   |>,
 
+  "oscillator" -> <|
+    "title" -> "Driven Damped Pendulum \[LongDash] Period Doubling in a Real System",
+    "description" ->
+      "A pendulum with friction, pushed by a periodic drive: the equation " <>
+      "of Taylor's Classical Mechanics, chapter 12, with the drive at 2/3 " <>
+      "of the natural frequency and the damping at 1/4 of it. As the drive " <>
+      "strength gamma rises past 1.0664, the swing repeats only every second " <>
+      "push; past 1.0793 every fourth; past 1.0821 every eighth; and from " <>
+      "about 1.0829 never again \[LongDash] the same period-doubling route to " <>
+      "chaos as the logistic map, here in a differential equation, with the " <>
+      "same Feigenbaum ratio between the steps. The app checks Taylor's " <>
+      "values as it runs, and has four modes: one run at fixed gamma " <>
+      "(iterate, ten presets), the bifurcation diagram over gamma (sweep), " <>
+      "two pendulums started 0.0001 apart (divergence), and the Lyapunov " <>
+      "exponent over gamma (lyapunov).",
+    "listening_guide" ->
+      "A click marks every push of the drive, and a gliding tone follows " <>
+      "the pendulum's angle. After the transient (an 880 Hz marker) a short " <>
+      "note sounds at each click, its pitch the angle at that push: count " <>
+      "the notes before the pattern repeats. At gamma = 1.081 it repeats " <>
+      "every fourth note. The second recording sweeps gamma from 1.06 to " <>
+      "1.09, eight notes per step: one pitch becomes two, four and eight " <>
+      "before scattering into chaos, and the sweep says \"period two\", " <>
+      "\"period four\" and \"chaos\" as it passes them.",
+    "primary_wav" -> "iterate_period4_audio.wav",
+    "primary_wav_label" -> "Listen \[LongDash] driven damped pendulum, period 4 (gamma = 1.081)",
+    "secondary_wavs" -> {
+      <| "file" -> "sweep_talk_audio.wav",
+         "label" -> "Listen \[LongDash] the cascade as a sweep, gamma = 1.06 \[RightArrow] 1.09" |>
+    },
+    "gif" -> "iterate_period4.gif",
+    "gif_static" -> False,
+    "gif_alt" ->
+      "Two panels: on the left the pendulum swinging, with a bar at the " <>
+      "top showing the drive; on the right its phase portrait, angle " <>
+      "against angular velocity, the last drive cycle as a trail and a dot " <>
+      "at every drive maximum, grey during the transient and orange after " <>
+      "it. The orange dots settle on four points visited in turn.",
+    "cli" -> "wolframscript -file oscillator/main.wl -- --simulation.oscillator.preset=period4",
+    "github_path" -> "oscillator"
+  |>,
+
   "asteroids" -> <|
     "title" -> "Asteroids \[LongDash] Live NASA Near-Earth Object Data",
     "description" ->
@@ -1807,7 +1854,7 @@ Export[$demoHtmlOut, $html, "Text", CharacterEncoding -> "UTF8"];
 Print[""];
 STEMHeading["Summary"];
 STEMPrintN["Apps with complete outputs", $nComplete, "", 2];
-Print["  (demo.wl runs 33 passes total, 32 unique apps \[LongDash] dynamical counts twice)"];
+Print["  (demo.wl runs 35 passes in all for 33 apps \[LongDash] dynamical and oscillator run twice)"];
 If[$nIncomplete > 0,
   STEMPrintN["Apps with missing outputs", $nIncomplete, "", 2];
   Print["  (see [WARNING] lines above for which files were missing per app)"]

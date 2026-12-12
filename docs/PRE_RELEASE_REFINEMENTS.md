@@ -11,7 +11,7 @@ checks); `sweep`, `divergence` and `lyapunov` follow. demo.wl already
 runs oscillator/ (period4, entry 26 after henon/), and the smoke test's
 `--quick` list includes it.
 
-### 33. docs/APPS.md and root README.md — add oscillator/
+### 33. docs/APPS.md and root README.md — add oscillator/ — DONE 2026-12-09
 
 **Fix:** APPS.md entry (iterate mode, the ten presets, config keys
 `simulation.oscillator.*`, `sonification.seconds_per_period`, output
@@ -20,11 +20,28 @@ a Projects subsection (driven damped pendulum, Taylor ch. 12, period
 doubling in a differential equation after the logistic map). Wait until
 the remaining modes exist, so the entries are written once.
 
-### 34. demo_html.wl — add oscillator/
+**Done:** docs/APPS.md: a quick-comparison row and an `oscillator`
+section (the four modes, every preset with its γ, 24 config keys with
+defaults, the 12 output file kinds, checks 1–21, the measured
+thresholds). README: layout line, Quick Start commands in the bash,
+PowerShell and cmd blocks, play lines for macOS, Linux, PowerShell and
+cmd, and a Projects subsection. "Thirty-two" and "32" read 33 wherever
+they state the current count (APPS.md, README, demo_outreach.wl,
+stem-core README/AGENTS/ACCESSIBILITY, tools/README); the dated ones
+(the v1.6.0 Linux run's "32 of 32", tools/README's v1.5.1 history) are
+kept. See docs/VERIFICATION_release_v1.7.0.md.
+
+### 34. demo_html.wl — add oscillator/ — DONE 2026-12-09
 
 **Fix:** appMeta entry for oscillator/ (primary WAV
 `iterate_period4_audio.wav`, GIF `iterate_period4.gif`), matching the
 demo.wl entry and its listening text.
+
+**Done:** appMeta `oscillator` (title, description, listening guide,
+primary `iterate_period4_audio.wav`, GIF `iterate_period4.gif` with alt
+text, secondary `sweep_talk_audio.wav`, CLI line), placed after `henon`
+in `$appOrder` as in demo.wl; the page now counts 33 apps. See
+docs/VERIFICATION_release_v1.7.0.md.
 
 ### 35. stem-core — one copy of the narration sentence cache and narrated WAV export — DONE 2026-10-31
 
@@ -52,7 +69,7 @@ preset should reproduce Taylor's figure.
 figures 12.14 and 12.15 use the cascade's initial conditions); `rolling`
 makes 13 clockwise rotations in the first 18 cycles, now check 9.
 
-### 37. oscillator/ — periodic presets test periods only up to 15
+### 37. oscillator/ — periodic presets test periods only up to 15 — RESOLVED 2026-12-12, kept
 
 **Decide:** with 60 drive periods and a transient of 30, a period k is
 tested only when the 31 samples after the transient hold two of its
@@ -60,6 +77,10 @@ cycles, so the detector tests up to 15 (the 100-period presets test up
 to 32). The narration says "no period up to 15" in that case. If "up to
 32" should hold for every preset, the periodic presets need 94 drive
 periods (or a shorter transient).
+
+**Resolved:** kept; the detector's limit of 15 exceeds every periodic
+preset's period and the narration states it. (The largest is `period8`'s 8;
+the outro and the console give the limit whenever no period is found.)
 
 ### 38. oscillator/ — one `rolling` run took 3671 s instead of ~76 s — CLOSED 2026-10-31, not reproduced
 
@@ -80,7 +101,7 @@ and in Terminal alike) returns in 0.2 s, not after an hour. See
 `oscillator/VERIFICATION_followup.md`.
 
 
-### 39. oscillator/ sweep, divergence and lyapunov modes — demo.wl and demo_html.wl
+### 39. oscillator/ sweep, divergence and lyapunov modes — demo.wl and demo_html.wl — DONE 2026-12-09
 
 **Decide:** demo.wl runs oscillator in iterate mode (period4) only;
 divergence (`chaos`, 1 min) and lyapunov (`talk`, 3.3 min) are now there too. A
@@ -88,7 +109,14 @@ sweep entry (`talk`, 1.5 min, or `cascade`, 2.5 min) would let the demo
 play the bifurcation diagram; demo_html.wl has no oscillator entry at all
 (item 34).
 
-### 40. asteroids/ CSVs — numbers printed on two lines
+**Done:** oscillator's primary stays iterate `period4`; demo.wl runs it a
+second time, sweep `talk` (35 runs for 33 apps: dynamical and oscillator
+twice), and demo_html.wl plays `sweep_talk_audio.wav` as its secondary
+WAV. demo/README.md lists and plays it after period4. Divergence and
+lyapunov stay out of the demo (1 and 3.3 min more). See
+docs/VERIFICATION_release_v1.7.0.md.
+
+### 40. asteroids/ CSVs — numbers printed on two lines — DONE 2026-12-09
 
 **Fix:** `missDistanceKm` (millions of km) is written with
 `ToString[NumberForm[x, spec], OutputForm]`, which prints large values
@@ -98,6 +126,22 @@ oscillator/'s iterate CSVs had the same fault (phi'(0) = −2.6e-23) and
 now pass `ExponentFunction -> (Null &)`. The root AGENTS.md CSV rule
 recommends the form that breaks; it needs the ExponentFunction (or a
 stem-core formatter), and every app's CSV writer a look.
+
+**Done:** the AGENTS.md rule ("Numbers in CSV") now gives
+`ToString[NumberForm[x, spec, ExponentFunction -> (Null &)], OutputForm]`,
+which is always one line of plain decimals, and says why both parts are
+needed. asteroids/src/output.wl uses it for all 12 numeric fields; 4 new
+tests (33 in all) write a row with a miss distance of 4.5e7 km and read it
+back. The other CSV writers were looked at (every file that calls
+ExportCSV or exports "CSV"): two cells still use NumberForm without the
+exponent rule, and neither can reach scientific notation with the
+default settings: dynamical's `bifurcation_r` column (r between 3 and 4)
+and quantum_statistics' column headers (`n_FD_T<T>K`, temperatures from
+`temp_min` 100 K to `temp_max` 50000 K; a `temp_max` of 1e6 K or more
+would break them). Every
+asteroids CSV on disk was written again with its own date range or
+preset (27 files). Every CSV on disk outside demo/ parses. See
+docs/VERIFICATION_release_v1.7.0.md for the counts and for demo/.
 
 ### 41. Test harness — a parse error exits 0 — DONE 2026-10-31
 
@@ -163,7 +207,7 @@ the A-weighting correction from −2.7 to +3.3 dB, the harmonic-crossing
 warning no longer appears, the WAV is 121.3 s (unchanged), checks 18–21
 pass, 198 s to run.
 
-### 45. oscillator/ experiments.wl — iterate presets only
+### 45. oscillator/ experiments.wl — iterate presets only — DONE 2026-12-09
 
 **Decide:** experiments.wl runs the ten iterate presets. The five
 divergence presets (1 min each) and the sweep and lyapunov `talk` runs
@@ -171,7 +215,13 @@ divergence presets (1 min each) and the sweep and lyapunov `talk` runs
 dynamical/experiments.wl was run once after its spoken words were added
 (exit 0, 129 s).
 
-### 46. oscillator/ config — the iterate keys at two depths
+**Done:** experiments.wl covers all four modes: the ten iterate presets,
+sweep `talk`, the five divergence presets and lyapunov `talk`, 17 runs;
+`cascade`/`overview` are named in its header as left out for time. Run:
+17 of 17 as expected, exit 0, 17 min 12 s, no messages. See
+docs/VERIFICATION_release_v1.7.0.md.
+
+### 46. oscillator/ config — the iterate keys at two depths — DONE 2026-12-09
 
 **Housekeeping for the v1.7.0 consolidation, not now:** the Poincaré
 layer's keys sit under `simulation.oscillator.iterate.*`
@@ -179,6 +229,43 @@ layer's keys sit under `simulation.oscillator.iterate.*`
 (`layer`, `poincare_low_hz`), while the older iterate keys are flat
 under `simulation.oscillator` (`preset`, `gamma`, `transient_periods`, …).
 Worth flattening when the docs are written.
+
+**Done:** the keys are `simulation.oscillator.transient_periods_audio`,
+`sonification.oscillator.layer` and `sonification.oscillator.poincare_low_hz`.
+`RenamedCfg` (oscillator/src/output.wl) still reads the old paths from a
+config file or the command line; an old path that is set wins and prints
+one line ("Note: <old> is deprecated; it still works, but use <new>.").
+7 new tests (101 in all). period3's WAV and CSV are byte-identical at
+HEAD, with the new keys and with the old paths given on the command
+line. Docs: oscillator/AGENTS.md, oscillator/README.md, docs/APPS.md.
+See docs/VERIFICATION_release_v1.7.0.md.
+
+---
+
+## Chaos apps side by side — open items (after v1.7.0)
+
+Found on 2026-10-06 while comparing pendulum/, lorenz/ and henon/ with
+dynamical/ for the chaos talk; checked against the code and filed here on
+2026-12-12.
+
+### 47. Marker tones — 880 Hz and 440 Hz mean different things across apps
+
+**Decide:** in the apps that use stem-core's EventLayer (pendulum/,
+lorenz/, henon/ attractor mode), 880 Hz marks an apex and 440 Hz a zero
+crossing, 40 ms each. In dynamical/, 880 Hz marks the period-4 bifurcation
+(lyapunov mode) and 440 Hz the onset of chaos; henon/'s and oscillator/'s
+sweeps use 440 Hz for the onset of chaos too, and oscillator/'s iterate
+mode uses 880 Hz for the end of the transient. In a talk that mixes the
+apps, the same pitch means different things. Either give one family other
+pitches, or say it in the listening guides.
+
+### 48. henon/ — main.wl and experiments.wl name their files differently
+
+main.wl writes `henon_<mode>.wav` and `henon_<mode>.csv` (attractor, sweep,
+reverse); experiments.wl writes `<name>_audio.wav` and `<name>_data.csv`, the
+form dynamical/ and oscillator/ use. If main.wl changes, demo.wl,
+demo_html.wl, README.md, docs/APPS.md, henon/README.md and henon/AGENTS.md
+name the old files.
 
 ---
 

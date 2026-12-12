@@ -23,6 +23,7 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "model.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "sonify.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "speech.wl"}]];
+Get[FileNameJoin[{$projectRoot, "src", "output.wl"}]];
 
 passed = 0; failed = 0;
 AssertTrue[label_String, condition_] :=
@@ -362,6 +363,37 @@ Module[{p = DDPParameters[], sys, fs, ch, wi, sw, ex, c18, c19, c20},
   AssertTrue["check 19: linear lambda1 = lambda2 = -beta within 1e-3", c19["pass"]];
   c20 = ExponentPointsCheck[p, fs, {1.066376, 1.079315, 1.082084, 1.08268}, 300, 300];
   AssertTrue["check 20: lambda1 within 0.02 of 0 at the thresholds and of the expected sign at Taylor's values", c20["pass"]];
+];
+Print[""];
+
+(* -- Iterate keys: flat paths, old paths still accepted ------------------ *)
+Print["-- Iterate config keys (v1.7.0 flat paths) --"];
+Module[{read, base, old, both},
+  (* read: the value and the lines printed, for one key of the three *)
+  read[cfg_, which_] := Module[{lines = {}, v},
+    v = Block[{Print = (AppendTo[lines, StringJoin[ToString /@ {##}]] &)},
+      Switch[which,
+        "layer", RenamedCfg[cfg, {"sonification", "oscillator", "layer"}, {"sonification", "oscillator", "iterate", "layer"}, "both"],
+        "low", RenamedCfg[cfg, {"sonification", "oscillator", "poincare_low_hz"}, {"sonification", "oscillator", "iterate", "poincare_low_hz"}, 440],
+        "transient", RenamedCfg[cfg, {"simulation", "oscillator", "transient_periods_audio"}, {"simulation", "oscillator", "iterate", "transient_periods_audio"}, 20]]];
+    {v, lines}];
+  base = LoadConfig["oscillator", {}];
+  AssertTrue["config.json holds the flat keys: layer both, poincare_low_hz 440, transient_periods_audio 20, no notice",
+    {read[base, "layer"], read[base, "low"], read[base, "transient"]} === {{"both", {}}, {440, {}}, {20, {}}}];
+  AssertTrue["config.json no longer holds simulation.oscillator.iterate or sonification.oscillator.iterate",
+    !KeyExistsQ[base["simulation", "oscillator"], "iterate"] && !KeyExistsQ[base["sonification", "oscillator"], "iterate"]];
+  AssertTrue["a new path on the command line is read without a notice",
+    read[LoadConfig["oscillator", {"--sonification.oscillator.layer=angle"}], "layer"] === {"angle", {}}];
+  old = LoadConfig["oscillator", {"--sonification.oscillator.iterate.layer=poincare",
+    "--sonification.oscillator.iterate.poincare_low_hz=330", "--simulation.oscillator.iterate.transient_periods_audio=25"}];
+  AssertTrue["old paths on the command line still set the three values",
+    {read[old, "layer"][[1]], read[old, "low"][[1]], read[old, "transient"][[1]]} === {"poincare", 330, 25}];
+  AssertTrue["each old path prints exactly one line naming the new path",
+    read[old, "layer"][[2]] === {"  Note: sonification.oscillator.iterate.layer is deprecated; it still works, but use sonification.oscillator.layer."} &&
+    Length[read[old, "low"][[2]]] == 1 && StringContainsQ[read[old, "transient"][[2, 1]], "use simulation.oscillator.transient_periods_audio."]];
+  both = LoadConfig["oscillator", {"--sonification.oscillator.layer=angle", "--sonification.oscillator.iterate.layer=poincare"}];
+  AssertTrue["an old path that is set wins over the new one, with the notice", read[both, "layer"][[1]] === "poincare"];
+  AssertTrue["with neither path the default is used", read[<||>, "low"] === {440, {}}];
 ];
 Print[""];
 
