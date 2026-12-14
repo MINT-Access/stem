@@ -177,14 +177,15 @@ $TitleTextColor = White;
 
 TitleBandFraction = 0.16;
 
-BuildTitleBandImage[title_String, targetW_Integer, titleBandH_Integer] :=
+(* RenderTitleBand — the band with the title at one font size. *)
+RenderTitleBand[title_String, targetW_Integer, titleBandH_Integer, fontSize_Integer] :=
   Rasterize[
     Graphics[
       {$TitleBandColor, Rectangle[{0, 0}, {targetW, titleBandH}],
        $TitleTextColor,
        Text[
          Style[title, Bold, FontFamily -> "Source Sans Pro",
-               FontSize -> Round[0.42 * titleBandH]],
+               FontSize -> fontSize],
          {targetW/2, titleBandH/2}
        ]},
       PlotRange -> {{0, targetW}, {0, titleBandH}},
@@ -192,6 +193,52 @@ BuildTitleBandImage[title_String, targetW_Integer, titleBandH_Integer] :=
     ],
     ImageSize -> {targetW, titleBandH}, RasterSize -> {targetW, titleBandH}
   ]
+
+(* Shrink-to-fit. The default size, 0.42 of the band height (73 px),
+   suits most titles, but Text does not wrap or scale: a longer title
+   ran past the band's edges and was cut off without a message (a
+   33-character title is 1151 px wide, against linkedin's 1080 px). The
+   size now drops, one pixel at a time, until the RENDERED text keeps
+   $TitleSideMargin px from the left and right edges and
+   $TitleVerticalMargin px from the top and bottom (a title with a line
+   break can be too tall). Measured from the pixels rather than from a
+   font metric, because the font differs between machines: where
+   Source Sans Pro is not installed the front end substitutes another.
+   A title that fits at the default size is rendered exactly as before. *)
+$TitleSideMargin     = 40;
+$TitleVerticalMargin = 10;
+$TitleMinFontSize    = 30;   (* smaller is not readable in a feed *)
+
+(* TitleBandMargins — pixels between the text and the band's edges,
+   {left, right, top, bottom}; Infinity on every side for no text. *)
+TitleBandMargins[bandImg_Image] :=
+  Module[{mask, w, h, cols, rows},
+    mask = UnitStep[ImageData[ColorConvert[bandImg, "Grayscale"]] - 0.5];
+    {h, w} = Dimensions[mask];
+    cols = Flatten[Position[Unitize[Total[mask]], 1]];
+    rows = Flatten[Position[Unitize[Total[mask, {2}]], 1]];
+    If[cols === {}, ConstantArray[Infinity, 4],
+      {First[cols] - 1, w - Last[cols], First[rows] - 1, h - Last[rows]}]
+  ]
+
+(* FitTitleBand — the band image with its font size and margins; "fits"
+   is False if the title is too long even at $TitleMinFontSize. *)
+FitTitleBand[title_String, targetW_Integer, titleBandH_Integer] :=
+  Module[{defaultSize = Round[0.42 * titleBandH], size, img, m, fitsQ},
+    fitsQ[mm_] := Min[mm[[;; 2]]] >= $TitleSideMargin && Min[mm[[3 ;;]]] >= $TitleVerticalMargin;
+    size = defaultSize;
+    img = RenderTitleBand[title, targetW, titleBandH, size];
+    m = TitleBandMargins[img];
+    While[!fitsQ[m] && size > $TitleMinFontSize,
+      size--;
+      img = RenderTitleBand[title, targetW, titleBandH, size];
+      m = TitleBandMargins[img]];
+    <|"image" -> img, "fontSize" -> size, "defaultFontSize" -> defaultSize,
+      "margins" -> m, "fits" -> fitsQ[m]|>
+  ]
+
+BuildTitleBandImage[title_String, targetW_Integer, titleBandH_Integer] :=
+  FitTitleBand[title, targetW, titleBandH]["image"]
 
 
 (* ComposeFrame
@@ -608,7 +655,7 @@ MakePresentationVideo[gifPath_String, wavPath_String, title_String,
                       holdStartSeconds_:0, holdEndSeconds_:0,
                       maxDurationSeconds_:600, maxFileMB_:200] :=
   Module[{targetW, targetH, durCheck, frames, bg, imgDims, marginPx,
-          ubbox, cropBBox, frameRate, titleBandH, titleImg, composed,
+          ubbox, cropBBox, frameRate, titleBandH, titleFit, titleImg, composed,
           wavPathForMux, tmpWav, tmpHoldWav, nHoldStartFrames, nHoldEndFrames,
           stretchedAudio, srIn, muxedPath,
           finalDuration, finalDurCheck, verifyResult, sanityCheck, report},
@@ -618,6 +665,16 @@ MakePresentationVideo[gifPath_String, wavPath_String, title_String,
                 "reason" -> "Unknown profile \"" <> profile <>
                             "\" — must be \"linkedin\" or \"workshop\"."|>]];
     {targetW, targetH} = $Profiles[profile];
+
+    (* ── Title size, first because a title that cannot fit ends the run ── *)
+    titleBandH = Round[TitleBandFraction * targetH];
+    titleFit = FitTitleBand[title, targetW, titleBandH];
+    If[!titleFit["fits"],
+      Return[<|"aborted" -> True,
+                "reason" -> "The title does not fit the " <> profile <> " title band, even at " <>
+                            ToString[titleFit["fontSize"]] <> " px. Use a shorter title.",
+                "titleFit" -> KeyDrop[titleFit, "image"]|>]];
+    titleImg = titleFit["image"];
 
     (* ── Step 1: duration verification ── *)
     durCheck = VerifyDurationMatch[gifPath, wavPath, durationTolerance];
@@ -661,9 +718,7 @@ MakePresentationVideo[gifPath_String, wavPath_String, title_String,
     marginPx = Max[6, Round[0.035 * Max[imgDims]]];
     cropBBox = AddSymmetricMargin[ubbox, marginPx, imgDims];
 
-    (* ── Steps 3-4: scale/pad + title ── *)
-    titleBandH = Round[TitleBandFraction * targetH];
-    titleImg = BuildTitleBandImage[title, targetW, titleBandH];
+    (* ── Steps 3-4: scale/pad + title (titleImg is built above) ── *)
     composed = ComposeFrame[#, cropBBox, bg, targetW, targetH, titleBandH, titleImg] & /@ frames;
 
     (* ── Optional opening/closing hold ── *)
@@ -723,6 +778,7 @@ MakePresentationVideo[gifPath_String, wavPath_String, title_String,
       "nFrames" -> Length[frames],
       "frameRate" -> frameRate,
       "cropBBox" -> cropBBox,
+      "titleFit" -> KeyDrop[titleFit, "image"],
       "holdStartSeconds" -> holdStartSeconds,
       "holdEndSeconds" -> holdEndSeconds,
       "holdStartFrames" -> nHoldStartFrames,

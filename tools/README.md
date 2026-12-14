@@ -154,7 +154,12 @@ visual polish. Concretely:
    top and a content area below it, and the animation is scaled+padded
    to fit entirely within the content area — never the title band — so
    the two regions cannot overlap by construction. (Verified anyway;
-   see below.)
+   see below.) The title is 73 px high by default. If it would come
+   closer than 40 px to the left or right edge (about 30 characters in
+   `linkedin`), the size is reduced until it fits, measured on the
+   rendered text; the CLI prints the size used and the margins. A title
+   that does not fit at 30 px stops the run before anything is written.
+   Tests: `tools/tests/test_title_fit.wl`.
 5. **Mux + verify.** Frames are muxed with the WAV and the final
    duration is checked against the source audio.
 

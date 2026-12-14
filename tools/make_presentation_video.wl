@@ -183,12 +183,18 @@ If[report["aborted"],
 dc  = report["durationCheck"];
 fdc = report["finalDurationCheck"];
 fv  = report["frameVerification"];
+tf  = report["titleFit"];
 
 Print["GIF/WAV duration check: GIF=", FmtN[dc["gifDuration"], 4], "s  WAV=",
       FmtN[dc["wavDuration"], 4], "s  diff=", FmtN[100*dc["relativeDiff"], 3],
       "%  (", If[dc["ok"], "within", "OUTSIDE"], " ", FmtN[100*dc["tolerance"],3], "% tolerance)"];
 Print["Final video: ", report["nFrames"], " frames @ ", FmtN[report["frameRate"], 4],
       " fps, ", report["targetSize"][[1]], "x", report["targetSize"][[2]]];
+
+Print["Title: ", tf["fontSize"], " px",
+      If[tf["fontSize"] < tf["defaultFontSize"],
+         ", reduced from " <> ToString[tf["defaultFontSize"]] <> " px to fit the band", ""],
+      "; left margin ", tf["margins"][[1]], " px, right margin ", tf["margins"][[2]], " px."];
 
 If[holdStartSeconds > 0 || holdEndSeconds > 0,
   Print["Requested opening hold ", FmtN[report["holdStartSeconds"], 6],
