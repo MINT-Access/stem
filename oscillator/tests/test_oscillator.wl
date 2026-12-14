@@ -23,6 +23,7 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "model.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "sonify.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "speech.wl"}]];
+Get[FileNameJoin[{$projectRoot, "src", "animate.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "output.wl"}]];
 
 passed = 0; failed = 0;
@@ -283,6 +284,34 @@ Module[{gs = {1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8},
 Print[""];
 
 (* -- Threshold bisection on the logistic map (model-agnostic) --------- *)
+Print["-- SweepPlotRange (synthetic) --"];
+Module[{mk, narrow, wide, close, f},
+  (* rows {n, t, phi, phi'}, two gammas *)
+  mk[phis_, dphis_] := <|"gammas" -> {1.06, 1.07}, "samples" -> Partition[MapThread[{0, 0., #1, #2} &, {phis, dphis}], 2]|>;
+  close[a_, b_] := Max[Abs[a - b]] < 10^-12;
+  narrow = mk[{-0.2, -0.4, -1.2, -0.3}, {17., 18., 19., 17.5}];
+  wide   = mk[{-3.0, 0.5, 3.0, 1.0}, {0., 5., 10., 20.}];
+  f = SweepPlotRange[narrow, "phi", "fit"];
+  AssertTrue["fit: all samples of the sweep with 5 % of their span on each side",
+    f["used"] === "fit" && close[f["range"], {-1.25, -0.15}]];
+  AssertTrue["fit on a wrapped angle (turns do not widen the range)",
+    close[SweepPlotRange[mk[{-0.2, -0.4 - 4 Pi, -1.2 + 2 Pi, -0.3}, {17., 18., 19., 17.5}], "phi", "fit"]["range"], {-1.25, -0.15}]];
+  AssertTrue["full: the whole circle", SweepPlotRange[narrow, "phi", "full"]["range"] === N[{-Pi, Pi}]];
+  AssertTrue["fit keeps the full range when the angles span more than half the circle",
+    With[{r = SweepPlotRange[wide, "phi", "fit"]}, r["used"] === "full" && r["range"] === N[{-Pi, Pi}]]];
+  AssertTrue["phi': 5 % margin when fitted, the earlier 4 % when the pendulum rolls",
+    close[SweepPlotRange[narrow, "phi_dot", "fit"]["range"], {16.9, 19.1}] &&
+    close[SweepPlotRange[wide, "phi_dot", "fit"]["range"], {-0.8, 20.8}]];
+  AssertTrue["sweep_plot_gamma_max: only the samples up to that gamma set the range",
+    close[SweepPlotRange[narrow, "phi", "fit", 1.06]["range"], {-0.41, -0.19}] &&
+    SweepPlotRange[narrow, "phi", "fit", 1.07] === f];
+  AssertTrue["config.json: sweep_plot_range is fit, sweep_plot_gamma_max is not set",
+    With[{c = LoadConfig["oscillator", {}]},
+      GetCfg[c, {"sonification", "oscillator", "sweep_plot_range"}, ""] === "fit" &&
+      !NumericQ[GetCfg[c, {"sonification", "oscillator", "sweep_plot_gamma_max"}, None]]]];
+];
+Print[""];
+
 Print["-- STEMBisectThreshold on the logistic map --"];
 Module[{slopeTest, periodTest, r1, r1p, calls = 0},
   (* the fixed point 1 - 1/r has slope 2 - r there: unstable when |2 - r| > 1 *)

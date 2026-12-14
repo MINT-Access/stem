@@ -92,10 +92,39 @@ AnimateIterate[run_Association, outGIF_String, timing_Association, transient_Int
    window). The diagram waits at the first step during the intro and
    rests complete during the outro; a 150-frame budget, so GIFFramePlan's
    2 fps floor sets the rate for these long sweeps, as in dynamical. *)
+(* SweepPlotRange — the diagram's vertical range, computed once from every
+   sample of the sweep, so the axis stands still between frames.
+   setting "fit": the plotted samples with a 5 % margin of their span on
+   each side. "full", and "fit" when the wrapped angles span more than
+   half the circle (the pendulum rolls; overview): the whole circle for
+   phi; phi' has no circle, so there it is all samples with the 4 %
+   margin used before this setting existed.
+   gammaMax (a number, or None for the whole sweep) leaves the samples of
+   larger gammas out of the range, for a clip that ends before the sweep
+   does; RenderSweepFrame then draws no dots outside the axis.
+   Returns <|"range", "used" ("fit" | "full"), "angleSpan"|>. *)
+$sweepPlotRanges = {"fit", "full"};
+
+SweepPlotRange[sweep_Association, quantity_String, setting_String, gammaMax_: None] :=
+  Module[{samples, mm, span, angleSpan, used},
+    samples = If[NumericQ[gammaMax],
+      Pick[sweep["samples"], # <= gammaMax + 10^-9 & /@ sweep["gammas"]], sweep["samples"]];
+    mm   = MinMax[SweepQuantity[#, quantity] & /@ samples];
+    span = Max[10^-6, mm[[2]] - mm[[1]]];
+    angleSpan = Subtract @@ Reverse[MinMax[SweepQuantity[#, "phi"] & /@ samples]];
+    used = If[setting === "full" || angleSpan > Pi, "full", "fit"];
+    <|"range" -> Which[
+        used === "fit",     mm + {-1, 1} 0.05 span,
+        quantity === "phi", N[{-Pi, Pi}],
+        True,               mm + {-1, 1} 0.04 span],
+      "used" -> used, "angleSpan" -> angleSpan|>
+  ];
+
 RenderSweepFrame[sweep_Association, vals_List, upToStep_Integer, yRange_List, markerGammas_List,
                  quantity_String] :=
   Module[{gs = sweep["gammas"], pts, cur, per, header},
-    pts = Flatten[Table[Map[{gs[[k]], #} &, vals[[k]]], {k, upToStep}], 1];
+    pts = Select[Flatten[Table[Map[{gs[[k]], #} &, vals[[k]]], {k, upToStep}], 1],
+      yRange[[1]] <= #[[2]] <= yRange[[2]] &];
     cur = gs[[upToStep]];
     per = sweep["periods"][[upToStep]];
     header = "\[Gamma] = " <> FmtDec[cur, 4] <> "   " <>
@@ -114,10 +143,9 @@ RenderSweepFrame[sweep_Association, vals_List, upToStep_Integer, yRange_List, ma
   ];
 
 AnimateSweep[sweep_Association, quantity_String, markerSteps_Association, outGIF_String,
-             timing_Association, Optional[nFrames_Integer, 150]] :=
-  Module[{plan, nSteps = Length[sweep["gammas"]], vals, yr, times, indices, frames, mg},
+             timing_Association, yr_List, Optional[nFrames_Integer, 150]] :=
+  Module[{plan, nSteps = Length[sweep["gammas"]], vals, times, indices, frames, mg},
     vals = SweepQuantity[#, quantity] & /@ sweep["samples"];
-    yr   = MinMax[vals] + {-1, 1} 0.04 Max[10^-6, Subtract @@ Reverse[MinMax[vals]]];
     mg   = sweep["gammas"][[Values[markerSteps]]];
     plan = GIFFramePlan[timing["total"], nFrames / timing["total"]];
     times   = (Range[plan["FrameCount"]] - 0.5) * plan["FrameDelay"];

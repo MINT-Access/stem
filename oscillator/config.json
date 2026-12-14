@@ -55,7 +55,9 @@
     "seconds_per_period": 1.0,
     "oscillator": {
       "layer": "both",
-      "poincare_low_hz": 440
+      "poincare_low_hz": 440,
+      "sweep_plot_range": "fit",
+      "sweep_plot_gamma_max": null
     },
     "sweep": {
       "note_duration": 0.08,

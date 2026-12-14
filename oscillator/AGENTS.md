@@ -37,7 +37,17 @@ Sweep presets (gamma range, step, plotted quantity, announce after):
 0.0002, phi, 1 step). Every gamma starts from phi(0) = −π/2, phi'(0) = 0
 (keys `simulation.oscillator.sweep.phi0` / `dphi0`), discards 500 drive
 periods and records 100 samples. Files: `sweep_<preset>_audio.wav`,
-`sweep_<preset>.gif`, `sweep_<preset>_data.csv`.
+`sweep_<preset>.gif`, `sweep_<preset>_data.csv`. The GIF's vertical range
+(`SweepPlotRange`, key `sonification.oscillator.sweep_plot_range`) is
+computed once from the whole sweep: `fit` (default) is the plotted samples
+with a 5 % margin on each side; `full`, and `fit` when the wrapped angles
+span more than π (overview), is the whole circle for phi and, for phi',
+all samples with a 4 % margin. `talk` fits to −2.925 … 0.082 rad, since
+its samples from γ = 1.0894 on reach −2.79 rad.
+`sonification.oscillator.sweep_plot_gamma_max` (default null) lets only
+the samples up to that γ set the range, for a clip that ends before the
+sweep does; dots outside the axis are then not drawn. The GIF keeps its
+name, so copy it away before the next run.
 
 Presets (gamma, phi(0), drive periods): `linear` (0.2, 0, 60), `period1`
 (1.06, −π/2, 60), `period2` (1.078, −π/2, 60, the config default),
@@ -441,7 +451,7 @@ oscillator/
                          period intervals and announcements (synthetic), STEMBisectThreshold
                          on the logistic map (r1 = 3), checks 13-15 at reduced resolution;
                          STEMLyapunovSpectrum on constant matrices, the exponent sum of the
-                         unforced pendulum, checks 16-20 at reduced resolution, the iterate config paths (101 tests)
+                         unforced pendulum, checks 16-20 at reduced resolution, the iterate config paths (108 tests)
   output/              — generated files (gitignored)
 ```
 

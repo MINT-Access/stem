@@ -260,6 +260,16 @@ PrintSweepParameters[p_Association, s_Association] :=
     Print["  The integrator is ", $ddpMethodDescription, "."];
   );
 
+(* PrintSweepPlotRange — the diagram's vertical range and why. *)
+PrintSweepPlotRange[pr_Association, quantity_String, setting_String, gammaMax_: None] :=
+  Print["  The vertical axis runs from ", FmtDec[pr["range"][[1]], 3], " to ", FmtDec[pr["range"][[2]], 3],
+    If[quantity === "phi", " rad", " rad/s"], " in every frame (", pr["used"], " range",
+    Which[
+      pr["used"] === "fit", ": the samples" <>
+        If[NumericQ[gammaMax], " up to gamma = " <> FmtDec[gammaMax, 4], ""] <> " with a 5 % margin on each side",
+      setting === "fit", ": the wrapped angles span " <> FmtDec[pr["angleSpan"], 3] <> " rad, more than half the circle",
+      True, ""], ")."];
+
 (* PrintAnchors — where the doubling words are spoken. *)
 PrintAnchors[anchors_Association, g0_?NumericQ, g1_?NumericQ] :=
   If[anchors === <||>,

@@ -241,7 +241,17 @@ Which[
     swNoteDur   = N @ GetCfg[cfg, {"sonification", "sweep", "note_duration"}, 0.08];
     swNotes     = Round @ GetCfg[cfg, {"sonification", "sweep", "notes_per_step"}, 8];
     swAnnounce  = TrueQ @ GetCfg[cfg, {"sonification", "sweep", "announcements"}, True];
+    swPlotRange = ToString @ GetCfg[cfg, {"sonification", "oscillator", "sweep_plot_range"}, "fit"];
+    If[!MemberQ[$sweepPlotRanges, swPlotRange],
+      Print["  The sweep plot range \"", swPlotRange, "\" is not ", StringRiffle[$sweepPlotRanges, " or "], "; fit is used."];
+      swPlotRange = "fit"];
     swGammas    = SweepGrid[swStart, swEnd, swStep];
+    swPlotGammaMax = GetCfg[cfg, {"sonification", "oscillator", "sweep_plot_gamma_max"}, None];
+    Which[
+      !NumericQ[swPlotGammaMax], swPlotGammaMax = None,
+      swPlotGammaMax < First[swGammas],
+        Print["  sweep_plot_gamma_max ", FmtDec[swPlotGammaMax, 4], " lies below the sweep; the whole sweep sets the axis."];
+        swPlotGammaMax = None];
     swName  = "sweep_" <> swPreset;
     outWAV = FileNameJoin[{$outDir, swName <> "_audio.wav"}];
     outGIF = FileNameJoin[{$outDir, swName <> ".gif"}];
@@ -299,8 +309,11 @@ Which[
 
     Print["[4/5] Rendering the bifurcation diagram animation..."];
     STEMSay["Rendering the bifurcation diagram."];
+    swRange = SweepPlotRange[swRun, swQuantity, swPlotRange, swPlotGammaMax];
+    PrintSweepPlotRange[swRange, swQuantity, swPlotRange, swPlotGammaMax];
     {$gifFrames, $gifFps} = AnimateSweep[swRun, swQuantity, swSound["markers"], outGIF,
-      <|"intro" -> timing["intro"], "stepDuration" -> swSound["stepDuration"], "total" -> totalDurSec|>];
+      <|"intro" -> timing["intro"], "stepDuration" -> swSound["stepDuration"], "total" -> totalDurSec|>,
+      swRange["range"]];
     STEMDescribeGIF[outGIF, $gifFrames, $gifFps];
     SyncWAVToGIF[outGIF, outWAV];
     STEMLoudnessLine[outWAV, -17.0];

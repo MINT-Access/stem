@@ -81,7 +81,9 @@ settle, and the next 100 drive maxima are recorded.
 - **Markers**: 660 Hz where period 2 begins, 440 Hz where chaos begins,
   528 Hz at the first window after it.
 - The picture draws the diagram from left to right, one column of dots
-  per step, with a red line at the current gamma.
+  per step, with a red line at the current gamma. The vertical axis fits
+  the samples of the whole sweep; `--sonification.oscillator.sweep_plot_range=full`
+  shows the whole circle.
 
 | preset | gamma | step | plotted | time |
 |---|---|---|---|---|

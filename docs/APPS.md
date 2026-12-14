@@ -2104,6 +2104,8 @@ The iterate presets start from φ(0) = −π/2 (`period1`, `period2`,
 | `sonification.seconds_per_period` | `1.0` | Seconds of audio per drive period (iterate, divergence) |
 | `sonification.oscillator.layer` | `"both"` | Iterate: `"angle"` (the angle tone), `"poincare"` (one note per drive maximum) or `"both"` |
 | `sonification.oscillator.poincare_low_hz` | `440` | Iterate: the Poincaré notes span one octave up from here |
+| `sonification.oscillator.sweep_plot_range` | `"fit"` | Sweep GIF, vertical axis: `"fit"` (all samples of the sweep, 5 % margin; the full range if the pendulum rolls) or `"full"` (the whole circle) |
+| `sonification.oscillator.sweep_plot_gamma_max` | `null` | Sweep GIF: only samples up to this γ set the vertical axis (for a clip that ends before the sweep); dots outside it are not drawn |
 | `sonification.pitch.min_hz` / `max_hz` | `220` / `660` | The angle tone's range (iterate, divergence) |
 | `sonification.sweep.note_duration` / `notes_per_step` / `announcements` | `0.08` / `8` / `true` | Sweep notes and spoken period changes |
 | `sonification.lyapunov.seconds_per_step` / `reference_hz` / `octaves_per_unit` / `floor` / `announcements` | `0.64` / `220` / `1.0` / `−0.5` / `true` | The λ1 tone against its reference |
