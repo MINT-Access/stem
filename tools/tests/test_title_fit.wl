@@ -7,8 +7,8 @@ STEMTestGuard[];
 
 (* tools/tests/test_title_fit.wl -- the video tool's title band
    (tools/src/video_pipeline.wl): a long title shrinks until it fits, a
-   title that fits keeps the default size, one that cannot fit stops the
-   run before a file is written. *)
+   title that fits keeps the default size, one that cannot fit is drawn
+   at the 48 px floor and marked, so that the CLI warns. *)
 
 $root = FileNameJoin[{DirectoryName[$InputFileName], "..", ".."}];
 Get[FileNameJoin[{$root, "stem-core", "init.wl"}]];
@@ -20,6 +20,7 @@ AssertTrue[label_String, condition_] :=
 
 band = Round[TitleBandFraction * 1080];
 long = "Driven pendulum: the same cascade";
+lyap = "Hearing the Lyapunov exponent";
 
 Print["-- Title that fits --"];
 With[{f = FitTitleBand["Double Pendulum", 1080, band]},
@@ -27,28 +28,30 @@ With[{f = FitTitleBand["Double Pendulum", 1080, band]},
   AssertTrue["and is the same image as at that size",
     ImageData[f["image"]] === ImageData[RenderTitleBand["Double Pendulum", 1080, band, 73]]]];
 With[{f = FitTitleBand[long, 1920, band]},
-  AssertTrue["the long title keeps the default size in workshop", f["fits"] && f["fontSize"] === 73]];
+  AssertTrue["the long title keeps the default size in workshop", f["fits"] && f["fontSize"] === 73 && !f["atFloor"]]];
+With[{f = FitTitleBand[lyap, 1920, band]},
+  AssertTrue["\"" <> lyap <> "\" keeps the default size in workshop", f["fits"] && f["fontSize"] === 73]];
 
 Print["-- Title that is too long --"];
 With[{f = FitTitleBand[long, 1080, band], atDefault = TitleBandMargins[RenderTitleBand[long, 1080, band, 73]]},
   AssertTrue["at the default size it reaches the linkedin edges", Min[atDefault[[;; 2]]] < 10];
-  AssertTrue["it is made smaller and fits", f["fits"] && 30 <= f["fontSize"] < 73];
+  AssertTrue["it is made smaller and fits", f["fits"] && 48 < f["fontSize"] < 73 && !f["atFloor"]];
   AssertTrue["with at least 40 px on each side", Min[f["margins"][[;; 2]]] >= 40];
   AssertTrue["and is no smaller than needed",
     Min[TitleBandMargins[RenderTitleBand[long, 1080, band, f["fontSize"] + 1]][[;; 2]]] < 40];
   AssertTrue["the band keeps its size", ImageDimensions[f["image"]] === {1080, band}];
   AssertTrue["BuildTitleBandImage returns the fitted band",
     ImageData[BuildTitleBandImage[long, 1080, band]] === ImageData[f["image"]]]];
+With[{f = FitTitleBand[lyap, 1080, band]},
+  AssertTrue["\"" <> lyap <> "\" fits linkedin with at least 40 px on each side",
+    f["fits"] && 48 < f["fontSize"] < 73 && Min[f["margins"][[;; 2]]] >= 40]];
 With[{f = FitTitleBand["Driven pendulum\nthe same cascade", 1080, band]},
   AssertTrue["a two-line title shrinks to the band's height", f["fits"] && Min[f["margins"][[3 ;;]]] >= 10]];
 
 Print["-- Title that cannot fit, and none --"];
-AssertTrue["120 characters do not fit", !FitTitleBand[StringRepeat["cascade ", 15], 1080, band]["fits"]];
-With[{out = FileNameJoin[{$TemporaryDirectory, "stem_title_fit_test.mp4"}]},
-  Quiet[DeleteFile[out]];
-  With[{r = MakePresentationVideo["none.gif", "none.wav", StringRepeat["cascade ", 15], "linkedin", out]},
-    AssertTrue["the run stops with a reason and writes nothing",
-      r["aborted"] && StringContainsQ[r["reason"], "shorter title"] && !FileExistsQ[out]]]];
+With[{f = FitTitleBand[StringRepeat["cascade ", 15], 1080, band]},
+  AssertTrue["120 characters stop at the 48 px floor, marked as not fitting",
+    !f["fits"] && f["atFloor"] && f["fontSize"] === 48 && ImageDimensions[f["image"]] === {1080, band}]];
 AssertTrue["an empty title is accepted", FitTitleBand["", 1080, band]["fits"]];
 
 Print[""];

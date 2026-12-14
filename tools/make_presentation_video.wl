@@ -193,8 +193,14 @@ Print["Final video: ", report["nFrames"], " frames @ ", FmtN[report["frameRate"]
 
 Print["Title: ", tf["fontSize"], " px",
       If[tf["fontSize"] < tf["defaultFontSize"],
-         ", reduced from " <> ToString[tf["defaultFontSize"]] <> " px to fit the band", ""],
+         ", reduced from " <> ToString[tf["defaultFontSize"]] <> " px" <> If[tf["fits"], " to fit the band", ""], ""],
       "; left margin ", tf["margins"][[1]], " px, right margin ", tf["margins"][[2]], " px."];
+If[tf["atFloor"],
+  Print["WARNING: the title reached the smallest size, ", tf["fontSize"], " px, and ",
+    If[tf["fits"], "just fits the band.",
+      "still does not keep its margins" <>
+        If[Min[tf["margins"]] <= 0, "; it is cut off at the band's edge", ""] <> "."],
+    " Use a shorter title."]];
 
 If[holdStartSeconds > 0 || holdEndSeconds > 0,
   Print["Requested opening hold ", FmtN[report["holdStartSeconds"], 6],

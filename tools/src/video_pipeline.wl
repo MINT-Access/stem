@@ -207,7 +207,7 @@ RenderTitleBand[title_String, targetW_Integer, titleBandH_Integer, fontSize_Inte
    A title that fits at the default size is rendered exactly as before. *)
 $TitleSideMargin     = 40;
 $TitleVerticalMargin = 10;
-$TitleMinFontSize    = 30;   (* smaller is not readable in a feed *)
+$TitleMinFontSize    = 48;   (* the floor; the CLI warns when it is reached *)
 
 (* TitleBandMargins — pixels between the text and the band's edges,
    {left, right, top, bottom}; Infinity on every side for no text. *)
@@ -222,7 +222,9 @@ TitleBandMargins[bandImg_Image] :=
   ]
 
 (* FitTitleBand — the band image with its font size and margins; "fits"
-   is False if the title is too long even at $TitleMinFontSize. *)
+   is False if the title is too long even at $TitleMinFontSize (it is
+   then drawn at that size, with smaller margins or cut off); "atFloor"
+   is True when the size was reduced all the way to it. *)
 FitTitleBand[title_String, targetW_Integer, titleBandH_Integer] :=
   Module[{defaultSize = Round[0.42 * titleBandH], size, img, m, fitsQ},
     fitsQ[mm_] := Min[mm[[;; 2]]] >= $TitleSideMargin && Min[mm[[3 ;;]]] >= $TitleVerticalMargin;
@@ -234,7 +236,8 @@ FitTitleBand[title_String, targetW_Integer, titleBandH_Integer] :=
       img = RenderTitleBand[title, targetW, titleBandH, size];
       m = TitleBandMargins[img]];
     <|"image" -> img, "fontSize" -> size, "defaultFontSize" -> defaultSize,
-      "margins" -> m, "fits" -> fitsQ[m]|>
+      "margins" -> m, "fits" -> fitsQ[m],
+      "atFloor" -> size < defaultSize && size <= $TitleMinFontSize|>
   ]
 
 BuildTitleBandImage[title_String, targetW_Integer, titleBandH_Integer] :=
@@ -666,14 +669,9 @@ MakePresentationVideo[gifPath_String, wavPath_String, title_String,
                             "\" — must be \"linkedin\" or \"workshop\"."|>]];
     {targetW, targetH} = $Profiles[profile];
 
-    (* ── Title size, first because a title that cannot fit ends the run ── *)
+    (* ── Title size, shrunk to fit the band; the CLI reports it ── *)
     titleBandH = Round[TitleBandFraction * targetH];
     titleFit = FitTitleBand[title, targetW, titleBandH];
-    If[!titleFit["fits"],
-      Return[<|"aborted" -> True,
-                "reason" -> "The title does not fit the " <> profile <> " title band, even at " <>
-                            ToString[titleFit["fontSize"]] <> " px. Use a shorter title.",
-                "titleFit" -> KeyDrop[titleFit, "image"]|>]];
     titleImg = titleFit["image"];
 
     (* ── Step 1: duration verification ── *)

@@ -1,6 +1,6 @@
 # stem
 
-[![Version](https://img.shields.io/badge/version-1.7.0-blue.svg)](RELEASE_NOTES_v1.7.0.md)
+[![Version](https://img.shields.io/badge/version-1.7.1-blue.svg)](RELEASE_NOTES_v1.7.1.md)
 [![Wolfram Engine](https://img.shields.io/badge/Wolfram_Engine-supported_platforms-DD1100.svg)](#supported-platforms)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -1157,7 +1157,7 @@ start "" "brownian\output\brownian_temperature.wav"
 
 </details>
 
-See [RELEASE_NOTES_v1.7.0.md](RELEASE_NOTES_v1.7.0.md) for what changed in this release, [docs/archive/RELEASE_NOTES_v1.6.0.md](docs/archive/RELEASE_NOTES_v1.6.0.md) for the release before it, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
+See [RELEASE_NOTES_v1.7.1.md](RELEASE_NOTES_v1.7.1.md) for this patch release, [RELEASE_NOTES_v1.7.0.md](RELEASE_NOTES_v1.7.0.md) for the v1.7 release it belongs to, [docs/archive/RELEASE_NOTES_v1.6.0.md](docs/archive/RELEASE_NOTES_v1.6.0.md) for the release before that, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
 
 ---
 

@@ -83,7 +83,9 @@ settle, and the next 100 drive maxima are recorded.
 - The picture draws the diagram from left to right, one column of dots
   per step, with a red line at the current gamma. The vertical axis fits
   the samples of the whole sweep; `--sonification.oscillator.sweep_plot_range=full`
-  shows the whole circle.
+  shows the whole circle, and
+  `--sonification.oscillator.sweep_plot_gamma_max=1.0862` fits only the
+  samples up to that gamma, for a clip that ends before the sweep does.
 
 | preset | gamma | step | plotted | time |
 |---|---|---|---|---|

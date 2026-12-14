@@ -157,8 +157,9 @@ visual polish. Concretely:
    see below.) The title is 73 px high by default. If it would come
    closer than 40 px to the left or right edge (about 30 characters in
    `linkedin`), the size is reduced until it fits, measured on the
-   rendered text; the CLI prints the size used and the margins. A title
-   that does not fit at 30 px stops the run before anything is written.
+   rendered text; the CLI prints the size used and the margins. The
+   smallest size is 48 px: if the title reaches it, the video is still
+   written, with a warning that says whether the title fits.
    Tests: `tools/tests/test_title_fit.wl`.
 5. **Mux + verify.** Frames are muxed with the WAV and the final
    duration is checked against the source audio.
