@@ -4,6 +4,7 @@
   "description": "Signal processing: Fourier analysis with direct audio output",
 
   "simulation": {
+    "seed": 1,
     "mode": "chord",
     "chord": {
       "frequencies":  [261.63, 329.63, 392.00],

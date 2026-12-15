@@ -258,7 +258,7 @@ wolframscript -file main.wl -- --simulation.montecarlo.lattice_size=64
 wolframscript -file main.wl -- --simulation.montecarlo.N_T_steps=100
 wolframscript -file main.wl -- --simulation.montecarlo.T_fixed=3.0     # above T_c
 wolframscript -file main.wl -- --simulation.montecarlo.T_fixed=1.5     # below T_c
-wolframscript -file main.wl -- --simulation.montecarlo.random_seed=123
+wolframscript -file main.wl -- --simulation.seed=123
 wolframscript -file main.wl -- --config-dump
 
 wolframscript -file tests/test_model.wl

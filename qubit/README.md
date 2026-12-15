@@ -188,7 +188,7 @@ never abort):
 | `simulation.qubit.rabi_duration` | `10.0` | rabi |
 | `simulation.qubit.n_trials` | `2000` | measurement |
 | `simulation.qubit.measurement_theta_deg` / `measurement_phi_deg` | `90.0` / `0.0` | measurement (equal superposition) |
-| `simulation.qubit.seed` | `7` | measurement (reproducible runs) |
+| `simulation.seed` | `7` | measurement outcomes and the roughness noise (reproducible runs; `0` draws a new seed and prints it) |
 
 ## Project structure
 

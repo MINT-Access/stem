@@ -81,6 +81,7 @@ wolframscript -file pendulum/main.wl -- --simulation.duration=30
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"double"` | `"simple"` or `"double"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.duration` | `20.0` | Simulation time in seconds |
 | `simulation.timestep` | `0.01` | ODE integration step size |
 | `simulation.simple.angle_deg` | `45.0` | Initial angle for simple pendulum |
@@ -121,6 +122,7 @@ wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"lorenz"` | `"lorenz"` or `"rossler"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.duration` | `40.0` | Integration time |
 | `simulation.timestep` | `0.005` | ODE step size |
 | `simulation.lorenz.sigma` | `10.0` | Lorenz σ parameter |
@@ -299,6 +301,7 @@ Valid scales: `MinorPentatonic` `MajorPentatonic` `Major` `Minor` `WholeTone` `P
 
 | Key | Default | Description |
 |-----|---------|-------------|
+| `simulation.seed` | `42` | Random seed for the fallback angles of asteroids without orbital elements, and the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.days_ahead` | `7` | Days from today when no dates given |
 | `simulation.max_objects` | `10` | Max asteroids to sonify |
 | `simulation.use_orbital_elements` | `true` | Fetch Keplerian elements from JPL SBDB for real angles |
@@ -348,6 +351,7 @@ wolframscript -file cellular/main.wl -- --simulation.life.generations=500
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"life"` | `"life"` or `"rule110"` |
+| `simulation.seed` | `1` | Random seed for the `random` starting pattern (life) and the `random` initial row (rule110); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.life.rows` | `80` | Grid rows |
 | `simulation.life.cols` | `80` | Grid columns |
 | `simulation.life.generations` | `300` | Number of generations to run |
@@ -407,6 +411,7 @@ wolframscript -file signal/main.wl -- --simulation.chord.noise_level=0.8
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"chord"` | `"chord"`, `"sweep"`, or `"am"` |
+| `simulation.seed` | `1` | Random seed for the added noise (all modes); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.chord.frequencies` | `[261.63, 329.63, 392.00]` | C major chord (Hz) |
 | `simulation.chord.amplitudes` | `[1.0, 0.8, 0.6]` | Per-frequency amplitudes |
 | `simulation.chord.duration` | `3.0` | Signal duration in seconds |
@@ -458,6 +463,7 @@ wolframscript -file quantum/main.wl -- --simulation.qho.alpha=3.0
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"qho"` | `"qho"` or `"box"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.qho.alpha` | `2.0` | Coherent state amplitude α |
 | `simulation.qho.omega` | `1.0` | Oscillator frequency ω |
 | `simulation.qho.n_modes` | `20` | Number of Hermite-Gauss basis functions |
@@ -509,6 +515,7 @@ wolframscript -file primes/main.wl -- --simulation.gaps.count=10000
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"ulam"` | `"ulam"` or `"gaps"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.ulam.size` | `101` | Grid side length (odd; even values incremented by 1) |
 | `simulation.ulam.color_primes` | `"white"` | Prime cell colour: `"white"` or `"black"` |
 | `simulation.ulam.color_composite` | `"black"` | Composite cell colour |
@@ -740,6 +747,7 @@ wolframscript -file cosmology/main.wl -- --simulation.cosmology.sky_resolution=1
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"spectrum"` | `"spectrum"` or `"sky"` |
+| `simulation.seed` | `271828` | Random seed for the simulated sky (sky mode); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.cosmology.source` | `"simulated"` | `"simulated"` or `"planck"` (fetches from Planck Legacy Archive) |
 | `simulation.cosmology.l_max` | `2000` | Maximum multipole ℓ |
 | `simulation.cosmology.sky_resolution` | `64` | Sky patch grid side length (power of 2); affects sky mode only |
@@ -791,6 +799,7 @@ wolframscript -file waves/main.wl -- --simulation.waves.listening_points=8
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"ripple"` | `"ripple"` or `"interference"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.waves.wave_speed` | `1.0` | Wave speed c (larger → faster propagation, wider fringe spacing) |
 | `simulation.waves.membrane_radius` | `1.0` | Radius of circular membrane (ripple mode) |
 | `simulation.waves.tank_width` | `2.0` | Width of rectangular tank (interference mode) |
@@ -846,6 +855,7 @@ Named presets: `sun_jupiter` (μ = 0.000954, default), `earth_moon` (μ = 0.0121
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"l4"` | `"l4"`, `"l5"`, or `"l1"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.lagrange.preset` | `"sun_jupiter"` | Named mass-ratio preset (overrides `mass_ratio`) |
 | `simulation.lagrange.mass_ratio` | `0.000954` | μ = m₂/(m₁+m₂); set directly or via preset |
 | `simulation.lagrange.perturbation` | `0.02` | Initial displacement from the Lagrange point (co-rotating units) |
@@ -907,6 +917,7 @@ wolframscript -file thermo/main.wl -- --simulation.thermo.T_fixed=600
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"distribution"` | `"distribution"`, `"ensemble"`, `"cooling"`, or `"equipartition"` |
+| `simulation.seed` | `1` | Random seed for the initial speeds and collision pairs (ensemble mode); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.thermo.preset` | `"helium"` | Named gas: `hydrogen`, `helium`, `nitrogen`, `oxygen`, `argon` |
 | `simulation.thermo.mass_amu` | `4` | Fallback mass (amu) used only if `preset` is unrecognised |
 | `simulation.thermo.T_start` / `T_end` | `100` / `1000` | Temperature sweep range, K (distribution, equipartition) |
@@ -976,6 +987,7 @@ wolframscript -file montecarlo/main.wl -- --simulation.montecarlo.T_fixed=1.5  #
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"sweep"` | `"sweep"`, `"critical"`, or `"quench"` |
+| `simulation.seed` | `42` | Random seed for the initial spins and Metropolis moves (all modes) and the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.montecarlo.lattice_size` | `32` | Grid side length (coerced to the nearest power of 2 for the Hilbert spatial layer) |
 | `simulation.montecarlo.T_start` / `T_end` | `4.0` / `0.5` | Sweep endpoints (sweep) |
 | `simulation.montecarlo.N_T_steps` | `50` | Number of temperature steps (sweep) |
@@ -984,7 +996,6 @@ wolframscript -file montecarlo/main.wl -- --simulation.montecarlo.T_fixed=1.5  #
 | `simulation.montecarlo.T_fixed` | `2.2692` | Fixed temperature (critical) |
 | `simulation.montecarlo.T_hot` / `T_cold` | `4.0` / `0.5` | Quench endpoints (quench) |
 | `simulation.montecarlo.n_sweeps` | `500` | Sweep count (critical; `main.wl` defaults quench's own count to 400) |
-| `simulation.montecarlo.random_seed` | `42` | RNG seed (quench) |
 | `simulation.montecarlo.J` | `1.0` | Coupling constant |
 | `simulation.montecarlo.pixel_duration` | `0.001` | Seconds per spin before run-length grouping (spatial layer) |
 | `sonification.montecarlo.spatial_layer_gain` | `-12` | Spatial (Hilbert) layer level relative to the observable layer, dB |
@@ -1119,6 +1130,7 @@ Orbital presets (`orbitals` mode, `--simulation.hydrogen.orbital`): `100`
 | Key | Default | Description |
 |-----|---------|--------------|
 | `simulation.mode` | `"orbitals"` | `"orbitals"`, `"spectrum"`, or `"transitions"` |
+| `simulation.seed` | `1` | Random seed for the decay paths (transitions mode); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.hydrogen.orbital` | `"210"` | Named orbital preset (orbitals mode) — see above |
 | `simulation.hydrogen.grid_size` | `64` | Cross-section grid side length (rounded to nearest power of 2, capped at 256) |
 | `simulation.hydrogen.n_max` | `8` | Highest n_upper included in the emission spectrum (spectrum mode) |
@@ -1176,7 +1188,7 @@ wolframscript -file bayes/main.wl -- --simulation.mode=model                # Ba
 wolframscript -file bayes/main.wl -- --simulation.bayes.theta_true=0.5      # fair coin, slow convergence
 wolframscript -file bayes/main.wl -- --simulation.bayes.theta_true=0.9      # strongly biased coin
 wolframscript -file bayes/main.wl -- --simulation.bayes.n_flips=200
-wolframscript -file bayes/main.wl -- --simulation.bayes.random_seed=123
+wolframscript -file bayes/main.wl -- --simulation.seed=123
 wolframscript -file bayes/main.wl -- --simulation.bayes.mu_true=0.5
 ```
 
@@ -1185,6 +1197,7 @@ wolframscript -file bayes/main.wl -- --simulation.bayes.mu_true=0.5
 | Key | Default | Description |
 |-----|---------|--------------|
 | `simulation.mode` | `"coin"` | `"coin"`, `"gaussian"`, or `"model"` |
+| `simulation.seed` | `42` | Random seed for the generated data (all modes); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.bayes.theta_true` | `0.7` | True coin bias (coin/model modes) |
 | `simulation.bayes.theta_alt` | `0.7` | H2's hypothesised bias (model mode) |
 | `simulation.bayes.mu_true` | `2.5` | True Gaussian mean (gaussian mode) |
@@ -1193,7 +1206,6 @@ wolframscript -file bayes/main.wl -- --simulation.bayes.mu_true=0.5
 | `simulation.bayes.sigma` | `1.0` | Observation noise standard deviation (gaussian mode) |
 | `simulation.bayes.n_flips` | `100` | Number of coin flips (coin/model modes) |
 | `simulation.bayes.n_obs` | `80` | Number of observations (gaussian mode) |
-| `simulation.bayes.random_seed` | `42` | RNG seed for reproducible data generation |
 | `simulation.bayes.frame_duration` | `0.15` | Seconds per spectral frame or per-flip step |
 | `simulation.bayes.freq_min` | `100` | Lowest frequency in the spectral/pitch mapping, Hz |
 | `simulation.bayes.freq_max` | `4000` | Highest frequency in the spectral/pitch mapping, Hz |
@@ -1257,13 +1269,13 @@ Presets (`--simulation.scattering.preset`, scatter mode): `glancing`
 | Key | Default | Description |
 |-----|---------|--------------|
 | `simulation.mode` | `"scatter"` | `"scatter"`, `"distribution"`, or `"discovery"` |
+| `simulation.seed` | `42` | Random seed for the impact parameters and Thomson angles (distribution, discovery; both channels of discovery use it) and the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.scattering.b` | `1.0` | Impact parameter, scaled units (scatter mode) |
 | `simulation.scattering.preset` | `""` | Named preset overriding `b` — see above (scatter mode) |
 | `simulation.scattering.r_initial` | `20.0` | Starting distance, scaled units (scatter mode) |
 | `simulation.scattering.n_points` | `500` | Trajectory sample resolution (scatter mode) |
 | `simulation.scattering.n_particles` | `200` | Beam size (distribution mode) |
 | `simulation.scattering.b_max` | `8.0` | Maximum impact parameter (distribution/discovery modes) |
-| `simulation.scattering.random_seed` | `42` | RNG seed (distribution/discovery modes) |
 | `simulation.scattering.note_duration` | `0.08` | Seconds per particle note (distribution mode) |
 | `simulation.scattering.n_seconds` | `8.0` | Total playback duration (discovery mode) |
 
@@ -1382,6 +1394,7 @@ wolframscript -file fluid/main.wl -- --simulation.fluid.duration=80
 | Key | Default | Description |
 |-----|---------|--------------|
 | `simulation.mode` | `"karman"` | `"karman"`, `"strouhal"`, or `"flag"` |
+| `simulation.seed` | `1` | Random seed for the wake jitter above the turbulent transition (strouhal mode); each Re draws from its own stream, and seed 1 gives the jitter of v1.7; `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.fluid.Re` | `150` | Reynolds number (karman mode) |
 | `simulation.fluid.U` | `1.0` | Freestream velocity |
 | `simulation.fluid.D` | `1.0` | Cylinder diameter |
@@ -1616,6 +1629,7 @@ wolframscript -file clt/main.wl -- --simulation.clt.source=bernoulli
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"sweep"` | `"sweep"`, `"compare"`, or `"dice"` |
+| `simulation.seed` | `42` | Random seed for the samples (all modes; step N draws with seed + N, the right-hand source of compare with seed + 10000 + N); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.clt.source` | `"uniform"` | Source distribution (sweep mode): `"uniform"`, `"exponential"`, or `"bernoulli"` |
 | `simulation.clt.bernoulli_p` | `0.5` | Coin bias (sweep/compare, `bernoulli` source only) |
 | `simulation.clt.source_left` / `source_right` | `"uniform"` / `"exponential"` | Left/right channel sources (compare mode) |
@@ -1624,7 +1638,6 @@ wolframscript -file clt/main.wl -- --simulation.clt.source=bernoulli
 | `simulation.clt.n_bins` | `48` | Spectral envelope resolution (all modes) |
 | `simulation.clt.audio_freq_min` / `audio_freq_max` | `100` / `4000` | Audio pitch range, Hz (all modes) |
 | `simulation.clt.frame_duration` | `0.2` | Seconds per N step (all modes) |
-| `simulation.clt.random_seed` | `42` | RNG seed (all modes) |
 
 **Output files:**
 
@@ -1674,6 +1687,7 @@ wolframscript -file henon/main.wl -- --simulation.henon.a=1.2
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"attractor"` | `"attractor"`, `"sweep"`, or `"reverse"` |
+| `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); the sanity checks' test points keep their own fixed seeds; `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.henon.a` / `b` | `1.4` / `0.3` | Map parameters (attractor, reverse; `b` also fixed for sweep) |
 | `simulation.henon.x0` / `y0` | `0.1` / `0.1` | Initial condition before the transient (all modes) |
 | `simulation.henon.n_transient` | `500` | Discarded transient iterations (all modes) |
@@ -1731,6 +1745,7 @@ wolframscript -file brownian/main.wl -- --simulation.brownian.particle_radius_um
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"walk"` | `"walk"`, `"ensemble"`, or `"temperature"` |
+| `simulation.seed` | `7` | Random seed for the walk steps (all modes) and the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); the sanity checks keep their own fixed seeds; `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.brownian.particle_radius_um` | `1.0` | Particle radius, microns (walk, ensemble, temperature) |
 | `simulation.brownian.viscosity_pa_s` | `0.001` | Fluid dynamic viscosity, Pa·s (walk, ensemble, temperature; water at room temp) |
 | `simulation.brownian.temperature_k` | `293.15` | Fixed temperature, K (walk, ensemble) |
@@ -1741,7 +1756,6 @@ wolframscript -file brownian/main.wl -- --simulation.brownian.particle_radius_um
 | `simulation.brownian.n_temp_steps` | `6` | Temperature steps (temperature mode) |
 | `simulation.brownian.n_steps_per_frame` | `40` | Per-step snippet length (temperature mode) |
 | `simulation.brownian.frame_duration` | `3.0` | Seconds per snippet (temperature mode) |
-| `simulation.brownian.seed` | `7` | RNG seed (all modes) |
 
 **Output files:**
 
@@ -1790,6 +1804,7 @@ wolframscript -file qubit/main.wl -- --simulation.qubit.gate_sequence='["H"]'
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"gates"` | `"gates"`, `"rabi"`, or `"measurement"` |
+| `simulation.seed` | `7` | Random seed for the measurement outcomes (measurement mode) and the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.qubit.gate_sequence` | `["H","T","H","S","X"]` | Gate sequence applied to `\|0>` (gates mode) |
 | `simulation.qubit.initial_theta_deg` / `initial_phi_deg` | `0.0` / `0.0` | Initial Bloch-sphere angles (gates mode; default is `\|0>`) |
 | `simulation.qubit.n_steps_per_gate` | `30` | Animation/trajectory resolution per gate (gates mode) |
@@ -1797,7 +1812,6 @@ wolframscript -file qubit/main.wl -- --simulation.qubit.gate_sequence='["H"]'
 | `simulation.qubit.rabi_duration` | `10.0` | Simulation duration (rabi mode) |
 | `simulation.qubit.n_trials` | `2000` | Independent measurements (measurement mode) |
 | `simulation.qubit.measurement_theta_deg` / `measurement_phi_deg` | `90.0` / `0.0` | State to measure (measurement mode; default is equal superposition) |
-| `simulation.qubit.seed` | `7` | RNG seed (measurement mode) |
 
 **Output files:**
 
@@ -1845,13 +1859,13 @@ wolframscript -file bell/main.wl -- --simulation.mode=measurement   # 2000 paire
 | Key | Default | Description |
 |-----|---------|-------------|
 | `simulation.mode` | `"correlations"` | `"correlations"`, `"chsh"`, or `"measurement"` |
+| `simulation.seed` | `11` | Random seed for the measurement outcomes (measurement mode); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.bell.n_steps` | `200` | Sweep resolution (correlations mode) |
 | `simulation.bell.b_angle_deg` | `0.0` | Bob's fixed angle; sweep is over Alice's angle difference from this (correlations mode) |
 | `simulation.bell.chsh_a_deg` / `chsh_ap_deg` | `-45.0` / `45.0` | Alice's two settings, derived-optimal (chsh mode) |
 | `simulation.bell.chsh_b_deg` / `chsh_bp_deg` | `0.0` / `90.0` | Bob's two settings, derived-optimal (chsh mode) |
 | `simulation.bell.alice_angle_deg` / `bob_angle_deg` | `-45.0` / `0.0` | Measurement angles (measurement mode) |
 | `simulation.bell.n_trials` | `2000` | Paired measurement trials (measurement mode) |
-| `simulation.bell.seed` | `11` | RNG seed (measurement mode) |
 
 **Output files:**
 

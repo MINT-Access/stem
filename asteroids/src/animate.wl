@@ -163,11 +163,10 @@ ComputeGeocentricAngle[elements_Association, approachDateStr_String] :=
    fetches succeed.  Computed angles replace the random baseline where
    valid orbital elements are present. *)
 
-AugmentAsteroidsWithAngles[asteroids_List] :=
+AugmentAsteroidsWithAngles[asteroids_List, seed_Integer:42] :=
   Module[{n, randAngles},
     n          = Length[asteroids];
-    SeedRandom[42];
-    randAngles = RandomReal[{0, 2*Pi}, n];
+    randAngles = BlockRandom[SeedRandom[seed]; RandomReal[{0, 2*Pi}, n]];
     MapIndexed[
       Function[{ast, idx},
         Module[{el, ang, angle},
@@ -346,7 +345,7 @@ ExportAnimation[asteroids_List, filePath_String,
        experiment.wl and any other caller that skips the orbital elements step. *)
     angles = If[AllTrue[asteroids, KeyExistsQ[#, "geocentricAngle"] &],
       #["geocentricAngle"] & /@ asteroids,
-      (SeedRandom[42]; RandomReal[{0, 2*Pi}, n])
+      BlockRandom[SeedRandom[42]; RandomReal[{0, 2*Pi}, n]]
     ];
 
     Print["  Rendering ", actualNFrames, " frames (", revealCount,

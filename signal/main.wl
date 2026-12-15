@@ -69,6 +69,8 @@ Which[
     },
 
     STEMHeading["Signal Processing: Chord (Fourier Analysis)"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Frequencies:  ", StringRiffle[Map[ToString[#] <> " Hz" &, freqs], ", "]];
     Print["  Amplitudes:   ", StringRiffle[Map[ToString, amps], ", "]];
     Print["  Duration:     ", dur, " s"];
@@ -146,6 +148,8 @@ Which[
     },
 
     STEMHeading["Signal Processing: Frequency Sweep (Fourier Analysis)"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Sweep range:  ", f0, " to ", f1, " Hz"];
     Print["  Duration:     ", dur, " s"];
     Print["  Noise level:  ", noise];
@@ -209,6 +213,8 @@ Which[
     },
 
     STEMHeading["Signal Processing: Amplitude Modulation (Fourier Analysis)"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Carrier:      ", fc, " Hz"];
     Print["  Modulator:    ", fm, " Hz  (sidebands at ", fc-fm, " and ", fc+fm, " Hz)"];
     Print["  Mod depth:    ", m];

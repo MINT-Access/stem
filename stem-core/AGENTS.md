@@ -278,8 +278,10 @@ the voice's rate on a fixed calibration sentence, measured once per voice).
 `STEM_SPEECH=platform` skips `SpeechSynthesize[]`, `STEM_SPEECH=synthesize`
 skips the platform tool, `STEM_SPEECH=off` (or `STEM_SPEECH_OFF=1`) skips both.
 
-The platform tier draws exactly one `RandomInteger[999999]` (temporary file
-names), as the per-app copies did, so seeded runs keep their random streams.
+The platform tier names its temporary files with a `RandomInteger[999999]`
+drawn inside `BlockRandom` (reseeded from the clock), so it takes no draw
+from the app's seeded stream: a run's output does not depend on which
+speech tier spoke.
 Callers normalise the buffer (usually `NormalizeBuffer[buf, 0.95]`).
 
 #### `STEMSpeechAvailable[]`
@@ -777,6 +779,27 @@ any key in the path is absent.
 nSteps = GetCfg[cfg, {"simulation", "simple", "steps"}, 1000];
 scale  = GetCfg[cfg, {"sonification", "scale"}, "MinorPentatonic"];
 ```
+
+#### `STEMRunSeed[cfg_Association, default_Integer:1]`
+The run's random seed: `simulation.seed`, or `default` when the key is absent.
+Prints `  Random seed: n` and returns `n`; it does not seed anything itself,
+so stem-core keeps no global random state. `0` means unseeded: a seed is
+drawn from the clock inside `BlockRandom`, printed with the option that
+repeats the run (`--simulation.seed=<n>`), and returned. A value that is not
+a whole number ≥ 0 prints a `[WARNING]` and gives `default`.
+
+```wolfram
+STEMHeading["Hydrogen Atom: " <> Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 1];
+SeedRandom[runSeed];          (* once, before the run's first draw *)
+```
+
+Apps whose library reads the seed from `cfg` (scattering, bell, fluid) merge
+the returned value back (`cfg = DeepMerge[cfg, <|"simulation" -> <|"seed" ->
+runSeed|>|>]`), so a drawn seed reaches them too. Library functions that need
+the same draws more than once take the seed as an argument and draw inside
+`BlockRandom[SeedRandom[seed]; ...]`. The only stem-core code that draws from
+the run's stream is `MotionLayer` (the roughness noise).
 
 #### `ParseCliOverrides[args_List]`
 Converts `--key=value` and `--section.key=value` strings into a nested

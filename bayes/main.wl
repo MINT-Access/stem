@@ -15,7 +15,7 @@
      wolframscript -file main.wl -- --simulation.bayes.theta_true=0.5  # fair coin (slow convergence)
      wolframscript -file main.wl -- --simulation.bayes.theta_true=0.9  # strongly biased coin
      wolframscript -file main.wl -- --simulation.bayes.n_flips=200     # more data
-     wolframscript -file main.wl -- --simulation.bayes.random_seed=123 # different random data
+     wolframscript -file main.wl -- --simulation.seed=123              # different random data
      wolframscript -file main.wl -- --simulation.bayes.mu_true=0.5     # near-prior mean (slow shift)
      wolframscript -file main.wl -- --config-dump
 
@@ -79,7 +79,6 @@ sigma0        = N @ GetCfg[cfg, {"simulation", "bayes", "sigma_0"},        2.0];
 sigmaObs      = N @ GetCfg[cfg, {"simulation", "bayes", "sigma"},          1.0];
 nFlips        =     GetCfg[cfg, {"simulation", "bayes", "n_flips"},        100];
 nObs          =     GetCfg[cfg, {"simulation", "bayes", "n_obs"},          80];
-randomSeed    =     GetCfg[cfg, {"simulation", "bayes", "random_seed"},    42];
 frameDuration = N @ GetCfg[cfg, {"simulation", "bayes", "frame_duration"}, 0.15];
 freqMin       = N @ GetCfg[cfg, {"simulation", "bayes", "freq_min"},       100];
 freqMax       = N @ GetCfg[cfg, {"simulation", "bayes", "freq_max"},       4000];
@@ -91,6 +90,8 @@ $outDir = FileNameJoin[{$projectRoot, "output"}];
 If[!DirectoryQ[$outDir], CreateDirectory[$outDir]];
 
 STEMHeading["Bayesian Inference: " <> Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 42];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode: ", mode];
 Print[""];
 
@@ -117,7 +118,7 @@ Which[
     Print[""];
 
     Print["[2/", $nSteps5, "] Generating flips and updating the Beta posterior..."];
-    flips = GenerateCoinFlips[nFlips, thetaTrue, randomSeed];
+    flips = GenerateCoinFlips[nFlips, thetaTrue, runSeed];
     coinSeq = CoinPosteriorSequence[flips];
     Print["  Observed ", Total[flips], " heads, ", nFlips - Total[flips], " tails."];
     Print[""];
@@ -162,7 +163,7 @@ Which[
     Print[""];
 
     Print["[2/", $nSteps5, "] Generating observations and updating the Gaussian posterior..."];
-    gaussObs = GenerateGaussianObservations[nObs, muTrue, sigmaObs, randomSeed];
+    gaussObs = GenerateGaussianObservations[nObs, muTrue, sigmaObs, runSeed];
     gaussSeq = GaussianPosteriorSequence[gaussObs, mu0, sigma0, sigmaObs];
     muLo = Min[mu0, muTrue] - 3.0 * sigma0;
     muHi = Max[mu0, muTrue] + 3.0 * sigma0;
@@ -211,7 +212,7 @@ Which[
     Print[""];
 
     Print["[2/", $nSteps5, "] Generating flips and accumulating the Bayes factor..."];
-    modelFlips = GenerateCoinFlips[nFlips, thetaTrue, randomSeed];
+    modelFlips = GenerateCoinFlips[nFlips, thetaTrue, runSeed];
     modelSeq   = ModelPosteriorSequence[modelFlips, 0.5, thetaAlt];
     Print["  Observed ", Total[modelFlips], " heads, ", nFlips - Total[modelFlips], " tails."];
     Print[""];

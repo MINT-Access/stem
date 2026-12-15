@@ -41,7 +41,7 @@ RunExperiment[name_String, overrides_Association] :=
     Omega          = N @ GetCfg[cfg, {"simulation", "qubit", "rabi_frequency"},    1.5];
     tMax           = N @ GetCfg[cfg, {"simulation", "qubit", "rabi_duration"},     10.0];
     nTrials        =     GetCfg[cfg, {"simulation", "qubit", "n_trials"},          2000];
-    seed           =     GetCfg[cfg, {"simulation", "qubit", "seed"},              7];
+    seed           =     GetCfg[cfg, {"simulation", "seed"},                       7];
     sr             =     GetCfg[cfg, {"sonification", "sample_rate"},              44100];
     duration       = N @ GetCfg[cfg, {"sonification", "duration"},                 8.0];
 

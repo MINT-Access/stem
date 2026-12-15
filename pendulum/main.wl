@@ -44,6 +44,8 @@ cfg  = LoadConfig["pendulum", $cliArgs];
 mode = GetCfg[cfg, {"simulation","mode"}, "simple"];
 
 STEMHeading["Pendulum Simulation: " <> mode];
+runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print[""];
 
 Which[

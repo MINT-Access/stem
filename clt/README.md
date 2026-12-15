@@ -135,7 +135,7 @@ of this app's own Monte Carlo pipeline's formula:
 | `simulation.clt.n_bins` | `48` | all (spectral envelope resolution, matches `bayes/`) |
 | `simulation.clt.audio_freq_min` / `audio_freq_max` | `100` / `4000` | all (Hz) |
 | `simulation.clt.frame_duration` | `0.2` | all (seconds per N step) |
-| `simulation.clt.random_seed` | `42` | all |
+| `simulation.seed` | `42` | all (`0` draws a new seed and prints it) |
 
 ## Project structure
 

@@ -157,7 +157,7 @@ baryon loading asymmetry or the reionisation bump at l < 10.
 4. Apply InverseFourier with `FourierParameters -> {1, -1}`
 5. Take Re[] — the result is a real-valued temperature field
 
-Seed is fixed (`SeedRandom[271828]`) so outputs are reproducible.
+The seed is `simulation.seed` (default 271828, the value used before the key existed), so outputs are reproducible.
 The pixel variance should match `sum_k C_l(k) / Omega_patch` (no `N`
 dependence — the total large-scale power a fixed patch shows should
 not shrink just because it's resolved into more pixels).
@@ -212,9 +212,11 @@ guessing it.
 4. **Sky map `tNorm` division**: Protected by `Max[tMax - tMin, 1.0e-10]`
    to guard against a uniform-temperature map producing division by zero.
 
-5. **`SeedRandom[271828]`** is called inside `GenerateSkyMap`.  This ensures
-   reproducible outputs but means all sky experiments see the same random
-   realisation.  Change the seed to explore different CMB realisations.
+5. **`GenerateSkyMap` draws with its `seed` argument** (main.wl passes
+   `simulation.seed`, default 271828) inside `BlockRandom`, so the run's
+   own random stream is untouched. The same seed gives the same sky;
+   `--simulation.seed=<n>` gives another realisation, `0` a new one each run
+   (the console prints the seed drawn). experiments.wl uses the default.
 
 6. **`hilbertN` clamp**: `Min[8, Max[4, Round[Log2[skyN]]]]` — minimum
    order 4 (16x16), maximum order 8 (256x256).  Values of `sky_resolution`

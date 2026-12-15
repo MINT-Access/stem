@@ -38,7 +38,7 @@ RunExperiment[name_String, overrides_Association] :=
     sigmaObs      = N @ GetCfg[cfg, {"simulation", "bayes", "sigma"},          1.0];
     nFlips        =     GetCfg[cfg, {"simulation", "bayes", "n_flips"},        100];
     nObs          =     GetCfg[cfg, {"simulation", "bayes", "n_obs"},          80];
-    randomSeed    =     GetCfg[cfg, {"simulation", "bayes", "random_seed"},    42];
+    randomSeed    =     GetCfg[cfg, {"simulation", "seed"},                    42];
     frameDuration = N @ GetCfg[cfg, {"simulation", "bayes", "frame_duration"}, 0.15];
     freqMin       = N @ GetCfg[cfg, {"simulation", "bayes", "freq_min"},       100];
     freqMax       = N @ GetCfg[cfg, {"simulation", "bayes", "freq_max"},       4000];
@@ -158,7 +158,7 @@ RunExperiment["coin_long_run", <|
 (* 9. Different random seed -- same theta_true, different flip
    sequence, for comparing run-to-run variability. *)
 RunExperiment["coin_alt_seed", <|
-  "simulation" -> <| "mode" -> "coin", "bayes" -> <| "theta_true" -> 0.7, "random_seed" -> 123 |> |>
+  "simulation" -> <| "mode" -> "coin", "seed" -> 123, "bayes" -> <| "theta_true" -> 0.7 |> |>
 |>];
 
 Print[""];

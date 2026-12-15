@@ -72,12 +72,13 @@ nBins        = GetCfg[cfg, {"simulation", "clt", "n_bins"},        48];
 audioFreqMin = N @ GetCfg[cfg, {"simulation", "clt", "audio_freq_min"}, 100];
 audioFreqMax = N @ GetCfg[cfg, {"simulation", "clt", "audio_freq_max"}, 4000];
 frameDur     = N @ GetCfg[cfg, {"simulation", "clt", "frame_duration"}, 0.2];
-randomSeed   = GetCfg[cfg, {"simulation", "clt", "random_seed"},   42];
 
 $outDir = FileNameJoin[{$projectRoot, "output"}];
 If[!DirectoryQ[$outDir], CreateDirectory[$outDir]];
 
 STEMHeading["Central Limit Theorem: " <> Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 42];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode: ", mode];
 Print[""];
 
@@ -102,14 +103,14 @@ Which[
 
     Print["[1/4] Building spectral sweep (Monte Carlo)..."];
     sweepAudio = BuildSweepAudio[source, bernP, nMax, nSamples, nBins, audioFreqMin, audioFreqMax,
-                                 frameDur, randomSeed, sr];
+                                 frameDur, runSeed, sr];
     PrintSweepSummary[source, nMax, domainLo, domainHi,
                       First[sweepAudio["empMeans"]], First[sweepAudio["empVars"]],
                       Last[sweepAudio["empMeans"]], Last[sweepAudio["empVars"]]];
     Print[""];
 
     Print["[2/4] Exporting data table..."];
-    ExportSweepCSV[source, bernP, nMax, nSamples, domainLo, domainHi, nBins, randomSeed,
+    ExportSweepCSV[source, bernP, nMax, nSamples, domainLo, domainHi, nBins, runSeed,
                    FileNameJoin[{$outDir, "sweep_data.csv"}]];
     Print[""];
 
@@ -119,10 +120,10 @@ Which[
        matches sweepAudio's actual "left"/"right" duration, deliberately
        excluding the spoken intro/pause main.wl prepends below (see
        animate.wl's file header and AGENTS.md's duration-sync note). *)
-    {nFrames, gifFps} = AnimateSweep[source, bernP, nMax, nSamples, domainLo, domainHi, randomSeed,
+    {nFrames, gifFps} = AnimateSweep[source, bernP, nMax, nSamples, domainLo, domainHi, runSeed,
                                      FileNameJoin[{$outDir, "sweep.gif"}], nMax * frameDur];
     STEMDescribeGIF[FileNameJoin[{$outDir, "sweep.gif"}], nFrames, gifFps];
-    RenderSweepSmallMultiple[source, bernP, nMax, nSamples, domainLo, domainHi, randomSeed,
+    RenderSweepSmallMultiple[source, bernP, nMax, nSamples, domainLo, domainHi, runSeed,
                              FileNameJoin[{$outDir, "sweep.png"}]];
     Print[""];
 
@@ -160,25 +161,25 @@ Which[
 
     Print["[1/4] Building binaural standardized spectral sweep (Monte Carlo)..."];
     compareAudio = BuildCompareAudio[sourceLeft, bernP, sourceRight, bernP, nMax, nSamples, nBins,
-                                     audioFreqMin, audioFreqMax, frameDur, randomSeed, sr];
+                                     audioFreqMin, audioFreqMax, frameDur, runSeed, sr];
     PrintCompareSummary[sourceLeft, sourceRight, nMax,
                         First[compareAudio["kurtLeft"]], First[compareAudio["kurtRight"]],
                         Last[compareAudio["kurtLeft"]], Last[compareAudio["kurtRight"]]];
     Print[""];
 
     Print["[2/4] Exporting data table..."];
-    ExportCompareCSV[sourceLeft, bernP, sourceRight, bernP, nMax, nSamples, randomSeed,
+    ExportCompareCSV[sourceLeft, bernP, sourceRight, bernP, nMax, nSamples, runSeed,
                      FileNameJoin[{$outDir, "compare_data.csv"}]];
     Print[""];
 
     Print["[3/4] Rendering animation and static plot..."];
     STEMSay["Rendering the shape-convergence animation"];
     {nFrames, gifFps} = AnimateCompare[sourceLeft, bernP, sourceRight, bernP, nMax, nSamples,
-                                       domainLo, domainHi, randomSeed,
+                                       domainLo, domainHi, runSeed,
                                        FileNameJoin[{$outDir, "compare.gif"}], nMax * frameDur];
     STEMDescribeGIF[FileNameJoin[{$outDir, "compare.gif"}], nFrames, gifFps];
     RenderCompareStaticPNG[sourceLeft, bernP, sourceRight, bernP, nMax, nSamples, domainLo, domainHi,
-                           randomSeed, FileNameJoin[{$outDir, "compare.png"}]];
+                           runSeed, FileNameJoin[{$outDir, "compare.png"}]];
     Print[""];
 
     Print["[4/4] Synthesising audio with spoken intro..."];
@@ -222,21 +223,21 @@ Which[
 
     Print["[1/4] Building spectral sweep (Monte Carlo)..."];
     diceAudio = BuildDiceAudio[nMax, nSamples, nBins, audioFreqMin, audioFreqMax, frameDur,
-                               randomSeed, sr];
+                               runSeed, sr];
     PrintDiceSummary[nMax, First[diceAudio["empMeans"]], First[diceAudio["empVars"]],
                      Last[diceAudio["empMeans"]], Last[diceAudio["empVars"]]];
     Print[""];
 
     Print["[2/4] Exporting data table..."];
-    ExportDiceCSV[nMax, nSamples, randomSeed, FileNameJoin[{$outDir, "dice_data.csv"}]];
+    ExportDiceCSV[nMax, nSamples, runSeed, FileNameJoin[{$outDir, "dice_data.csv"}]];
     Print[""];
 
     Print["[3/4] Rendering animation and static plot..."];
     STEMSay["Rendering the dice sum animation"];
-    {nFrames, gifFps} = AnimateDice[nMax, nSamples, domainLo, domainHi, randomSeed,
+    {nFrames, gifFps} = AnimateDice[nMax, nSamples, domainLo, domainHi, runSeed,
                                     FileNameJoin[{$outDir, "dice.gif"}], nMax * frameDur];
     STEMDescribeGIF[FileNameJoin[{$outDir, "dice.gif"}], nFrames, gifFps];
-    RenderDiceSmallMultiple[nMax, nSamples, domainLo, domainHi, randomSeed,
+    RenderDiceSmallMultiple[nMax, nSamples, domainLo, domainHi, runSeed,
                             FileNameJoin[{$outDir, "dice.png"}]];
     Print[""];
 

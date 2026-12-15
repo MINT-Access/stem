@@ -63,6 +63,8 @@ Which[
       colorComposite = GetCfg[cfg, {"simulation","ulam","color_composite"}, "black"]
     },
     STEMHeading["Prime Numbers: Ulam Spiral"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Grid size:        ", size, " x ", size,
           If[EvenQ[size], " (will be adjusted to odd)", ""]];
     Print["  Primes colour:    ", colorPrimes];
@@ -123,6 +125,8 @@ Which[
       toneDurMs    = GetCfg[cfg, {"sonification","gaps","tone_duration_ms"}, 80]
     },
     STEMHeading["Prime Numbers: Gap Rhythm"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Prime count:       ", count];
     Print["  Max gap display:   ", maxGapDisp];
     Print["  Base tempo:        ", tempoBpm, " bpm"];

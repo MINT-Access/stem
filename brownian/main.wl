@@ -42,9 +42,10 @@ $cliArgs = Module[{result = {}, i = 1, arg, next},
 cfg  = LoadConfig["brownian", $cliArgs];
 mode = GetCfg[cfg, {"simulation", "mode"}, "walk"];
 sr   = GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
-seed = GetCfg[cfg, {"simulation", "brownian", "seed"}, 7];
 
 STEMHeading["Brownian Motion"];
+runSeed = STEMRunSeed[cfg, 7];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  mode: ", mode];
 Print[""];
 
@@ -93,7 +94,6 @@ Which[
 
     Print["[2/5] Generating random walk..."];
     STEMSay["Generating a random walk"];
-    SeedRandom[seed];
     walkTable = WalkTrajectory[nSteps, Dcoeff, dt];
     PrintWalkSummary[walkTable, Dcoeff, dt];
     Print[""];
@@ -153,7 +153,6 @@ Which[
 
     Print["[2/5] Building ensemble..."];
     STEMSay["Building the ensemble of random walkers"];
-    SeedRandom[seed];
     ensembleModel = EnsembleModel[nWalkers, nSteps, Dcoeff, dt];
     PrintEnsembleSummary[ensembleModel];
     Print[""];
@@ -211,7 +210,6 @@ Which[
 
     Print["[3/5] Generating representative walks..."];
     STEMSay["Generating representative walks at each temperature"];
-    SeedRandom[seed];
     walkTables = WalkTrajectory[nStepsPerFrame, #, dt] & /@ dVals;
     Print[""];
 

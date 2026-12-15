@@ -243,6 +243,7 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `ExportPNG[filePath, expr]` / `STEMRasterize[expr]` | export | Write a PNG / rasterise at the fixed 144 dpi (`$STEMImageResolution`), so pixel sizes do not depend on the host's display scale |
 | `SyncWAVToGIF[gifPath, wavPath, opts]` | export | Measure both files, pad WAV if GIF is longer by > 1 frame delay, print the sync line |
 | `EnsureDir[filePath]` | utils | Create parent directory if absent |
+| `STEMRunSeed[cfg, default]` | config | The run's random seed from `simulation.seed` (0 draws one); prints `  Random seed: n` and returns it; main.wl then calls `SeedRandom` |
 | `LogError[message, logPath]` | utils | Append timestamped error to log file |
 | `FmtN[x, spec]` | utils | Format number (sig figs or {total,decimals}), single-line (use in Print) |
 | `FmtDec[x, maxDecimals]` | utils | Format with at most 3 (default) decimals, no trailing zeros |
@@ -342,6 +343,23 @@ All code must run correctly via `wolframscript -file` with no display server.
   `tests/*.wl`) must be ASCII: write `\[EAcute]`, `\[LongDash]`, `\[Times]`,
   `\:2609` and so on. Files loaded with `Get` (`src/`, stem-core) are read as
   UTF-8 and may hold raw non-ASCII.
+- **Random numbers**: an app whose output depends on random draws takes
+  `simulation.seed` (integer; `--simulation.seed=<n>`) and seeds once, at the
+  start of the run, right after its heading:
+  `runSeed = STEMRunSeed[cfg, default]; SeedRandom[runSeed];`. `STEMRunSeed`
+  prints `  Random seed: n`; `0` means unseeded (a seed is drawn, printed and
+  used, so the run can be repeated). The default is 1, or the value an app
+  used before the key existed (asteroids, bayes, clt, montecarlo, scattering
+  42; qubit, brownian 7; bell 11; cosmology 271828). Every later draw comes
+  from that one stream in a fixed order, so the same seed gives byte-identical
+  WAV, GIF and CSV. Library code (stem-core and `src/`) never calls
+  `SeedRandom` on the global stream: a function that must repeat the same
+  draws in several places (clt's per-step samples, scattering's two channels)
+  takes the seed as an argument and draws inside
+  `BlockRandom[SeedRandom[seed]; ...]`, and a sanity check with its own fixed
+  test points does the same, so neither disturbs the run's stream. stem-core
+  draws from the run's stream only in `MotionLayer` (roughness noise).
+  Verified in `docs/VERIFICATION_determinism.md`.
 - **Tests**: `Exit[1]` on any failure so CI tools detect broken runs.
 
 ---

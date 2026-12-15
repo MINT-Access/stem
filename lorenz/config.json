@@ -4,6 +4,7 @@
   "description": "Lorenz and related strange attractors",
 
   "simulation": {
+    "seed": 1,
     "mode": "lorenz",
     "duration": 40.0,
     "timestep": 0.005,

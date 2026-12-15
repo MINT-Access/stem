@@ -127,10 +127,13 @@ CMBPhysicsChecks[lArr_List, dlArr_List, smoothSigma_Integer : 0] :=
 
 (* Generate a simulated flat-sky CMB temperature anisotropy map using a
    Gaussian random field with the given C_l power spectrum.
-   Returns an Association with the map, traversal, and per-pixel audio data. *)
+   Returns an Association with the map, traversal, and per-pixel audio data.
+   seed (main.wl passes simulation.seed, default 271828) picks the sky
+   realisation; the draw uses its own stream (BlockRandom), so the run's
+   stream is untouched. *)
 GenerateSkyMap[lArr_List, clArr_List, hilbertN_Integer,
                patchDeg_?NumericQ, noteDur_?NumericQ,
-               freqLo_?NumericQ, freqHi_?NumericQ] :=
+               freqLo_?NumericQ, freqHi_?NumericQ, seed_Integer:271828] :=
   Module[{actualN = 2^hilbertN,
           patchRad, lPerPix, clInterp, kIdx, lGrid, clGrid,
           sigmaGrid, coeffs, mapT, traversal, nPix, pixTemps,
@@ -231,10 +234,9 @@ GenerateSkyMap[lArr_List, clArr_List, hilbertN_Integer,
        kept (Re[...] below), which carries half the total complex-field
        variance for non-Hermitian-symmetric input. *)
     sigmaGrid = N @ Sqrt[clGrid / 2.0] * Sqrt[2.0] * actualN^2 / Sqrt[patchRad^2];
-    SeedRandom[271828];
-    coeffs = sigmaGrid *
+    coeffs = sigmaGrid * BlockRandom[SeedRandom[seed];
       (RandomVariate[NormalDistribution[0, 1], {actualN, actualN}] +
-       I * RandomVariate[NormalDistribution[0, 1], {actualN, actualN}]);
+       I * RandomVariate[NormalDistribution[0, 1], {actualN, actualN}])];
 
     mapT = N @ Re[InverseFourier[coeffs, FourierParameters -> {1, -1}]];
 

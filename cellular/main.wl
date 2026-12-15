@@ -60,6 +60,8 @@ Which[
     wrap    = GetCfg[cfg, {"simulation","life","wrap"},           True];
 
     STEMHeading["Cellular Automata: Game of Life"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Pattern:     ", pattern];
     Print["  Grid:        ", rows, " x ", cols];
     Print["  Generations: ", gens];
@@ -108,6 +110,8 @@ Which[
     initIC = GetCfg[cfg, {"simulation","rule110","initial"},     "single_cell"];
 
     STEMHeading["Cellular Automata: Rule 110"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Width:       ", width];
     Print["  Generations: ", gens];
     Print["  Initial:     ", initIC];

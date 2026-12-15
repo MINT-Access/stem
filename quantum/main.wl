@@ -64,6 +64,8 @@ Which[
       dur    = GetCfg[cfg, {"simulation","qho","duration"}, 12.56637]
     },
     STEMHeading["Quantum Mechanics: Harmonic Oscillator (Coherent State)"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Coherent amplitude alpha:   ", FmtN[alpha, {4,2}]];
     Print["  Oscillator frequency omega: ", FmtN[omega, {4,2}]];
     Print["  Basis modes: ", nModes];
@@ -116,6 +118,8 @@ Which[
       dur    = GetCfg[cfg, {"simulation","box","duration"}, 20.0]
     },
     STEMHeading["Quantum Mechanics: Particle in a Box"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Box length L:   ", FmtN[L, {4,2}], " (natural units)"];
     Print["  Basis modes:    ", nModes];
     Print["  Initial state:  (phi_1 + phi_2) / sqrt(2)"];

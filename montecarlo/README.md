@@ -182,11 +182,12 @@ Every run prints checks 1-3; `sweep` mode additionally prints check 4:
 
 ### Loudness (sweep mode)
 
-The sweep WAV can stay below the −17 LUFS target, by up to about
-2.7 LU: the sweep is not seeded, and in some runs an accent tone near T_c
-(660 Hz at a susceptibility peak, or 440 Hz where T crosses T_c) is the
-file's peak and holds the normalisation back. The console then says so in
-one sentence. The look-ahead peak limiter is off: in 20 seeded runs it
+With the default seed (`simulation.seed` 42) the sweep WAV measures
+−17.01 LUFS, peak −0.26 dBFS, the same on every run. Other seeds can stay
+below the −17 LUFS target, by up to about 2.7 LU: in some runs an accent
+tone near T_c (660 Hz at a susceptibility peak, or 440 Hz where T crosses
+T_c) is the file's peak and holds the normalisation back. The console then
+says so in one sentence. The look-ahead peak limiter is off: in 20 seeded runs it
 took up to 3.1 dB off those accents (more than the 3 dB the project
 allows), while the contrast between the loudest and quietest second did
 not change. Measurements:
@@ -204,7 +205,7 @@ not change. Measurements:
 | `simulation.montecarlo.T_fixed` | `2.2692` | critical |
 | `simulation.montecarlo.T_hot` / `T_cold` | `4.0` / `0.5` | quench |
 | `simulation.montecarlo.n_sweeps` | `500` | critical, quench (quench defaults its own count to 400 in `main.wl`) |
-| `simulation.montecarlo.random_seed` | `42` | quench |
+| `simulation.seed` | `42` | all modes: initial spins and Metropolis moves (`0` draws a new seed and prints it) |
 | `simulation.montecarlo.J` | `1.0` | all |
 | `simulation.montecarlo.pixel_duration` | `0.001` | all (Layer 2, before run-length grouping) |
 | `sonification.montecarlo.spatial_layer_gain` | `-12` (dB) | all |

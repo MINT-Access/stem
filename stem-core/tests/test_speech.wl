@@ -100,11 +100,11 @@ If[tool === None,
     AssertTrue["the temporary text and audio files were deleted", Complement[afterTmp, beforeTmp] === {}];
     AssertTrue["STEMSpeakToBuffer returns the same samples as the platform tier",
       Block[{$STEMSpeechUseSynthesize = False}, STEMSpeakToBuffer[text, 44100]] == res["buffer"]];
-    AssertTrue["one random draw per platform call (seeded runs stay reproducible)",
+    AssertTrue["no random draw from the caller's stream (seeded runs stay reproducible)",
       Module[{a, b},
         SeedRandom[7]; Block[{$STEMSpeechTools = missing, $STEMSpeechUseSynthesize = False},
           Quiet[CaptureOutput[STEMSpeakPlatform[text, 44100]]]]; a = RandomInteger[10^6];
-        SeedRandom[7]; RandomInteger[999999]; b = RandomInteger[10^6];
+        SeedRandom[7]; b = RandomInteger[10^6];
         a === b]];
   ]];
 Print[""];

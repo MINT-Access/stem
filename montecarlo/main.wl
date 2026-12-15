@@ -15,7 +15,7 @@
      wolframscript -file main.wl -- --simulation.montecarlo.N_T_steps=100
      wolframscript -file main.wl -- --simulation.montecarlo.T_fixed=3.0  # above T_c
      wolframscript -file main.wl -- --simulation.montecarlo.T_fixed=1.5  # below T_c
-     wolframscript -file main.wl -- --simulation.montecarlo.random_seed=123
+     wolframscript -file main.wl -- --simulation.seed=123
      wolframscript -file main.wl -- --config-dump
 
    Modes:
@@ -82,6 +82,8 @@ $outDir = FileNameJoin[{$projectRoot, "output"}];
 If[!DirectoryQ[$outDir], CreateDirectory[$outDir]];
 
 STEMHeading["2D Ising Model: " <> Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 42];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode: ", mode];
 Print["  Lattice: ", nSize, " x ", nSize, "   J = ", jCoupling, "   T_c = ", FmtN[Tc, 6]];
 Print[""];
@@ -222,10 +224,9 @@ Which[
     THot   = N @ GetCfg[cfg, {"simulation", "montecarlo", "T_hot"},  4.0];
     TCold  = N @ GetCfg[cfg, {"simulation", "montecarlo", "T_cold"}, 0.5];
     nSweeps    = GetCfg[cfg, {"simulation", "montecarlo", "n_sweeps"}, 400];
-    randomSeed = GetCfg[cfg, {"simulation", "montecarlo", "random_seed"}, 42];
+    randomSeed = runSeed;
 
-    Print["  T_hot: ", THot, " -> T_cold: ", TCold, " (instantaneous)   Sweeps: ", nSweeps,
-          "   Seed: ", randomSeed];
+    Print["  T_hot: ", THot, " -> T_cold: ", TCold, " (instantaneous)   Sweeps: ", nSweeps];
     Print[""];
 
     Print["[1/", $nSteps5, "] Running Metropolis simulation (quench)..."];

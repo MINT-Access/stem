@@ -209,8 +209,7 @@ RabiSchrodingerSolve[Omega_?NumericQ, tVals_List] :=
 MeasurementTrials[alpha_, beta_, nTrials_Integer, seed_Integer] :=
   Module[{p1, outcomes, cumZeros, runningFreq0},
     p1 = Abs[beta]^2;
-    SeedRandom[seed];
-    outcomes = RandomVariate[BernoulliDistribution[p1], nTrials];
+    outcomes = BlockRandom[SeedRandom[seed]; RandomVariate[BernoulliDistribution[p1], nTrials]];
     cumZeros = Accumulate[1 - outcomes];
     runningFreq0 = cumZeros / N[Range[nTrials]];
     <| "outcomes" -> outcomes, "runningFreq0" -> runningFreq0,

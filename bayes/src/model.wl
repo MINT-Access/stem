@@ -58,7 +58,7 @@ BetaDensity[theta_?NumericQ, alpha_?NumericQ, beta_?NumericQ] :=
    n_flips Bernoulli(thetaTrue) draws, seeded for reproducibility.
    1 = heads, 0 = tails. *)
 GenerateCoinFlips[n_Integer, thetaTrue_?NumericQ, seed_Integer] :=
-  (SeedRandom[seed]; RandomVariate[BernoulliDistribution[thetaTrue], n]);
+  BlockRandom[SeedRandom[seed]; RandomVariate[BernoulliDistribution[thetaTrue], n]];
 
 (* CoinPosteriorSequence
    Running (alpha,beta,mean,variance,mode) after each of the n flips.
@@ -94,7 +94,7 @@ GaussianPosteriorVariance[sigma0_?NumericQ, sigma_?NumericQ, n_?NumericQ] :=
 
 (* GenerateGaussianObservations — n_obs draws from N(muTrue, sigma^2). *)
 GenerateGaussianObservations[n_Integer, muTrue_?NumericQ, sigma_?NumericQ, seed_Integer] :=
-  (SeedRandom[seed]; RandomVariate[NormalDistribution[muTrue, sigma], n]);
+  BlockRandom[SeedRandom[seed]; RandomVariate[NormalDistribution[muTrue, sigma], n]];
 
 (* GaussianPosteriorSequence
    Running posterior after each of the n observations. Sequential and

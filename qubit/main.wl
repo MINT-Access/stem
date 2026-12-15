@@ -51,6 +51,8 @@ BlochAnglesToState[thetaDeg_, phiDeg_] :=
   ];
 
 STEMHeading["Qubit"];
+runSeed = STEMRunSeed[cfg, 7];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  mode: ", mode];
 Print[""];
 
@@ -187,7 +189,6 @@ Which[
     thetaDeg = N @ GetCfg[cfg, {"simulation", "qubit", "measurement_theta_deg"}, 90.0];
     phiDeg   = N @ GetCfg[cfg, {"simulation", "qubit", "measurement_phi_deg"},   0.0];
     nTrials  =     GetCfg[cfg, {"simulation", "qubit", "n_trials"},              2000];
-    seed     =     GetCfg[cfg, {"simulation", "qubit", "seed"},                  7];
     duration = N @ GetCfg[cfg, {"sonification", "duration"},                     8.0];
 
     {alpha, beta} = BlochAnglesToState[thetaDeg, phiDeg];
@@ -198,7 +199,7 @@ Which[
 
     Print["[2/5] Running measurements..."];
     STEMSay["Running repeated measurements"];
-    trialsResult = MeasurementTrials[alpha, beta, nTrials, seed];
+    trialsResult = MeasurementTrials[alpha, beta, nTrials, runSeed];
     PrintMeasurementSummary[trialsResult];
     Print[""];
 

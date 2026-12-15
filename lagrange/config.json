@@ -1,5 +1,6 @@
 {
   "simulation": {
+    "seed": 1,
     "mode": "l4",
     "lagrange": {
       "mass_ratio": 0.000954,

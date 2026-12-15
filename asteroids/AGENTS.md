@@ -108,7 +108,7 @@ All lists are sorted by missDistanceKm ascending (closest first).
 - Dot size proportional to log(diameter)
 - Asteroids revealed farthest → closest, final frame held (duration-proportional, see below)
 - Angle from Keplerian orbital elements (JPL SBDB) via `AugmentAsteroidsWithAngles`;
-  seeded-random fallback (SeedRandom[42]) if elements unavailable
+  seeded-random fallback (`simulation.seed`, default 42, drawn inside `BlockRandom`) if elements unavailable
 
 ## GIF/WAV duration sync (fixed post-v1.5.0)
 
@@ -299,7 +299,7 @@ Geocentric angle computation pipeline:
    uses `tp` (perihelion JD) if present, else propagates from `ma + epoch_jd`
 5. `ComputeGeocentricAngle[elements, dateStr]` — subtracts Earth's position (from
    `$EarthOrbitalElements`, J2000 values) to give geocentric angle in (-π, π]
-6. `AugmentAsteroidsWithAngles[asteroids]` — generates seeded baseline first, then replaces
+6. `AugmentAsteroidsWithAngles[asteroids, seed]` — generates seeded baseline first (seed defaults to 42), then replaces
    with computed angles where valid elements exist; always returns a full List
 
 SBDB field mapping (SBDB label → internal key stored in `orbital_elements`):

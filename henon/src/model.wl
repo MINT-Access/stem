@@ -308,8 +308,7 @@ HenonReverseModel[x0_?NumericQ, y0_?NumericQ, a_?NumericQ, b_?NumericQ,
    above ~1e-9 would indicate a real bug, not numerical noise. *)
 JacobianCheck[a_?NumericQ, b_?NumericQ, nTest_Integer:12] :=
   Module[{pts, dets, maxErr},
-    SeedRandom[7];
-    pts = Table[{RandomReal[{-5, 5}], RandomReal[{-5, 5}]}, {nTest}];
+    pts = BlockRandom[SeedRandom[7]; Table[{RandomReal[{-5, 5}], RandomReal[{-5, 5}]}, {nTest}]];
     dets = Map[HenonJacobianDetAt[#[[1]], #[[2]], a, b] &, pts];
     maxErr = Max[Abs[dets - (-b)]];
     <| "maxError" -> maxErr, "nTested" -> nTest, "pass" -> maxErr < 10^-9 |>
@@ -362,8 +361,7 @@ LyapunovBenchmarkCheck[lyaps_List] :=
    same reasoning as check 1. *)
 InverseExactnessCheck[a_?NumericQ, b_?NumericQ, nTest_Integer:20] :=
   Module[{pts, fwd, back, errs, maxErr},
-    SeedRandom[42];
-    pts = Table[{RandomReal[{-2, 2}], RandomReal[{-2, 2}]}, {nTest}];
+    pts = BlockRandom[SeedRandom[42]; Table[{RandomReal[{-2, 2}], RandomReal[{-2, 2}]}, {nTest}]];
     fwd = HenonMap[#, a, b] & /@ pts;
     back = HenonMapInverse[#, a, b] & /@ fwd;
     errs = MapThread[Norm[#1 - #2] &, {pts, back}];

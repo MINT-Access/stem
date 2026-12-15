@@ -85,6 +85,9 @@ outGIF = FileNameJoin[{$outDir, mode <> ".gif"}];
 outCSV = FileNameJoin[{$outDir, mode <> "_data.csv"}];
 
 STEMHeading["Rutherford Alpha-Particle Scattering"];
+runSeed = STEMRunSeed[cfg, 42];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
+cfg = DeepMerge[cfg, <|"simulation" -> <|"seed" -> runSeed|>|>];
 Print[""];
 Print["-- Correctness check 1 (formula, all modes) --"];
 RutherfordFormulaCheck[];

@@ -1,5 +1,6 @@
 {
   "simulation": {
+    "seed": 271828,
     "mode": "spectrum",
     "cosmology": {
       "source": "simulated",

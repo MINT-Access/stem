@@ -272,7 +272,7 @@ always at fixed canonical parameters (diagnostic-only: print
 | `simulation.bell.chsh_b_deg` / `chsh_bp_deg` | `0.0` / `90.0` | chsh (Bob's two settings; derived-optimal) |
 | `simulation.bell.alice_angle_deg` / `bob_angle_deg` | `-45.0` / `0.0` | measurement |
 | `simulation.bell.n_trials` | `2000` | measurement |
-| `simulation.bell.seed` | `11` | measurement (reproducible runs) |
+| `simulation.seed` | `11` | measurement (reproducible runs; `0` draws a new seed and prints it) |
 
 ## Project structure
 

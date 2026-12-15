@@ -94,6 +94,8 @@ If[!DirectoryQ[$outDir], CreateDirectory[$outDir]];
 
 STEMHeading["Classical Statistical Mechanics: " <>
   Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode: ", mode];
 If[mode =!= "equipartition", Print["  Gas:  ", gasName, "  (", massAmu, " amu)"]];
 Print[""];

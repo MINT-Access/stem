@@ -118,8 +118,7 @@ EnsembleModel[nWalkers_Integer, nSteps_Integer, D_?NumericQ, dt_?NumericQ,
 MSDScalingCheck[D_?NumericQ, dt_?NumericQ, nSteps_Integer:200,
                 nWalkers_Integer:50000, tolerance_:0.05] :=
   Module[{x, y, r2, empMSD, t, predicted, relErr},
-    SeedRandom[42];
-    {x, y} = NetDisplacementSample[nWalkers, nSteps, D, dt];
+    {x, y} = BlockRandom[SeedRandom[42]; NetDisplacementSample[nWalkers, nSteps, D, dt]];
     r2 = x^2 + y^2;
     empMSD = Mean[r2];
     t = N[nSteps] * dt;
@@ -163,8 +162,7 @@ StokesEinsteinScaleCheck[] :=
 ExactGaussianKurtosisCheck[D_?NumericQ, dt_?NumericQ, nSteps_Integer:8,
                           nWalkers_Integer:500000, tolerance_:0.03] :=
   Module[{x, y, empKurt},
-    SeedRandom[43];
-    {x, y} = NetDisplacementSample[nWalkers, nSteps, D, dt];
+    {x, y} = BlockRandom[SeedRandom[43]; NetDisplacementSample[nWalkers, nSteps, D, dt]];
     empKurt = Kurtosis[x] - 3.0;
     <| "nSteps" -> nSteps, "empKurt" -> empKurt, "pass" -> Abs[empKurt] < tolerance |>
   ];
@@ -180,9 +178,9 @@ ExactGaussianKurtosisCheck[D_?NumericQ, dt_?NumericQ, nSteps_Integer:8,
 SqrtGrowthCheck[D_?NumericQ, dt_?NumericQ, nSteps1_Integer:250, nSteps2_Integer:1000,
                nWalkers_Integer:50000, tolerance_:0.05] :=
   Module[{x1, y1, x2, y2, rms1, rms2, ratio, predicted, relErr},
-    SeedRandom[44];
-    {x1, y1} = NetDisplacementSample[nWalkers, nSteps1, D, dt];
-    {x2, y2} = NetDisplacementSample[nWalkers, nSteps2, D, dt];
+    {{x1, y1}, {x2, y2}} = BlockRandom[SeedRandom[44];
+      {NetDisplacementSample[nWalkers, nSteps1, D, dt],
+       NetDisplacementSample[nWalkers, nSteps2, D, dt]}];
     rms1 = Sqrt[Mean[x1^2 + y1^2]];
     rms2 = Sqrt[Mean[x2^2 + y2^2]];
     ratio = rms2 / rms1;

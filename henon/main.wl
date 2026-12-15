@@ -44,6 +44,8 @@ mode = GetCfg[cfg, {"simulation", "mode"}, "attractor"];
 sr   = GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
 
 STEMHeading["H\[EAcute]non Map"];
+runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  mode: ", mode];
 Print[""];
 

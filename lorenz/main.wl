@@ -72,6 +72,8 @@ Which[
     suffix = If[preset =!= "", "_" <> preset, ""];
 
     STEMHeading["Lorenz Attractor"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  sigma = ", params["Sigma"],
           "   rho = ", params["Rho"],
           "   beta = ", FmtN[N[params["Beta"]], 4],
@@ -169,6 +171,8 @@ Which[
     |>;
 
     STEMHeading["Rossler Attractor"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  a = ", params["A"],
           "   b = ", params["B"],
           "   c = ", params["C"]];

@@ -97,6 +97,43 @@ GetCfg[cfg_Association, keys_List, default_] :=
   ]
 
 
+(* ── STEMRunSeed ────────────────────────────────────────── *)
+(*
+   The run's random seed, from simulation.seed (default given by
+   the app: 1, or the value the app used before the key existed).
+   Prints "  Random seed: n" once and returns n; the app's main.wl
+   then calls SeedRandom[n] itself, at the start of the run, so
+   stem-core never sets the global random state.
+
+   0 means unseeded: a seed is drawn from the clock (inside
+   BlockRandom, so nothing global changes here), printed, and
+   returned, so the run can be repeated with that seed. Anything
+   other than a whole number >= 0 prints a warning and uses the
+   default.
+
+   Usage (main.wl, after LoadConfig):
+     seed = STEMRunSeed[cfg, 1];
+     SeedRandom[seed];                                       *)
+
+STEMRunSeed[cfg_Association, default_Integer:1] :=
+  Module[{raw, seed},
+    raw = GetCfg[cfg, {"simulation", "seed"}, default];
+    seed = Which[
+      IntegerQ[raw] && raw >= 0, raw,
+      NumericQ[raw] && raw >= 0 && raw == Round[raw], Round[raw],
+      True,
+        Print["  [WARNING] simulation.seed must be a whole number 0 or above, not ",
+              ToString[raw, InputForm], "; using ", default, "."];
+        default];
+    If[seed === 0,
+      seed = BlockRandom[SeedRandom[]; RandomInteger[{1, 2^31 - 1}]];
+      Print["  Random seed: ", seed, " (drawn because simulation.seed is 0; ",
+            "--simulation.seed=", seed, " repeats this run)"],
+      Print["  Random seed: ", seed]];
+    seed
+  ]
+
+
 (* ── LoadJsonConfig ──────────────────────────────────────── *)
 (*
    Loads a JSON file and returns an Association.

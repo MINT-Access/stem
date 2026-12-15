@@ -311,9 +311,10 @@ three modes, plus 4 experiment presets via `experiments.wl`):**
 | cascade_default (preset) | — | 37.7s | 37.5s | 0.99x |
 | cascade_high (preset) | — | 29.42s | 30.0s | 1.02x |
 
-*transitions mode simulates random cascades on every run (no fixed
-seed in `main.wl`), so the "before" and "after" WAV durations differ
-slightly run to run; the sync ratio is what matters and holds regardless.
+*transitions mode simulated random cascades on every run when this was
+measured (main.wl had no seed then; it now takes `simulation.seed`), so the
+"before" and "after" WAV durations differ slightly; the sync ratio is what
+matters and holds regardless.
 
 `tests/test_model.wl` (23/23 tests, unaffected by this change) still
 passes.

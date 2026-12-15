@@ -3,6 +3,7 @@
   "app": "qubit",
   "description": "A single qubit — Bloch sphere, gates, Rabi oscillation, and measurement.",
   "simulation": {
+    "seed": 7,
     "mode": "gates",
     "qubit": {
       "gate_sequence": ["H", "T", "H", "S", "X"],
@@ -13,8 +14,7 @@
       "rabi_duration": 10.0,
       "n_trials": 2000,
       "measurement_theta_deg": 90.0,
-      "measurement_phi_deg": 0.0,
-      "seed": 7
+      "measurement_phi_deg": 0.0
     }
   }
 }

@@ -64,6 +64,8 @@ Which[
 
   mode === "ripple",
     STEMHeading["2D Wave Propagation: Ripple Mode"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Membrane radius:  ", FmtN[$r, {4,2}], " (units)"];
     Print["  Wave speed:       ", FmtN[$c, {4,2}], " (units/s)"];
     Print["  Duration:         ", FmtN[$tEnd, {4,2}], " s"];
@@ -96,6 +98,8 @@ Which[
 
   mode === "interference",
     STEMHeading["2D Wave Propagation: Interference Mode"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  Tank:          ", FmtN[$tankW, {4,2}], " x ", FmtN[$tankH, {4,2}], " (units)"];
     Print["  Wave speed:    ", FmtN[$c, {4,2}], " (units/s)"];
     Print["  Source freq:   ", FmtN[$freq, {4,2}], " Hz   (lambda = ",

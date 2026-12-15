@@ -185,7 +185,7 @@ wolframscript -file bayes/main.wl -- --simulation.mode=model
 wolframscript -file bayes/main.wl -- --simulation.bayes.theta_true=0.5
 wolframscript -file bayes/main.wl -- --simulation.bayes.theta_true=0.9
 wolframscript -file bayes/main.wl -- --simulation.bayes.n_flips=200
-wolframscript -file bayes/main.wl -- --simulation.bayes.random_seed=123
+wolframscript -file bayes/main.wl -- --simulation.seed=123
 wolframscript -file bayes/main.wl -- --simulation.bayes.mu_true=0.5
 wolframscript -file bayes/main.wl -- --config-dump
 

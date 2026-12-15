@@ -4,6 +4,7 @@
   "description": "2D Ising model via Metropolis Monte Carlo: ferromagnetic phase transition with an exact analytic critical temperature",
 
   "simulation": {
+    "seed": 42,
     "mode": "sweep",
     "montecarlo": {
       "lattice_size": 32,
@@ -16,7 +17,6 @@
       "n_equilibration": 200,
       "n_measurement": 100,
       "n_sweeps": 500,
-      "random_seed": 42,
       "J": 1.0,
       "pixel_duration": 0.001
     }

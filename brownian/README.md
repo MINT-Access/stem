@@ -234,7 +234,7 @@ step-generation code, not a restatement of the formulas they validate
 | `simulation.brownian.n_temp_steps` | `6` | temperature |
 | `simulation.brownian.n_steps_per_frame` | `40` | temperature (per-step snippet length) |
 | `simulation.brownian.frame_duration` | `3.0` | temperature (seconds per snippet) |
-| `simulation.brownian.seed` | `7` | all (reproducible runs) |
+| `simulation.seed` | `7` | all (reproducible runs; `0` draws a new seed and prints it) |
 
 ## Project structure
 

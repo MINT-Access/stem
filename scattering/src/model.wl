@@ -192,12 +192,11 @@ DistributionModel[cfg_Association] :=
 
     n    =     GetCfg[cfg, {"simulation", "scattering", "n_particles"}, 200];
     bmax = N @ GetCfg[cfg, {"simulation", "scattering", "b_max"},       8.0];
-    seed =     GetCfg[cfg, {"simulation", "scattering", "random_seed"}, 42 ];
+    seed =     GetCfg[cfg, {"simulation", "seed"}, 42 ];
 
     (* Uniform over the beam's cross-sectional AREA: b ~ sqrt(Uniform[0,bmax^2]),
        so dN/db is proportional to b (annular ring area 2*Pi*b*db). *)
-    SeedRandom[seed];
-    bRaw    = Sqrt[RandomReal[{0.0, bmax^2}, n]];
+    bRaw    = Sqrt[BlockRandom[SeedRandom[seed]; RandomReal[{0.0, bmax^2}, n]]];
     bSorted = Clip[Reverse[Sort[bRaw]], {1.0*^-6, bmax}];   (* farthest (largest b) first *)
 
     thetaRad = 2.0 * ArcCot[bSorted];
@@ -279,17 +278,15 @@ DiscoveryModel[cfg_Association] :=
 
     nDisc = 100;
     bmax  = N @ GetCfg[cfg, {"simulation", "scattering", "b_max"},       8.0];
-    seed  =     GetCfg[cfg, {"simulation", "scattering", "random_seed"}, 42 ];
+    seed  =     GetCfg[cfg, {"simulation", "seed"}, 42 ];
 
     (* Same seed for both channels -- reproducible "fair" comparison
        (same beam geometry draw sequence), even though the two models'
        angle distributions are structurally unrelated. *)
-    SeedRandom[seed];
-    thomsonThetaRad = RandomReal[{0.0, $ScatteringThomsonThetaMaxRad}, nDisc];
+    thomsonThetaRad = BlockRandom[SeedRandom[seed]; RandomReal[{0.0, $ScatteringThomsonThetaMaxRad}, nDisc]];
     thomsonThetaDeg = thomsonThetaRad * 180.0 / Pi;
 
-    SeedRandom[seed];
-    bDisc = Sqrt[RandomReal[{0.0, bmax^2}, nDisc]];
+    bDisc = Sqrt[BlockRandom[SeedRandom[seed]; RandomReal[{0.0, bmax^2}, nDisc]]];
     rutherfordThetaRad = 2.0 * ArcCot[bDisc];
     rutherfordThetaDeg = rutherfordThetaRad * 180.0 / Pi;
 

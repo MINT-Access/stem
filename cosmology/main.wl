@@ -95,6 +95,8 @@ outGIF = FileNameJoin[{$outDir, "cmb_sky.gif"}];
 $nSteps = If[mode === "spectrum", 4, 5];
 
 STEMHeading["CMB Power Spectrum Sonification"];
+runSeed = STEMRunSeed[cfg, 271828];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode:   ", mode];
 Print["  Source: ", src,
       If[src === "planck", "  (falls back to simulated on failure)", ""]];
@@ -154,7 +156,7 @@ Which[
               actualN, " x ", actualN, " pixels)..."];
         STEMSay["Generating simulated CMB sky map"];
         skyModel = GenerateSkyMap[lArr, clArr, hilbertN,
-                                  patchDeg, tStr * 0.008, freqLo, freqHi];
+                                  patchDeg, tStr * 0.008, freqLo, freqHi, runSeed];
 
         Print["[3/5] Sonifying via Hilbert traversal  (",
               actualN^2, " pixels,  ",

@@ -1,5 +1,6 @@
 {
   "simulation": {
+    "seed": 1,
     "mode": "ripple",
     "waves": {
       "wave_speed": 1.0,

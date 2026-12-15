@@ -40,7 +40,7 @@ RunExperiment[name_String, overrides_Association] :=
     nTempSteps     =     GetCfg[cfg, {"simulation", "brownian", "n_temp_steps"},       6];
     nStepsPerFrame =     GetCfg[cfg, {"simulation", "brownian", "n_steps_per_frame"},  40];
     frameDuration  = N @ GetCfg[cfg, {"simulation", "brownian", "frame_duration"},     3.0];
-    seed           =     GetCfg[cfg, {"simulation", "brownian", "seed"},               7];
+    seed           =     GetCfg[cfg, {"simulation", "seed"},                           7];
     sr             =     GetCfg[cfg, {"sonification", "sample_rate"},                 44100];
     duration       = N @ GetCfg[cfg, {"sonification", "duration"},                    10.0];
 

@@ -1,5 +1,6 @@
 {
   "simulation": {
+    "seed": 1,
     "mode": "orbitals",
     "hydrogen": {
       "orbital": "210",

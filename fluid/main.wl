@@ -97,6 +97,9 @@ outGIF = FileNameJoin[{$outDir, mode <> ".gif"}];
 outCSV = FileNameJoin[{$outDir, mode <> "_data.csv"}];
 
 STEMHeading["Karman Vortex Street: " <> Capitalize[mode] <> " Mode"];
+runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
+cfg = DeepMerge[cfg, <|"simulation" -> <|"seed" -> runSeed|>|>];
 Print["  Mode: ", mode];
 Print[""];
 

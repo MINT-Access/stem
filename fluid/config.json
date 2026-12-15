@@ -4,6 +4,7 @@
   "description": "Karman vortex street sonified: vortex shedding, the Strouhal number, and flag flutter",
 
   "simulation": {
+    "seed": 1,
     "mode": "karman",
     "fluid": {
       "Re": 150,

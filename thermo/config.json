@@ -4,6 +4,7 @@
   "description": "Classical statistical mechanics: Maxwell-Boltzmann speed distribution, particle ensembles, thermal cooling, and the equipartition theorem",
 
   "simulation": {
+    "seed": 1,
     "mode": "distribution",
     "thermo": {
       "T_start": 100,

@@ -183,16 +183,16 @@ RunCriticalMode[nSize_Integer, Tc_?NumericQ, nSweeps_Integer, jCoupling_?Numeric
 RunQuenchMode[nSize_Integer, TCold_?NumericQ, nSweeps_Integer, jCoupling_?NumericQ,
               randomSeed_Integer] :=
   Module[{grid, allM = {}, allE = {}, allGrids = {}, allChi = {}},
-    SeedRandom[randomSeed];
-    grid = RandomSpinGrid[nSize];
-    Do[
-      grid = RunOneSweep[grid, nSize, TCold, jCoupling];
-      AppendTo[allM, Magnetisation[grid]];
-      AppendTo[allE, EnergyPerSpin[grid, jCoupling]];
-      AppendTo[allGrids, grid];
-      AppendTo[allChi, SusceptibilityEstimate[allM, nSize, TCold]],
-      {nSweeps}
-    ];
+    BlockRandom[SeedRandom[randomSeed];
+      grid = RandomSpinGrid[nSize];
+      Do[
+        grid = RunOneSweep[grid, nSize, TCold, jCoupling];
+        AppendTo[allM, Magnetisation[grid]];
+        AppendTo[allE, EnergyPerSpin[grid, jCoupling]];
+        AppendTo[allGrids, grid];
+        AppendTo[allChi, SusceptibilityEstimate[allM, nSize, TCold]],
+        {nSweeps}
+      ]];
     <|
       "sweepIdx" -> Range[nSweeps], "M" -> allM, "E" -> allE, "grids" -> allGrids,
       "chi" -> allChi, "T" -> TCold, "finalGrid" -> grid, "nSize" -> nSize

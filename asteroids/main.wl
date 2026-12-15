@@ -88,6 +88,8 @@ With[{span = QuantityMagnitude[
 ];
 
 STEMHeading["Near-Earth Asteroid Tracker"];
+runSeed = STEMRunSeed[cfg, 42];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Date range: ", startDate, " to ", endDate];
 Print["  Scale:      ", scaleName];
 Print[""];
@@ -109,7 +111,7 @@ If[!$noOrbitalElements,
   asteroids = FetchAllOrbitalElements[asteroids],
   Print["  Orbital elements: skipped (--no-orbital-elements)."]
 ];
-asteroids = AugmentAsteroidsWithAngles[asteroids];
+asteroids = AugmentAsteroidsWithAngles[asteroids, runSeed];
 
 (* 2. Analyse + CSV *)
 Print[""];

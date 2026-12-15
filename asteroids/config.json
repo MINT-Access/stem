@@ -4,6 +4,7 @@
   "description": "Near-Earth asteroid trajectories via NASA API",
 
   "simulation": {
+    "seed": 42,
     "days_ahead": 7,
     "max_objects": 10,
     "use_orbital_elements": true,

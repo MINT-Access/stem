@@ -465,7 +465,13 @@ StrouhalJitterFraction[reyn_?NumericQ] :=
 
 StrouhalSweepModel[cfg_Association] :=
   Module[{reStart, reEnd, reSteps, uInf, dCyl, durationPerRe, audioFreqTarget,
-          reValues, steps, onsetFound, i, reyn, rec},
+          reValues, steps, onsetFound, i, reyn, rec, runSeed},
+
+    (* simulation.seed: each Re draws its jitter from its own stream,
+       seeded Round[1000 Re] + 1000003 (seed - 1) -- seed 1 gives the
+       streams the app used before the key existed, another seed moves
+       every Re to a different stream. *)
+    runSeed         =     GetCfg[cfg, {"simulation", "seed"}, 1];
 
     reStart         = N @ GetCfg[cfg, {"simulation", "fluid", "Re_start"}, 20.0];
     reEnd           = N @ GetCfg[cfg, {"simulation", "fluid", "Re_end"}, 300.0];
@@ -498,8 +504,9 @@ StrouhalSweepModel[cfg_Association] :=
 
           jitter = StrouhalJitterFraction[reyn];
           If[jitter > 0.0,
-            SeedRandom[Round[reyn * 1000.0]];
-            lRaw = lRaw * (1.0 + jitter * RandomReal[{-1.0, 1.0}, $StrouhalPtsPerStep])
+            lRaw = lRaw * (1.0 + jitter * BlockRandom[
+              SeedRandom[Round[reyn * 1000.0] + 1000003 * (runSeed - 1)];
+              RandomReal[{-1.0, 1.0}, $StrouhalPtsPerStep]])
           ];
 
           (* Re-use StrouhalFrequencyCheck's own dedicated 40-time-unit

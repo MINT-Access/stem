@@ -4,6 +4,7 @@
   "description": "Bayesian inference sonified: coin bias updating (Beta-Binomial), Gaussian mean estimation (Normal-Normal), and Bayes factor model comparison",
 
   "simulation": {
+    "seed": 42,
     "mode": "coin",
     "bayes": {
       "theta_true": 0.7,
@@ -14,7 +15,6 @@
       "sigma": 1.0,
       "n_flips": 100,
       "n_obs": 80,
-      "random_seed": 42,
       "frame_duration": 0.15,
       "freq_min": 100,
       "freq_max": 4000,

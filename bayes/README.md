@@ -164,7 +164,7 @@ wolframscript -file main.wl -- --simulation.bayes.theta_true=0.9
 
 # More data, a different random draw, or a subtler Gaussian shift
 wolframscript -file main.wl -- --simulation.bayes.n_flips=200
-wolframscript -file main.wl -- --simulation.bayes.random_seed=123
+wolframscript -file main.wl -- --simulation.seed=123
 wolframscript -file main.wl -- --simulation.bayes.mu_true=0.5
 
 # Inspect merged config
@@ -233,7 +233,7 @@ Every run prints four physical/mathematical correctness checks:
 | `simulation.bayes.sigma` | `1.0` | Observation noise standard deviation (`gaussian` mode) |
 | `simulation.bayes.n_flips` | `100` | Number of coin flips (`coin`/`model` modes) |
 | `simulation.bayes.n_obs` | `80` | Number of observations (`gaussian` mode) |
-| `simulation.bayes.random_seed` | `42` | Seed for reproducible data generation |
+| `simulation.seed` | `42` | Seed for reproducible data generation (`0` draws a new seed and prints it) |
 | `simulation.bayes.frame_duration` | `0.15` | Seconds per spectral frame (`coin`/`gaussian`) or per flip step (`model`) |
 | `simulation.bayes.freq_min` | `100` | Lowest frequency in the spectral/pitch mapping (Hz) |
 | `simulation.bayes.freq_max` | `4000` | Highest frequency in the spectral/pitch mapping (Hz) |

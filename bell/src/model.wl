@@ -170,8 +170,7 @@ MeasurementJointSample[a_?NumericQ, b_?NumericQ, nTrials_Integer, seed_Integer] 
     probs = JointProbabilities[a, b];
     outcomePairs = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     weights = {probs["Ppp"], probs["Ppm"], probs["Pmp"], probs["Pmm"]};
-    SeedRandom[seed];
-    draws = RandomChoice[weights -> outcomePairs, nTrials];
+    draws = BlockRandom[SeedRandom[seed]; RandomChoice[weights -> outcomePairs, nTrials]];
     <| "aOutcomes" -> draws[[All, 1]], "bOutcomes" -> draws[[All, 2]] |>
   ];
 
@@ -256,15 +255,15 @@ LocalHiddenVariableBoundCheck[Optional[nTrials_Integer, 20000],
     maxAbsSExact = Max[Abs[sVals]];
     exactPass = maxAbsSExact <= 2.0 + tolerance;
 
-    SeedRandom[seed];
     maxAbsSMonteCarlo = 0.0;
-    Do[
-      weights = RandomReal[GammaDistribution[1, 1], 16];
-      weights = weights / Total[weights];
-      sMix = weights . sVals;
-      maxAbsSMonteCarlo = Max[maxAbsSMonteCarlo, Abs[sMix]],
-      {nTrials}
-    ];
+    BlockRandom[SeedRandom[seed];
+      Do[
+        weights = RandomReal[GammaDistribution[1, 1], 16];
+        weights = weights / Total[weights];
+        sMix = weights . sVals;
+        maxAbsSMonteCarlo = Max[maxAbsSMonteCarlo, Abs[sMix]],
+        {nTrials}
+      ]];
     monteCarloPass = maxAbsSMonteCarlo <= 2.0 + tolerance;
 
     <| "nStrategies" -> Length[strategies], "maxAbsSExact" -> maxAbsSExact,
@@ -340,7 +339,7 @@ MeasurementModel[cfg_Association] :=
     aDeg    = N @ GetCfg[cfg, {"simulation", "bell", "alice_angle_deg"}, -45.0];
     bDeg    = N @ GetCfg[cfg, {"simulation", "bell", "bob_angle_deg"},     0.0];
     nTrials =     GetCfg[cfg, {"simulation", "bell", "n_trials"},        2000];
-    seed    =     GetCfg[cfg, {"simulation", "bell", "seed"},              11];
+    seed    =     GetCfg[cfg, {"simulation", "seed"},                      11];
     a = aDeg * Pi / 180.0; b = bDeg * Pi / 180.0;
 
     sample = MeasurementJointSample[a, b, nTrials, seed];

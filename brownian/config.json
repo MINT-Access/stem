@@ -3,6 +3,7 @@
   "app": "brownian",
   "description": "Brownian motion — the random walk, Einstein's 1905 proof of the reality of atoms, and the Stokes-Einstein relation.",
   "simulation": {
+    "seed": 7,
     "mode": "walk",
     "brownian": {
       "particle_radius_um": 1.0,
@@ -15,8 +16,7 @@
       "temp_max": 350.0,
       "n_temp_steps": 6,
       "n_steps_per_frame": 40,
-      "frame_duration": 3.0,
-      "seed": 7
+      "frame_duration": 3.0
     }
   }
 }

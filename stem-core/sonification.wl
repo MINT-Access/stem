@@ -147,7 +147,9 @@ MotionLayer[trajectory_?MatrixQ, cfg_Association] := Module[
   tremoloArr = 1.0 - tremoloDepth * periodicity *
     (0.5 + 0.5 * Sin[2 Pi * tremoloRate * times]);
 
-  (* Roughness: white noise scaled by chaos proxy *)
+  (* Roughness: white noise scaled by chaos proxy. Draws from the run's
+     random stream, which the app's main.wl seeds once from
+     simulation.seed (STEMRunSeed); no SeedRandom here. *)
   roughnessArr = 1.0 + roughnessDepth * lyapunovProxy *
     RandomReal[{-1, 1}, nSamples];
 

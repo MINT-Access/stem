@@ -4,6 +4,7 @@
   "description": "Cellular automata: Conway's Game of Life and Wolfram Rule 110",
 
   "simulation": {
+    "seed": 1,
     "mode": "life",
     "life": {
       "rows": 80,

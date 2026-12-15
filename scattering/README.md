@@ -127,7 +127,7 @@ conclusion.
 | `simulation.scattering.n_points` | `500` | Trajectory sample resolution (`scatter`) |
 | `simulation.scattering.n_particles` | `200` | Beam size (`distribution` only) |
 | `simulation.scattering.b_max` | `8.0` | Maximum impact parameter (`distribution`/`discovery`) |
-| `simulation.scattering.random_seed` | `42` | RNG seed (`distribution`/`discovery`) |
+| `simulation.seed` | `42` | RNG seed (`distribution`/`discovery` samples, and the roughness noise in every mode; `0` draws a new seed and prints it) |
 | `simulation.scattering.note_duration` | `0.08` | Seconds per particle note (`distribution`) |
 | `simulation.scattering.n_seconds` | `8.0` | Total playback duration (`discovery`) |
 

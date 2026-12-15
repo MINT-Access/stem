@@ -95,6 +95,8 @@ Which[
   With[{lLabel = ToUpperCase[mode]},
 
     STEMHeading["Lagrange Points: CR3BP " <> lLabel <> " Libration"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  mu = ", FmtN[$mu, {8,6}], "   perturbation = ", $pert, " units"];
     Print["  Integration duration: ", $durP, " orbital periods (",
           FmtN[N[$durP * 2 * Pi], {5,2}], " time units)"];
@@ -155,6 +157,8 @@ Which[
   mode === "l1",
 
     STEMHeading["Lagrange Points: CR3BP L1 Saddle Point (Unstable Escape)"];
+    runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+    SeedRandom[runSeed];
     Print["  mu = ", FmtN[$mu, {8,6}], "   perturbation = ", $pert, " units"];
     Print["  L1 position: (", FmtN[$lpts["L1"][[1]], {7,5}], ", 0)"];
     Print["  Integration limit: ", FmtN[N[3 * 2 * Pi], {5,2}],

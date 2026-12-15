@@ -3,6 +3,7 @@
   "app": "henon",
   "description": "Hénon map — a 2D invertible chaotic attractor, Michel Hénon's simplified model of a Poincaré section through the Lorenz attractor.",
   "simulation": {
+    "seed": 1,
     "mode": "attractor",
     "henon": {
       "a": 1.4,

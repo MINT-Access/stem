@@ -4,6 +4,7 @@
   "description": "Central Limit Theorem: sample-mean sweep for one source, standardized binaural comparison of two sources, and the sum of N fair dice",
 
   "simulation": {
+    "seed": 42,
     "mode": "sweep",
     "clt": {
       "source": "uniform",
@@ -14,8 +15,7 @@
       "n_bins": 48,
       "audio_freq_min": 100,
       "audio_freq_max": 4000,
-      "frame_duration": 0.2,
-      "random_seed": 42
+      "frame_duration": 0.2
     }
   }
 }

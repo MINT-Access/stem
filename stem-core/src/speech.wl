@@ -273,7 +273,10 @@ STEMSpeakPlatform[text_String, targetSr_Integer] :=
       Return[<|"buffer" -> {}, "status" ->
         "no speech tool is configured for the platform " <> ToString[$OperatingSystem]|>]];
 
-    id      = ToString[RandomInteger[999999]];
+    (* Own random stream (BlockRandom): the temporary-file id must not
+       consume a draw from the app's seeded stream, which would make a
+       run's output depend on which speech tier spoke. *)
+    id      = ToString[BlockRandom[SeedRandom[]; RandomInteger[999999]]];
     txtPath = FileNameJoin[{$TemporaryDirectory, "stem_say_" <> id <> ".txt"}];
     wavPath = FileNameJoin[{$TemporaryDirectory, "stem_say_" <> id <> ".wav"}];
     Export[txtPath, text, "Text", CharacterEncoding -> "UTF8"];

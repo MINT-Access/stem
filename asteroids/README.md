@@ -158,7 +158,7 @@ ecliptic plane is computed at the time of closest approach using standard
 Kepler equation solving (Newton-Raphson iteration), then converted to a
 geocentric angle by subtracting Earth's position at the same date. For the
 small number of asteroids whose orbital elements are not available in the
-database, a seeded random angle (seed 42) is used as a fallback.
+database, a seeded random angle is used as a fallback (`simulation.seed`, default 42).
 
 ## Project structure
 

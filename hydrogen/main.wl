@@ -80,6 +80,8 @@ $outDir = FileNameJoin[{$projectRoot, "output"}];
 If[!DirectoryQ[$outDir], CreateDirectory[$outDir]];
 
 STEMHeading["Hydrogen Atom: " <> Capitalize[mode]];
+runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
 Print["  Mode: ", mode];
 Print[""];
 

@@ -4,6 +4,7 @@
   "description": "Prime number patterns: Ulam spiral and prime gap analysis",
 
   "simulation": {
+    "seed": 1,
     "mode": "ulam",
     "ulam": {
       "size": 101,

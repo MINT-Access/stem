@@ -40,7 +40,8 @@
                         in this kernel, as demo.wl does)
      hilbert.wl       — HilbertTraversalOrder
      platform.wl      — STEMPlatformDescription (the OS line in reports)
-     config.wl        — LoadConfig, DeepMerge, GetCfg, $HardcodedDefaults
+     config.wl        — LoadConfig, DeepMerge, GetCfg, STEMRunSeed,
+                        $HardcodedDefaults
      sonification.wl  — SonifyTrajectory, SpatialLayer, MotionLayer,
                         EventLayer, MixLayers, RenderAudio
    ======================================================== *)

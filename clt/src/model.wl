@@ -115,13 +115,13 @@ SourceExcessKurtosis[name_String, Optional[p_?NumericQ, 0.5]] := Switch[name,
    once here rather than wrapping every downstream Mean/Variance/
    Kurtosis call site in N[] individually. *)
 SampleXbarN[name_String, p_?NumericQ, n_Integer, nSamples_Integer, seed_Integer] :=
-  (SeedRandom[seed]; N[Mean /@ RandomVariate[SourceDistribution[name, p], {nSamples, n}]]);
+  BlockRandom[SeedRandom[seed]; N[Mean /@ RandomVariate[SourceDistribution[name, p], {nSamples, n}]]];
 
 (* SampleDiceSumN — always a fair 6-sided die (DiscreteUniformDistribution[{1,6}]);
    "dice" mode has no source-selection config key, unlike sweep/compare,
    since the die IS the point of this mode. *)
 SampleDiceSumN[n_Integer, nSamples_Integer, seed_Integer] :=
-  (SeedRandom[seed]; N[Total /@ RandomVariate[DiscreteUniformDistribution[{1, 6}], {nSamples, n}]]);
+  BlockRandom[SeedRandom[seed]; N[Total /@ RandomVariate[DiscreteUniformDistribution[{1, 6}], {nSamples, n}]]];
 
 
 (* ── Irwin-Hall exact density (correctness check only) ────────────
@@ -219,7 +219,7 @@ VarianceScalingCheck[Optional[name_String, "uniform"], Optional[nTest_Integer, 1
    relative error was under 1% at every test point tried). *)
 IrwinHallCheck[Optional[nSamples_Integer, 300000], Optional[tolerance_?NumericQ, 0.1]] :=
   Module[{samples, binHalfWidth, testPoints, empDensities, exactDensities, relErrs, pass},
-    samples      = (SeedRandom[303]; Total /@ RandomVariate[UniformDistribution[{0.0, 1.0}], {nSamples, 3}]);
+    samples      = BlockRandom[SeedRandom[303]; Total /@ RandomVariate[UniformDistribution[{0.0, 1.0}], {nSamples, 3}]];
     binHalfWidth = 0.05;
     testPoints   = {0.5, 1.0, 1.5, 2.0, 2.5};
     empDensities = Map[
@@ -262,7 +262,7 @@ KurtosisDecayCheck[Optional[name_String, "uniform"], Optional[nTest_Integer, 30]
     sourceKurt = SourceExcessKurtosis[name];
     mu    = SourceMean[name];
     sigma = Sqrt[SourceVariance[name]];
-    samples = (SeedRandom[505]; Mean /@ RandomVariate[SourceDistribution[name], {nSamples, nTest}]);
+    samples = BlockRandom[SeedRandom[505]; Mean /@ RandomVariate[SourceDistribution[name], {nSamples, nTest}]];
     standardized = (samples - mu) / (sigma / Sqrt[N[nTest]]);
     empKurt   = Kurtosis[standardized] - 3.0;
     predicted = sourceKurt / N[nTest];

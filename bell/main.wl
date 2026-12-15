@@ -44,6 +44,9 @@ mode = GetCfg[cfg, {"simulation", "mode"}, "correlations"];
 sr   = GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
 
 STEMHeading["Bell"];
+runSeed = STEMRunSeed[cfg, 11];   (* simulation.seed; prints the seed line *)
+SeedRandom[runSeed];
+cfg = DeepMerge[cfg, <|"simulation" -> <|"seed" -> runSeed|>|>];
 Print["  mode: ", mode];
 Print[""];
 

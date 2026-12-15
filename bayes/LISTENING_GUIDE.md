@@ -114,6 +114,6 @@ wolframscript -file main.wl -- --simulation.mode=model --simulation.bayes.theta_
   posterior mean/location, loudness tracks the posterior variance
   (louder while uncertain, quieter as it resolves).
 - Try `--simulation.bayes.n_flips=200` (coin/model) or a different
-  `--simulation.bayes.random_seed` to hear how much run-to-run
+  `--simulation.seed` to hear how much run-to-run
   variability a single random draw of data can produce, even at a
   fixed true parameter.
