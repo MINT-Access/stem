@@ -50,10 +50,10 @@ express), `scatter` mode's trajectory maps onto the pipeline cleanly:
   in this codebase has to do by hand (see decision 2).
 
 The one accepted deviation from the build spec's literal text: the
-periapsis accent comes out at 880 Hz / 40 ms (stem-core's fixed
-`"apex"` event constants) rather than the spec's suggested 880 Hz /
-80 ms. The frequency already matches exactly; only the burst duration,
-a shared stem-core constant not exposed per-call, differs.
+periapsis accent comes out as stem-core's fixed `"apex"` marker (40 ms;
+an 880 Hz sine burst until v1.8, now a 2.8-5.6 kHz noise click) rather
+than the spec's suggested 880 Hz / 80 ms tone; the marker is a shared
+stem-core constant not exposed per-call.
 
 ### 2. `distribution` and `discovery` modes are bespoke discrete-note synthesis, not `SonifyTrajectory`
 
@@ -80,7 +80,7 @@ construction stem-core's own `EventLayer` and `magnetic`'s
 `BuildEventBurstArray` use, duplicated here (as `bayes/AGENTS.md` and
 `magnetic/AGENTS.md` both do for their own event bursts) because
 `EventLayer`'s built-in detectors are hardcoded to the raw `x`
-(crossing) and `y` (apex) columns and to fixed 440/880 Hz frequencies —
+(crossing) and `y` (apex) columns and to fixed marker sounds —
 none of which can express "660 Hz exactly when theta > 90 deg" for a
 per-particle event list.
 

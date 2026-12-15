@@ -169,11 +169,36 @@ MotionLayer[trajectory_?MatrixQ, cfg_Association] := Module[
 
 (* ------------------------------------------------------------
    LAYER 3 — Events
-   Detects discrete moments and synthesises short marker tones.
+   Detects discrete moments and synthesises short markers.
 
    Each event is a {time, type, intensity} triple.
    Types: "apex", "crossing", "approach", "period_double"
+
+   Markers are band-limited noise bursts, not sine tones: every data
+   tone in the project is a sine (carriers, notes, partials), so a
+   noise click cannot be heard as data, and the markers no longer
+   share 880 / 440 Hz with dynamical's, oscillator's and henon's
+   bifurcation markers (backlog #47). One octave band per type:
+   apex 2.8-5.6 kHz (bright tick), approach 1.4-2.8 kHz, crossing
+   0.7-1.4 kHz (duller tock); 40 ms, same decay and intensity as the
+   sine bursts they replace (880 / 660 / 440 Hz, other 550 Hz).
    ------------------------------------------------------------ *)
+
+$EventMarkerBands = <|"apex" -> {2800., 5600.}, "approach" -> {1400., 2800.},
+                      "crossing" -> {700., 1400.}, "other" -> {1000., 2000.}|>;
+
+(* EventNoiseBurst — one marker burst with the decay envelope,
+   scaled to peak 1 (as the sine bursts were). The noise is drawn from a fixed local stream
+   (BlockRandom), so it is the same burst every time and the run's
+   seeded random stream is untouched. *)
+EventNoiseBurst[type_String, burstLen_Integer, sr_Integer] :=
+  Module[{band = Lookup[$EventMarkerBands, type, $EventMarkerBands["other"]], pad = 256, noise, shaped},
+    (* 201-tap FIR band-pass; pad samples of run-in on each side are cut off *)
+    noise  = BlockRandom[SeedRandom[1009]; RandomReal[{-1, 1}, burstLen + 2 pad]];
+    shaped = BandpassFilter[noise, 2. Pi band / sr, 201][[pad + 1 ;; pad + burstLen]] *
+             Table[Exp[-8. i / burstLen], {i, 0, burstLen - 1}];
+    shaped / Max[Abs[shaped]]
+  ];
 
 EventLayer[trajectory_?MatrixQ, cfg_Association,
            eventTypes_List : {"apex", "crossing"}] := Module[
@@ -213,26 +238,23 @@ EventLayer[trajectory_?MatrixQ, cfg_Association,
       {#, "crossing", 0.6} & /@ crossTimes]
   ];
 
-  (* Synthesise marker: short sine burst for each event *)
+  (* Synthesise marker: short noise burst for each event. An event
+     after the end of the audio (sonification.duration shorter than the
+     trajectory) is skipped: clipping its start to the last sample would
+     stack every such burst's first sample there -- silent for the old
+     sine bursts (sin 0 = 0), a spike for a noise burst. *)
   eventAudio = ConstantArray[0.0, nSamples];
   Do[
     With[
-      {evtSample = Clip[Round[ev[[1]] / duration * nSamples], {1, nSamples}],
+      {evtSample = Max[1, Round[ev[[1]] / duration * nSamples]],
        evtIntens  = ev[[3]],
-       burstLen   = Round[0.04 * sr],   (* 40 ms click/tone *)
-       freq       = Switch[ev[[2]],
-                      "apex",     880,
-                      "crossing", 440,
-                      "approach", 660,
-                      _,          550]},
-      With[{burst = evtIntens * 0.5 *
-              Table[Sin[2 Pi * freq * i / sr] *
-                    Exp[-8 i / burstLen],
-                    {i, 0, burstLen - 1}]},
-        eventAudio[[
-          evtSample ;; Min[evtSample + burstLen - 1, nSamples]]] +=
-          burst[[;; Min[burstLen, nSamples - evtSample + 1]]]
-      ]
+       burstLen   = Round[0.04 * sr]},   (* 40 ms click *)
+      If[evtSample <= nSamples,
+        With[{burst = evtIntens * 0.5 * EventNoiseBurst[ev[[2]], burstLen, sr]},
+          eventAudio[[
+            evtSample ;; Min[evtSample + burstLen - 1, nSamples]]] +=
+            burst[[;; Min[burstLen, nSamples - evtSample + 1]]]
+        ]]
     ],
     {ev, events}
   ];

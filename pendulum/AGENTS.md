@@ -87,8 +87,9 @@ whole run, not discrete per-swing notes:
   discrete musical scale.
 - Pan: bob x-position (`x` column, `L*Sin[theta]`).
 - Volume: bob speed (`speed` column, `L*|omega|`).
-- Event accents: an 880 Hz burst at each apex (maximum swing angle) and a
-  440 Hz burst at each centre-crossing, added by `EventLayer`.
+- Event accents: a 40 ms noise click at each apex (maximum swing angle,
+  2.8-5.6 kHz band) and at each centre-crossing (0.7-1.4 kHz), added by
+  `EventLayer` (880 Hz and 440 Hz sine bursts before v1.8).
 - `MotionLayer` adds periodicity-linked tremolo and chaos-linked roughness
   on top of the carrier.
 - Double mode (`SonifyDoublePendulum`) builds this independently for each

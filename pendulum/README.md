@@ -98,8 +98,10 @@ carrier tone for the whole run, not discrete per-swing notes:
 
 A phase-accumulated sine carrier plays continuously; the motion layer adds
 periodicity-linked tremolo and chaos-linked roughness on top. Two short
-accent bursts mark discrete events: an 880 Hz "apex" burst at each maximum
-swing angle, and a 440 Hz "crossing" burst each time the bob passes centre.
+noise clicks mark discrete events: a bright "apex" tick (noise at
+2.8–5.6 kHz) at each maximum swing angle, and a duller "crossing" tock
+(0.7–1.4 kHz) each time the bob passes centre. They are noise, not tones,
+so they cannot be mistaken for the carrier.
 Because this app's pendulum is undamped (energy is conserved to the tight
 tolerance checked by correctness check 2, not dissipated), the tone neither
 fades nor slows down over the run.

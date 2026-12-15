@@ -539,8 +539,8 @@ gain until the limited result is within 0.02 LU of the target (at most 12
 passes), and records `$StemLastLimiter` (`ceilingDB`, `attackMs`,
 `releaseMs`, `maxReductionDB`, `passes`, `lufs`, `gain`) for the app to
 report. Limiting reduces the prominence of whatever sits on the loudest
-peaks relative to the rest of the file (lorenz's loudest 880 Hz apex events:
-8-10 dB), while their level relative to the sound around them is kept
+peaks relative to the rest of the file (lorenz's loudest apex events, measured
+when they were 880 Hz sine bursts: 8-10 dB), while their level relative to the sound around them is kept
 (linked gain).
 
 #### `ExportAudioBuffer[buffer_List, filePath_String, sr_Integer:44100]`
@@ -866,8 +866,18 @@ Maps the `speed` column to musical pitch via `ScaleLookup`. Returns
 
 #### `EventLayer[traj, cfg, eventTypes]`
 Detects labelled events in the trajectory (apex, zero-crossing, etc.) and
-inserts brief accent tones. Returns `<|"buffer" → samples|>`. Recognised
-event type strings: `"apex"`, `"crossing"`.
+inserts brief markers. Returns `<|"audio" → samples, "events" → {{t, type,
+intensity}, …}, "sr" → sr|>`. Recognised event type strings: `"apex"`,
+`"crossing"`. Each marker is a 40 ms band-limited noise click (decay
+e^(-8 i / len), peak 0.5 × intensity): apex 2.8–5.6 kHz, crossing
+0.7–1.4 kHz (approach 1.4–2.8 kHz). Noise, because every data tone in the
+project is a sine, so a marker cannot be heard as data and does not share a
+pitch with dynamical's, oscillator's or henon's bifurcation markers
+(880/660/528/440 Hz). Until v1.8 they were sine bursts at 880 Hz (apex) and
+440 Hz (crossing). The noise comes from a fixed local stream
+(`BlockRandom`), so every burst of a type is identical and the run's seeded
+stream is untouched. An event whose start falls after the end of the
+audio (`sonification.duration` shorter than the trajectory) is skipped.
 
 #### `MixLayers[spatial, motion, event, cfg]`
 Combines the three layer outputs into a stereo matrix. Returns a

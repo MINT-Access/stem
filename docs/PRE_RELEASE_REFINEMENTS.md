@@ -248,7 +248,7 @@ Found on 2026-10-06 while comparing pendulum/, lorenz/ and henon/ with
 dynamical/ for the chaos talk; checked against the code and filed here on
 2026-12-12.
 
-### 47. Marker tones — 880 Hz and 440 Hz mean different things across apps
+### 47. Marker tones — 880 Hz and 440 Hz mean different things across apps — DONE 2026-12-15
 
 **Decide:** in the apps that use stem-core's EventLayer (pendulum/,
 lorenz/, henon/ attractor mode), 880 Hz marks an apex and 440 Hz a zero
@@ -258,6 +258,12 @@ sweeps use 440 Hz for the onset of chaos too, and oscillator/'s iterate
 mode uses 880 Hz for the end of the transient. In a talk that mixes the
 apps, the same pitch means different things. Either give one family other
 pitches, or say it in the listening guides.
+
+**Done:** stem-core's EventLayer markers are now 40 ms band-limited noise
+clicks (apex 2.8-5.6 kHz, crossing 0.7-1.4 kHz), so no data tone can be
+mistaken for them and they share no pitch with dynamical's, henon's or
+oscillator's markers, which stay as they were. See
+docs/VERIFICATION_polish_markers.md.
 
 ### 48. henon/ — main.wl and experiments.wl name their files differently
 

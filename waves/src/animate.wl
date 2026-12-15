@@ -22,6 +22,15 @@ DispColor[u_?NumericQ] :=
    PNG: Plot3D surface at final time.
    nFrames is a render budget, not a literal frame count -- see the
    GIF timing note above. *)
+(* WavesFrame — one GIF frame from an RGB raster, scaled up by a whole
+   factor with nearest-neighbour resampling (pixels and the LP dot stay
+   sharp). ImageSize on an Image is only a display hint: ExportGIF writes
+   an Image at its data size, so until v1.8 the ripple GIF was 60 x 60 px
+   and the interference GIF 80 x 40 px instead of the 280 and 480 x 240
+   the ImageSize values asked for. *)
+WavesFrame[raster_List, factor_Integer] :=
+  ImageResize[Image[raster, ColorSpace -> "RGB"], Scaled[factor], Resampling -> "Nearest"];
+
 AnimateRipple[model_Association, outDir_String, targetDuration_?NumericQ,
               nFrames_:150] :=
   Module[{plan, solR, lpX, r, tEnd, maxR,
@@ -37,7 +46,7 @@ AnimateRipple[model_Association, outDir_String, targetDuration_?NumericQ,
     frameRateR  = plan["FrameRate"];
     nFramesR    = plan["FrameCount"];
     frameTimesR = N @ Rescale[Range[nFramesR], {1, nFramesR}, {0.1, tEnd}];
-    nPxR        = 60;
+    nPxR        = 70;   (* x 4 = 280 px GIF frames, see WavesFrame *)
     maxAmpR     = Max[0.01, 0.8 * Max[Abs @ Table[
       solR[0.0, 0.0, t],
       {t, Rescale[Range[5], {1, 5}, {0.1, 0.4}]}]]];
@@ -65,7 +74,7 @@ AnimateRipple[model_Association, outDir_String, targetDuration_?NumericQ,
             If[1 <= pi <= nPxR && 1 <= pj <= nPxR,
               raster[[pi, pj]] = {1.0, 0.9, 0.0}]],
           {k, Length[lpX]}];
-        Image[raster, ColorSpace -> "RGB", ImageSize -> 280]
+        WavesFrame[raster, 4]
       ],
       {t, frameTimesR}];
 
@@ -141,7 +150,7 @@ AnimateInterference[model_Association, outDir_String, targetDuration_?NumericQ,
             If[1 <= sr <= nPxH && 1 <= sc <= nPxW,
               raster[[sr, sc]] = {0.3, 1.0, 0.3}]],
           {xs, {x1s, x2s}}];
-        Image[raster, ColorSpace -> "RGB", ImageSize -> {480, 240}]
+        WavesFrame[raster, 6]
       ],
       {t, frameTimesI}];
 

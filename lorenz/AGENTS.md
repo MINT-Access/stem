@@ -106,7 +106,7 @@ near-origin starting point, not a stale table entry.
   -17.02 (5.04), stable -17.64 -> -17.01 (1.45), wild -21.54 -> -17.02
   (11.11), slow -20.95 -> -17.01 (15.64), rho9996 -26.41 -> -17.02 (15.92);
   every peak at -1 dBFS. Rossler is not limited (-17.00, byte-identical to
-  before with a fixed seed). The loudest 880 Hz apex events sit on the
+  before with a fixed seed). The loudest apex events (880 Hz sine bursts then, noise clicks since v1.8) sit on the
   limited peaks: their absolute level changed by -0.5 to +1.3 dB and their
   level against the sound around them by under 0.4 dB, but relative to the
   rest of the file (raised 9.5 dB) they are 8-10 dB less prominent. Set

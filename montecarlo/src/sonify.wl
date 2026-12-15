@@ -11,8 +11,8 @@
      speed — |M(t) - M(t-1)|                    [volume]
    Custom domain events (T_c crossing, magnetisation sign flip,
    susceptibility peak) need frequencies/durations/detection rules
-   that don't match stem-core's generic EventLayer (fixed at 880 Hz
-   "apex" / 440 Hz "crossing", detected on hardcoded columns) — so,
+   that don't match stem-core's generic EventLayer (fixed "apex" /
+   "crossing" marker sounds, detected on hardcoded columns) — so,
    following the precedent set in cellular/'s original design, this
    file calls SpatialLayer + MotionLayer directly and mixes in a
    custom event buffer via MixLayers, rather than calling

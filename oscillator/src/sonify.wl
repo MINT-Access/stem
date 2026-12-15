@@ -14,8 +14,9 @@
 
    Markers: a short click at every drive maximum (t = n T), so a period-2
    motion repeats every second click; at the end of the transient the
-   apex marker of stem-core's EventLayer (880 Hz, 40 ms, e^(-8 i / len)
-   decay), the same marker the trajectory apps use for an apex.
+   880 Hz sine burst (40 ms, e^(-8 i / len) decay) that stem-core's
+   EventLayer used for an apex until v1.8; EventLayer's markers are now
+   noise clicks, and this one is kept as it was (the talk used it).
    ======================================================== *)
 
 $oscillatorClick = <|"freq" -> 2500.0, "seconds" -> 0.004, "amplitude" -> 0.3|>;

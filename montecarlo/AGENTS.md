@@ -105,8 +105,8 @@ The build spec calls for "the stem-core SonifyTrajectory pipeline" for
 the global-observable layer. `SonifyTrajectory` itself is
 `SpatialLayer + MotionLayer + EventLayer + MixLayers + RenderAudio` in
 one call — but `EventLayer` only supports two hardcoded event types
-("apex": local maxima of |y| at 880 Hz; "crossing": sign changes of x
-at 440 Hz), and this app needs three custom events with specific
+("apex": local maxima of |y|; "crossing": sign changes of x; each a
+fixed noise click, 880 / 440 Hz sine bursts when this was written), and this app needs three custom events with specific
 frequencies/durations that don't match those (T_c crossing at 440 Hz/
 150ms, magnetisation sign flip at 220 Hz/50ms, susceptibility peak at
 660 Hz/100ms) detected on non-standard columns (T_c crossing needs the

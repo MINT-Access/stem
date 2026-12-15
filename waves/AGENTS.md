@@ -61,11 +61,11 @@ wolframscript -file waves/experiments.wl
 | File | Description |
 |------|-------------|
 | `ripple_audio.wav` | Stereo WAV: listening-point displacements, panned L-R |
-| `ripple.gif` | False-colour animation with LP yellow dots, played back over the WAV's duration (see "GIF/WAV timing sync" below) |
+| `ripple.gif` | False-colour animation with LP yellow dots, 280 x 280 px, played back over the WAV's duration (see "GIF/WAV timing sync" below) |
 | `ripple.png` | Plot3D surface at final time (TemperatureMap colour) |
 | `ripple_data.csv` | Table: t_s, disp_lp1_units, disp_lp2_units, ... |
 | `interference_audio.wav` | Mono WAV via SonifyTrajectory (pan follows x-position) |
-| `interference.gif` | Animation: moving LP (yellow), sources (green), played back over the WAV's duration (see "GIF/WAV timing sync" below) |
+| `interference.gif` | Animation, 480 x 240 px: moving LP (yellow), sources (green), played back over the WAV's duration (see "GIF/WAV timing sync" below) |
 | `interference.png` | Final frame showing settled fringe pattern |
 | `interference_data.csv` | Table: t_s, lp_x_units, displacement_units, disp_fixed_units |
 
@@ -170,6 +170,11 @@ config.json + CLI args
 4. **GIF frame construction**: `DispColor` maps displacement/maxAmp to RGB.
    The clamp to [-1,1] is applied before colour mapping; values outside the
    clamp range produce saturated red or blue without errors.
+   Frame size: ripple renders a 70 x 70 raster, interference 80 x 40;
+   `WavesFrame` scales each by a whole factor (4 and 6, nearest neighbour)
+   to 280 x 280 and 480 x 240 px. `ImageSize` on an `Image` does not
+   change the exported pixels (ExportGIF writes an Image at its data
+   size), which is why these GIFs were 60 x 60 and 80 x 40 px before v1.8.
 
 5. **Interference sweep timing**: the LP is stationary at x=0 for exactly
    `Floor[nT/2]` steps, then sweeps from xLPMin to xLPMax over the remaining
