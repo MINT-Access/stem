@@ -21,7 +21,8 @@
                         WAVDuration, PadWAVWithSilence, SyncWAVToGIF
      accessibility.wl — STEMHeading, STEMSection, STEMBullet, STEMPrintN,
                         STEMDescribeCSV, STEMDescribeWAV, STEMDescribeGIF,
-                        STEMLoudnessLine, STEMTimingLine,
+                        STEMLoudnessLine, STEMLimiterLine,
+                        STEMLoudnessShortfallLine, STEMTimingLine,
                         $STEMSpeakEnabled, STEMSay
      speech.wl        — STEMSpeakToBuffer, STEMSpeechAvailable,
                         STEMResampleLinear (tiered narration TTS)

@@ -254,6 +254,7 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `STEMDescribeWAV[path, durationSec]` | accessibility | Print WAV export summary line |
 | `STEMDescribeGIF[path, nFrames, fps]` | accessibility | Print GIF export summary line |
 | `STEMLoudnessLine[wavPath, targetLUFS]` | accessibility | Measure the written WAV and print its integrated loudness and peak |
+| `STEMLimiterLine[wavPath]` / `STEMLoudnessShortfallLine[wavPath, target, what]` | accessibility | Print the limiter's gain reduction for the WAV, or (limiter off on purpose) why the WAV stays below the loudness target |
 | `STEMTimingLine[<\|"intro", "introPause", "notes", "outroPause", "outro"\|>]` | accessibility | Print the WAV's structure (zero parts stated) |
 | `$STEMSpeakEnabled` | accessibility | Boolean flag; `True` when `STEM_SPEAK=1` env var is set at load time |
 | `STEMSay[text]` | accessibility | Print text + optionally speak via `say` |

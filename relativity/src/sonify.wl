@@ -98,6 +98,11 @@ ChirpToAudio[tPhys_List, fPhys_List, aPhys_List, srOutRaw_?NumericQ,
   ]
 
 
+(* No peak limiter in chirp mode: the amplitude rising to the merger is
+   the inspiral itself, and a limiter would take up to 9 dB off its last
+   0.2 s (docs/VERIFICATION_loudness_limiter_rollout.md). *)
+$chirpPeaksCarry = "the amplitude rising to the merger, which is the inspiral itself";
+
 (* ── SonifyPreset ─────────────────────────────────────────
    Compute ChirpModel for given masses and distance, apply
    audio processing, and export to wavPath.
@@ -163,7 +168,8 @@ SonifyPreset[pm1_?NumericQ, pm2_?NumericQ, pDistMpc_?NumericQ,
 
     EnsureDir[wavPath];
     ExportAudioBuffer[NormalizeToLoudness[audio, -17.0, 0.97, srOut], wavPath, srOut];
-    STEMDescribeWAV[wavPath, N[Length[audio] / srOut]]
+    STEMDescribeWAV[wavPath, N[Length[audio] / srOut]];
+    STEMLoudnessShortfallLine[wavPath, -17.0, $chirpPeaksCarry]
   ]
 
 
@@ -201,6 +207,7 @@ SonifyRelativity[model_Association, cfg_Association, outDir_String] :=
   ExportAudioBuffer[NormalizeToLoudness[audio, -17.0, 0.97, srOut], mainPath, srOut];
   audioDur = N[Length[audio] / srOut];
   STEMDescribeWAV[mainPath, audioDur];
+  STEMLoudnessShortfallLine[mainPath, -17.0, $chirpPeaksCarry];
 
   (* ── Preset comparison WAVs ─────────────────────── *)
   Print[""];

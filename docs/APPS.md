@@ -131,6 +131,7 @@ wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
 | `simulation.rossler.c` | `5.7` | Rössler c parameter |
 | `sonification.pitch.min_hz` | `80` | Lowest note frequency |
 | `sonification.pitch.max_hz` | `1200` | Highest note frequency |
+| `audio.limiter` | `{"enabled": true, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter in the final loudness normalisation, lorenz mode only; `--audio.limiter.enabled=false` turns it off |
 
 **Output files:**
 
@@ -683,6 +684,7 @@ wolframscript -file images/main.wl -- --simulation.images.note_duration_base=0.0
 | `simulation.images.brightness_gamma` | `1.0` | Log-scale exponent; >1 compresses highlights, <1 compresses shadows |
 | `simulation.images.note_duration_base` | `0.02` | Seconds per pixel (brightness/scan_horizontal/hsb); seconds-per-pixel run-length factor (colour) |
 | `simulation.images.scan_direction` | `"hilbert"` | `"hilbert"` (default) or `"raster"`; `scan_horizontal` always uses raster regardless of this key |
+| `audio.limiter` | `{"enabled": true, "modes": ["hsb"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter in the final loudness normalisation, hsb mode only; `--audio.limiter.enabled=false` turns it off |
 
 **Output files (mode-prefixed):**
 
@@ -796,6 +798,7 @@ wolframscript -file waves/main.wl -- --simulation.waves.listening_points=8
 | `simulation.waves.source_frequency` | `2.0` | Driving frequency of point sources in Hz (interference mode) |
 | `simulation.waves.duration` | `4.0` | Simulation time in seconds |
 | `simulation.waves.listening_points` | `6` | Number of radial listening points (ripple mode) |
+| `audio.limiter` | `{"enabled": true, "modes": ["ripple"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter in the final loudness normalisation, ripple mode only; `--audio.limiter.enabled=false` turns it off |
 
 **Output files:**
 
@@ -847,6 +850,7 @@ Named presets: `sun_jupiter` (μ = 0.000954, default), `earth_moon` (μ = 0.0121
 | `simulation.lagrange.mass_ratio` | `0.000954` | μ = m₂/(m₁+m₂); set directly or via preset |
 | `simulation.lagrange.perturbation` | `0.02` | Initial displacement from the Lagrange point (co-rotating units) |
 | `simulation.lagrange.duration_periods` | `6` | Integration duration in orbital periods (l4/l5 modes) |
+| `audio.limiter` | `{"enabled": true, "modes": ["l4"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter in the final loudness normalisation, l4 mode only; `--audio.limiter.enabled=false` turns it off |
 
 **Output files — l4 and l5 modes:**
 

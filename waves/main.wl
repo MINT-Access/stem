@@ -77,7 +77,11 @@ Which[
 
     Print["[2/4] Sonifying ", $nLP, " listening points..."];
     STEMSay["Sonifying wave propagation at listening points"];
+    $StemLastLimiter = None;
     audioDur = SonifyRipple[model, cfg, outWAV];
+    (* audio.limiter is on for ripple (config.json; see
+       docs/VERIFICATION_loudness_limiter_rollout.md) *)
+    STEMLimiterLine[outWAV];
     Print[""];
 
     Print["[3/4] Exporting ripple animation..."];

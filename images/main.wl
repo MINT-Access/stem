@@ -160,9 +160,17 @@ introBuffer = STEMSpeakToBuffer[introText, sr];
 introBuffer = If[Length[introBuffer] > 0, NormalizeBuffer[introBuffer, 0.95], introBuffer];
 pauseBuffer = If[Length[introBuffer] > 0, ConstantArray[0.0, Round[sr * 0.4]], {}];
 
+(* audio.limiter is on for hsb (config.json; see
+   docs/VERIFICATION_loudness_limiter_rollout.md); off, this is
+   NormalizeToLoudness as before *)
+$StemLastLimiter = None;
+imgLimiter = LimiterSettings[cfg];
+ImgNormalize[buf_] := If[imgLimiter === None, NormalizeToLoudness[buf, -17.0, 0.97, sr],
+  LimitedNormalizeToLoudness[buf, -17.0, 0.97, sr, imgLimiter]];
+
 If[Length[channels] === 1,
   finalBuffer = Join[introBuffer, pauseBuffer, channels[[1]]];
-  ExportAudioBuffer[NormalizeToLoudness[finalBuffer, -17.0, 0.97, sr], outWAV, sr];
+  ExportAudioBuffer[ImgNormalize[finalBuffer], outWAV, sr];
   totalDurSec = N[Length[finalBuffer]] / sr,
 
   (* stereo (hsb): duplicate the same intro into both channels so the
@@ -170,10 +178,11 @@ If[Length[channels] === 1,
   finalLeft  = Join[introBuffer, pauseBuffer, channels[[1]]];
   finalRight = Join[introBuffer, pauseBuffer, channels[[2]]];
   EnsureDir[outWAV];
-  Export[outWAV, Sound[SampledSoundList[NormalizeToLoudness[{finalLeft, finalRight}, -17.0, 0.97, sr], sr]], "WAV"];
+  Export[outWAV, Sound[SampledSoundList[ImgNormalize[{finalLeft, finalRight}], sr]], "WAV"];
   totalDurSec = N[Length[finalLeft]] / sr
 ];
 STEMDescribeWAV[outWAV, totalDurSec];
+STEMLimiterLine[outWAV];
 Print[""];
 
 (* GIF duration synced to the WAV's actual total duration (including

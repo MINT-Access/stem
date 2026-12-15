@@ -7,5 +7,8 @@
       "duration_periods": 6,
       "preset": "sun_jupiter"
     }
+  },
+  "audio": {
+    "limiter": { "enabled": true, "modes": ["l4"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 }
   }
 }

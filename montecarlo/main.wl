@@ -150,6 +150,10 @@ Which[
     Print["  Spoken intro: ", introText];
     sonifyResult = SonifyIsingRun[sweepResult, sweepResult["T"], Tc, cfg];
     totalDur = ExportWithIntro[sonifyResult, introText, outWAV];
+    (* No peak limiter: it would take up to 3.1 dB off the accent tones
+       near T_c (docs/VERIFICATION_loudness_limiter_rollout.md). *)
+    STEMLoudnessShortfallLine[outWAV, -17.0,
+      "the accent tones near T_c: the susceptibility peaks and the T_c crossing"];
     PrintSweepSummary[sweepResult, Tc, sonifyResult];
     Print[""];
 

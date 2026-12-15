@@ -180,6 +180,18 @@ Every run prints checks 1-3; `sweep` mode additionally prints check 4:
 | `output/quench.gif` | Spin grid coarsening from noise to large domains |
 | `output/quench_data.csv` | Per-sweep data during the quench |
 
+### Loudness (sweep mode)
+
+The sweep WAV can stay below the −17 LUFS target, by up to about
+2.7 LU: the sweep is not seeded, and in some runs an accent tone near T_c
+(660 Hz at a susceptibility peak, or 440 Hz where T crosses T_c) is the
+file's peak and holds the normalisation back. The console then says so in
+one sentence. The look-ahead peak limiter is off: in 20 seeded runs it
+took up to 3.1 dB off those accents (more than the 3 dB the project
+allows), while the contrast between the loudest and quietest second did
+not change. Measurements:
+`docs/VERIFICATION_loudness_limiter_rollout.md`.
+
 ## Configuration parameters (`montecarlo/config.json`)
 
 | Key | Default | Used by |

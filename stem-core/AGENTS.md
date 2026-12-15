@@ -185,6 +185,21 @@ STEMLoudnessLine["output/lorenz_audio.wav", -17.0]
        integrated, with a peak of -3.1 dBFS." *)
 ```
 
+##### `STEMLimiterLine[wavPath_String]`
+One sentence on the peak limiter for the WAV just written, from
+`$StemLastLimiter` (ceiling, attack, release, maximum gain reduction,
+resulting LUFS), or "The peak limiter is off for this run
+(audio.limiter)." Set `$StemLastLimiter = None` before the export.
+Used by lorenz, lagrange, waves and images.
+
+##### `STEMLoudnessShortfallLine[wavPath_String, targetLUFS_?NumericQ, what_String]`
+For apps whose peaks carry the information, so the limiter stays off
+(montecarlo sweep, relativity chirp): measures the written WAV and, only
+when it is more than 0.05 LU below the target, prints one sentence
+saying the target is not reached because the signal's own peaks carry the
+information (`what` names them). Returns the measured LUFS. See
+`docs/VERIFICATION_loudness_limiter_rollout.md`.
+
 ##### `STEMTimingLine[t_Association]`
 Prints the structure of a WAV in one sentence: spoken intro, pause, notes,
 pause, spoken outro and total, every part stated even when it is zero.

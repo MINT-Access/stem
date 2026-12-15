@@ -12,5 +12,8 @@
       "note_duration_base": 0.02,
       "scan_direction": "hilbert"
     }
+  },
+  "audio": {
+    "limiter": { "enabled": true, "modes": ["hsb"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 }
   }
 }

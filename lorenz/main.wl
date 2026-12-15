@@ -145,13 +145,7 @@ Which[
        limiter for lorenz mode (not rossler): fast passages at the top of
        the pitch range otherwise hit the peak ceiling and hold the WAV
        below -17 LUFS. *)
-    If[AssociationQ[$StemLastLimiter],
-      Print["  The look-ahead peak limiter was applied to ", FileNameTake[outWAV], " with a ceiling of ",
-            FmtDec[$StemLastLimiter["ceilingDB"], 1], " dBFS (", FmtDec[$StemLastLimiter["attackMs"]], " ms attack, ",
-            FmtDec[$StemLastLimiter["releaseMs"]], " ms release), and its maximum gain reduction was ",
-            FmtDec[$StemLastLimiter["maxReductionDB"], 2], " dB, bringing the WAV to ",
-            FmtDec[$StemLastLimiter["lufs"], 2], " LUFS."],
-      Print["  The peak limiter is off for this run (audio.limiter)."]];
+    STEMLimiterLine[outWAV];
     SyncWAVToGIF[outGIF, outWAV];
     STEMLoudnessLine[outWAV, -17.0];
     STEMTimingLine[<|"notes" -> WAVDuration[outWAV]|>];

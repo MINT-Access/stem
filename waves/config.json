@@ -10,5 +10,8 @@
       "duration": 4.0,
       "listening_points": 6
     }
+  },
+  "audio": {
+    "limiter": { "enabled": true, "modes": ["ripple"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 }
   }
 }

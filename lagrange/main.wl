@@ -129,7 +129,11 @@ Which[
 
     Print["[5/5] Sonifying trajectory..."];
     STEMSay["Sonifying " <> lLabel <> " libration: pitch from angular velocity, pan from x-position"];
+    $StemLastLimiter = None;
     SonifyLibration[model, mode, cfg, FileNameJoin[{$outDir, mode <> "_audio.wav"}]];
+    (* audio.limiter is on for l4 (config.json; see
+       docs/VERIFICATION_loudness_limiter_rollout.md) *)
+    STEMLimiterLine[FileNameJoin[{$outDir, mode <> "_audio.wav"}]];
     SyncWAVToGIF[FileNameJoin[{$outDir, mode <> ".gif"}], FileNameJoin[{$outDir, mode <> "_audio.wav"}]];
     Print[""];
 

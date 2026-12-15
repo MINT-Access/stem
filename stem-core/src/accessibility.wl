@@ -122,6 +122,35 @@ STEMLoudnessLine[wavPath_String, targetLUFS_?NumericQ] :=
     <|"lufs" -> lufs, "peakDB" -> peak|>
   ];
 
+(* STEMLimiterLine
+   One sentence on the look-ahead peak limiter for the WAV just written:
+   what LimitedNormalizeToLoudness recorded in $StemLastLimiter, or that
+   the limiter was off. Set $StemLastLimiter = None before the export. *)
+STEMLimiterLine[wavPath_String] :=
+  If[AssociationQ[$StemLastLimiter],
+    Print["  The look-ahead peak limiter was applied to ", FileNameTake[wavPath], " with a ceiling of ",
+          FmtDec[$StemLastLimiter["ceilingDB"], 1], " dBFS (", FmtDec[$StemLastLimiter["attackMs"]], " ms attack, ",
+          FmtDec[$StemLastLimiter["releaseMs"]], " ms release), and its maximum gain reduction was ",
+          FmtDec[$StemLastLimiter["maxReductionDB"], 2], " dB, bringing the WAV to ",
+          FmtDec[$StemLastLimiter["lufs"], 2], " LUFS."],
+    Print["  The peak limiter is off for this run (audio.limiter)."]];
+
+(* STEMLoudnessShortfallLine
+   For an app that keeps its peaks on purpose (the limiter stays off):
+   measures the written WAV and, only if it is more than 0.05 LU below
+   the target, prints one sentence saying so and why. what names the
+   peaks, e.g. "the rising amplitude of the inspiral". Returns the
+   measured LUFS. *)
+STEMLoudnessShortfallLine[wavPath_String, targetLUFS_?NumericQ, what_String] :=
+  Module[{data = Import[wavPath, "Data"], sr = Import[wavPath, "SampleRate"], lufs},
+    If[VectorQ[data], data = {data}];
+    lufs = MeasureIntegratedLoudness[data, sr];
+    If[NumericQ[lufs] && lufs < targetLUFS - 0.05,
+      Print["  Loudness: ", FileNameTake[wavPath], " measures ", FmtDec[lufs, 2], " LUFS, below the ",
+            FmtDec[targetLUFS, 1], " LUFS target, because the signal's own peaks carry the information (",
+            what, "), so they are not limited."]];
+    lufs];
+
 (* STEMTimingLine
    One sentence giving the structure of a WAV, the same wording as
    dynamical's Timing line, with every part stated even when it is zero:

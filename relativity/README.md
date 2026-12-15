@@ -181,6 +181,17 @@ All coordinates in `r_s` units on the plot (event horizon = 1 r_s ring).
 Dashed orange = photon sphere (1.5 r_s). Dashed grey = ISCO (3 r_s,
 massive-particle modes only).
 
+### Loudness (chirp mode)
+
+`chirp.wav`, `gw150914.wav` and `stellar.wav` stay below the −17 LUFS
+target (about −24 LUFS) and the console says so: the amplitude rising to
+the merger is the inspiral itself, so its last, loudest fraction of a
+second sets the peak. The look-ahead peak limiter would have reached the
+target, but only by taking 8.8 dB (chirp) and 9.0 dB (stellar) off those
+last 0.2 s, flattening the rise it is meant to let you hear; it is
+therefore off. `gw170817.wav` reaches the target. Measurements:
+`docs/VERIFICATION_loudness_limiter_rollout.md`.
+
 ## Listening guide
 
 ### Chirp
