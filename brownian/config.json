@@ -18,5 +18,10 @@
       "n_steps_per_frame": 40,
       "frame_duration": 3.0
     }
+  },
+  "sonification": {
+    "events": {
+      "max_events": 12
+    }
   }
 }

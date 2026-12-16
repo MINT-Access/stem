@@ -200,12 +200,64 @@ EventNoiseBurst[type_String, burstLen_Integer, sr_Integer] :=
     shaped / Max[Abs[shaped]]
   ];
 
+(* EventSample -- the audio sample for trajectory time te: the span
+   {t0, t1} stretched over samples 1..nSamples, the inverse of
+   SpatialLayer's times = Rescale[Range[nSamples], {1, nSamples}, {t0, t1}].
+   Clipped to 1..nSamples. *)
+EventSample[te_?NumericQ, {t0_, t1_}, nSamples_Integer] :=
+  If[t1 > t0,
+    Clip[Round[1 + (te - t0) / (t1 - t0) * (nSamples - 1)], {1, nSamples}],
+    1];
+
+(* EventCap -- at most maxEvents events, spread over the sonified span.
+   events are {t, type, intensity}; sec[t] gives an event's audio time
+   in seconds and spanSec the audio length. Two passes:
+   1. The span is cut into maxEvents equal windows; walking them in time
+      order, each window keeps its strongest event that lies at least
+      minSpacing seconds after the last event kept (equal intensities:
+      the one nearest the window's centre).
+   2. Windows with no event leave marks unused; each one goes to the
+      event farthest from every mark kept so far, provided it is at
+      least minSpacing from all of them (equal distances: the stronger).
+   So no stretch of the span takes every mark, and fewer than maxEvents
+   are kept only when no further event fits the spacing. maxEvents <= 0
+   (or not an integer), or no more events than maxEvents, keeps every
+   event and ignores minSpacing. Returns the kept events in time order. *)
+EventCap[events_List, maxEvents_, minSpacing_, sec_, spanSec_?NumericQ] :=
+  Module[{m, sorted, secs, n, win, kept = {}, last = -Infinity, cands, centre, best, gap},
+    If[!IntegerQ[maxEvents] || maxEvents <= 0 || Length[events] <= maxEvents,
+      Return[SortBy[events, First]]];
+    m      = maxEvents;
+    sorted = SortBy[events, First];
+    secs   = N[sec /@ sorted[[All, 1]]];
+    n      = Length[sorted];
+    win    = If[spanSec > 0, Clip[Floor[secs / spanSec * m] + 1, {1, m}], ConstantArray[1, n]];
+    (* 1. one window per mark, in time order *)
+    Do[
+      centre = (k - 0.5) spanSec / m;
+      cands  = Select[Range[n], win[[#]] == k && secs[[#]] >= last + minSpacing &];
+      If[cands =!= {},
+        best = First[SortBy[cands, {-sorted[[#, 3]] &, Abs[secs[[#]] - centre] &}]];
+        AppendTo[kept, best];
+        last = secs[[best]]],
+      {k, m}];
+    (* 2. unused marks to the events farthest from the marks so far *)
+    gap[i_] := If[kept === {}, Infinity, Min[Abs[secs[[i]] - secs[[kept]]]]];
+    While[Length[kept] < m,
+      cands = Select[Complement[Range[n], kept], gap[#] >= minSpacing &];
+      If[cands === {}, Break[]];
+      best = First[SortBy[cands, {-gap[#] &, -sorted[[#, 3]] &, # &}]];
+      AppendTo[kept, best]];
+    sorted[[Sort[kept]]]
+  ];
+
 EventLayer[trajectory_?MatrixQ, cfg_Association,
            eventTypes_List : {"apex", "crossing"}] := Module[
   {t, x, y, z, speed,
    sr, duration, nSamples,
    events = {},
    apexTimes, crossTimes,
+   detected, maxEvents,
    eventAudio},
 
   {t, x, y, z, speed} = Transpose[trajectory];
@@ -265,30 +317,54 @@ EventLayer[trajectory_?MatrixQ, cfg_Association,
       {#, "crossing", 0.6} & /@ crossTimes]
   ];
 
-  (* Synthesise marker: short noise burst for each event. An event
-     after the end of the audio (sonification.duration shorter than the
-     trajectory) is skipped: clipping its start to the last sample would
-     stack every such burst's first sample there -- silent for the old
-     sine bursts (sin 0 = 0), a spike for a noise burst. *)
+  (* Density cap: sonification.events.max_events (default 0 = no cap;
+     henon 24, brownian 12 in their config.json) and
+     sonification.events.min_spacing_seconds (default 0.25): when there
+     are more events than the cap, EventCap spreads the marks over the
+     whole sonified span -- one window per mark, the strongest event in
+     each that is far enough from the previous mark, then any marks left
+     over to the events farthest from the rest -- instead of
+     keeping the strongest overall, which bunched brownian's marks into
+     its farthest excursion. *)
+  detected  = events;
+  maxEvents = CfgAt[cfg, {"sonification", "events", "max_events"}, 0];
+  events    = EventCap[events, maxEvents,
+                CfgAt[cfg, {"sonification", "events", "min_spacing_seconds"}, 0.25],
+                (EventSample[#, {First[t], Last[t]}, nSamples] - 1) / sr &,
+                (nSamples - 1) / sr];
+  If[eventTypes =!= {},
+    Print["  Events: ", Length[detected], " detected, ", Length[events], " marked."]];
+
+  (* Synthesise marker: a short noise burst for each event, placed the
+     way SpatialLayer and MotionLayer place the trajectory: its time
+     span First[t]..Last[t] stretched over samples 1..nSamples. (Until
+     2026-12-16 an event went to sample t / duration * nSamples, in the
+     trajectory's own time, so where the span and the audio differed --
+     henon 0..2000 over 10 s -- most events fell past the end and were
+     skipped.) A burst that would run past the end is moved back to end
+     on the last sample, so an event at the very end of the span (asteroids'
+     closest approach, the last point) is heard whole rather than cut
+     to one sample. *)
   eventAudio = ConstantArray[0.0, nSamples];
   Do[
     With[
-      {evtSample = Max[1, Round[ev[[1]] / duration * nSamples]],
+      {evtSample = Max[1, Min[EventSample[ev[[1]], {First[t], Last[t]}, nSamples],
+                              nSamples - Round[0.04 * sr] + 1]],
        evtIntens  = ev[[3]],
        burstLen   = Round[0.04 * sr]},   (* 40 ms click *)
-      If[evtSample <= nSamples,
-        With[{burst = evtIntens * 0.5 * EventNoiseBurst[ev[[2]], burstLen, sr]},
-          eventAudio[[
-            evtSample ;; Min[evtSample + burstLen - 1, nSamples]]] +=
-            burst[[;; Min[burstLen, nSamples - evtSample + 1]]]
-        ]]
+      With[{burst = evtIntens * 0.5 * EventNoiseBurst[ev[[2]], burstLen, sr]},
+        eventAudio[[
+          evtSample ;; Min[evtSample + burstLen - 1, nSamples]]] +=
+          burst[[;; Min[burstLen, nSamples - evtSample + 1]]]
+      ]
     ],
     {ev, events}
   ];
 
-  <| "audio"  -> eventAudio,
-     "events" -> events,
-     "sr"     -> sr |>
+  <| "audio"    -> eventAudio,
+     "events"   -> events,     (* the marked events, in time order *)
+     "detected" -> detected,   (* every event found, before the cap *)
+     "sr"       -> sr |>
 ]
 
 

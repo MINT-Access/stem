@@ -46,12 +46,11 @@ express), `scatter` mode's trajectory maps onto the pipeline cleanly:
   smallest at periapsis, the detector found nothing, and the accent tone
   the intro announces never sounded (0 events). The shift leaves the
   pitch as it was, since `SpatialLayer` rescales the column over its own
-  range. EventLayer also gets a copy of the trajectory with its time
-  column rescaled to audio seconds: the trajectory's own time runs
-  0..44.47 (scaled units) for a 20 s audio, and `EventLayer` places
-  events at `t / duration`, so the periapsis at t = 22.19 fell after the
-  end of the audio. It now sounds at 9.98 s, the middle of the audio,
-  where the carrier peaks (backlog #49 for the same mismatch elsewhere).
+  range. The trajectory's own time runs 0..44.47 (scaled units) for a
+  20 s audio; `EventLayer` stretches that span over the audio as the other
+  layers do (since 2026-12-16; from 2026-12-15 to then scattering passed it
+  a copy rescaled to seconds), so the periapsis at t = 22.19 sounds at
+  9.98 s, the middle of the audio.
 - **What is NOT used**: the `SonifyTrajectory` convenience wrapper
   itself, only because it exports the WAV directly with no hook for a
   prepended spoken intro. `SpatialLayer`, `MotionLayer`, `EventLayer`,

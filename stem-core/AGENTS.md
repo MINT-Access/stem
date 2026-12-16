@@ -867,7 +867,7 @@ Maps the `speed` column to musical pitch via `ScaleLookup`. Returns
 #### `EventLayer[traj, cfg, eventTypes]`
 Detects labelled events in the trajectory (apex, zero-crossing, etc.) and
 inserts brief markers. Returns `<|"audio" → samples, "events" → {{t, type,
-intensity}, …}, "sr" → sr|>`. Recognised event type strings:
+intensity}, …} (marked), "detected" → {…} (all), "sr" → sr|>`. Recognised event type strings:
 - `"apex"`: local maxima of `|y|` above half its maximum; intensity
   rescaled from `|y|`.
 - `"crossing"`: `x` changes sign; intensity 0.6.
@@ -888,13 +888,38 @@ pitch with dynamical's, oscillator's or henon's bifurcation markers
 (880/660/528/440 Hz). Until v1.8 they were sine bursts at 880 Hz (apex) and
 440 Hz (crossing). The noise comes from a fixed local stream
 (`BlockRandom`), so every burst of a type is identical and the run's seeded
-stream is untouched. An event is placed at `t / sonification.duration` of the
-audio, with `t` in the trajectory's time column, while `SpatialLayer` and
-`MotionLayer` stretch the trajectory's time span over the audio. Where the
-two differ, pass `EventLayer` a copy of the trajectory with its time column
-rescaled to audio seconds (scattering does). An event whose start falls
-after the end of the audio is skipped. Five apps still have the mismatch
-(backlog #49).
+stream is untouched.
+
+**Timing.** Events are placed the way `SpatialLayer` and `MotionLayer`
+place the trajectory: its time span `First[t]..Last[t]` is stretched over
+samples 1..n of the audio (`sonification.duration`), whatever units `t` is
+in (henon: iterations 0..2000 over 10 s).
+- A burst that would run past the end is moved back so it ends on the last
+  sample; an event at the very end of the span (asteroids' closest
+  approach) is heard whole.
+- Until 2026-12-16 an event went to `t / duration` in the trajectory's own
+  time, so where span and audio differed most events fell past the end and
+  were dropped (henon 728 of 732, brownian 151 of 159, lagrange l4 5 of 8,
+  qubit 4 of 4; `docs/VERIFICATION_event_timing.md`).
+
+**Density cap.** Every detected event is marked unless
+`sonification.events.max_events` caps them (default 0 = no cap; henon and
+brownian set it in their config.json, 24 and 12). With more events than
+the cap, `EventCap` spreads the marks over the whole sonified span:
+- The span is cut into `max_events` equal windows. Walking them in time
+  order, each keeps its strongest event that is at least
+  `sonification.events.min_spacing_seconds` (default 0.25) after the last
+  mark (equal intensities: the one nearest the window's centre).
+- Windows with no event leave marks over; each goes to the event farthest
+  from all marks so far, if it is at least the spacing from every one
+  (equal distances: the stronger). Fewer than `max_events` are marked only
+  when no further event fits (brownian: 11 of 12).
+- The first cap (2026-12-16, same day) kept the strongest overall, with a
+  default of 24: brownian's marks all fell in the last 2.2 s, its farthest
+  excursions, and lorenz, pendulum and primes lost marks. Both changed.
+- `EventLayer` prints `  Events: n detected, m marked.` (not when
+  `eventTypes` is `{}`), and returns `"events"` (the marked ones, in time
+  order) and `"detected"` (all of them).
 
 #### `MixLayers[spatial, motion, event, cfg]`
 Combines the three layer outputs into a stereo matrix. Returns a

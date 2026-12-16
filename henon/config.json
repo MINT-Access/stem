@@ -20,5 +20,10 @@
       "reverse_steps": 10,
       "note_duration": 0.08
     }
+  },
+  "sonification": {
+    "events": {
+      "max_events": 24
+    }
   }
 }

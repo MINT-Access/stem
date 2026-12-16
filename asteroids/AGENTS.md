@@ -101,9 +101,9 @@ All lists are sorted by missDistanceKm ascending (closest first).
   miss distance, `approach_axis` "y"), one 40 ms noise click at the last,
   closest asteroid; `sonification.events.closest_approach_tone` (default
   true). Until 2026-12-15 EventLayer had no approach detector and this
-  click never sounded. The click sits 0.67 s before the end of the
-  default WAV: EventLayer places events in trajectory time, the carrier
-  stretches it (backlog #49).
+  click never sounded. The closest asteroid is the last point of the
+  span, so the click fills the last 40 ms of the WAV (EventLayer moves a
+  burst that would run past the end back to end on the last sample).
 - Available scales: MinorPentatonic, MajorPentatonic, Major, Minor, WholeTone, Phrygian
 
 ## Animation design

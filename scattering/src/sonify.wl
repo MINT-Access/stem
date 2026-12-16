@@ -123,16 +123,7 @@ SonifyScatter[model_Association, cfg_Association, outWav_String] :=
 
     sp     = SpatialLayer[traj, cfgSon];
     mo     = MotionLayer[traj, cfgSon];
-    (* periapsis only -- no "crossing". EventLayer places an event at
-       t / duration of the audio, while SpatialLayer and MotionLayer
-       stretch the trajectory's own time span (0..tActual, scaled units)
-       over the audio; so EventLayer gets the same trajectory with its
-       time column in audio seconds, and the periapsis click lands at
-       periapsis (it fell after the end of the 20 s audio before). *)
-    ev     = EventLayer[
-               ReplacePart[traj, {i_, 1} :> Rescale[traj[[i, 1]], {First[tArr], Last[tArr]},
-                 {0., ScatterMainDuration[model]}]],
-               cfgSon, {"apex"}];
+    ev     = EventLayer[traj, cfgSon, {"apex"}];   (* periapsis only -- no "crossing" *)
     stereo = MixLayers[sp, mo, ev, cfgSon];
 
     introText =

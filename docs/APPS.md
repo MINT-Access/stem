@@ -62,6 +62,19 @@ Dump the active config without running the simulation:
 wolframscript -file <app>/main.wl -- --config-dump    # already indented JSON
 ```
 
+**Event markers.** The apps that use stem-core's `EventLayer` (pendulum,
+lorenz, asteroids, brownian, henon, lagrange, primes, quantum, qubit,
+scattering, waves) mark every apex, crossing and approach they detect,
+unless `sonification.events.max_events` caps them (default `0` = no cap;
+henon sets 24, brownian 12). With a cap, the marks are spread over the
+whole sonified span: one window per mark, the strongest event in each,
+at least `sonification.events.min_spacing_seconds` (default `0.25`)
+apart. The console prints `Events: n detected, m marked.`:
+
+```sh
+wolframscript -file henon/main.wl -- --sonification.events.max_events=8
+```
+
 ---
 
 ## pendulum
@@ -1699,6 +1712,7 @@ wolframscript -file henon/main.wl -- --simulation.henon.a=1.2
 | `simulation.henon.n_forward` | `40` | Forward segment length (reverse mode) |
 | `simulation.henon.reverse_steps` | `10` | Exact-inverse demonstration length (reverse mode) |
 | `simulation.henon.note_duration` | `0.08` | Seconds per note (sweep, reverse) |
+| `sonification.events.max_events` | `24` | Apex clicks marked in attractor mode, spread over the 10 s (732 detected); `0` marks all; see "Event markers" above |
 
 **Output files:**
 
@@ -1757,6 +1771,7 @@ wolframscript -file brownian/main.wl -- --simulation.brownian.particle_radius_um
 | `simulation.brownian.n_temp_steps` | `6` | Temperature steps (temperature mode) |
 | `simulation.brownian.n_steps_per_frame` | `40` | Per-step snippet length (temperature mode) |
 | `simulation.brownian.frame_duration` | `3.0` | Seconds per snippet (temperature mode) |
+| `sonification.events.max_events` | `12` | Apex clicks marked in walk mode, spread over the 10 s (159 detected, 11 fit 0.25 s apart; temperature mode's snippets detect 1-8 each, so all are marked); `0` marks all; see "Event markers" above |
 
 **Output files:**
 

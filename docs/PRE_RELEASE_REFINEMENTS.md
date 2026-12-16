@@ -273,7 +273,7 @@ form dynamical/ and oscillator/ use. If main.wl changes, demo.wl,
 demo_html.wl, README.md, docs/APPS.md, henon/README.md and henon/AGENTS.md
 name the old files.
 
-### 49. stem-core EventLayer — event times in trajectory units, audio in seconds
+### 49. stem-core EventLayer — event times in trajectory units, audio in seconds — DONE 2026-12-16
 
 `SpatialLayer` and `MotionLayer` stretch the trajectory's own time span
 (`First[t]`..`Last[t]`) over the whole audio (`sonification.duration`), but
@@ -298,6 +298,20 @@ time from the span onto the audio), but it changes how those apps sound:
 henon would get 732 clicks in 10 s instead of 4, brownian 159 instead of 8.
 Each needs a decision on how many markers it should have (a minimum spacing,
 or a stronger prominence threshold) before the line changes.
+
+**Done (polish tasks 5 and 5b):** EventLayer stretches the trajectory's
+time span over the audio, as SpatialLayer and MotionLayer do; a burst that
+would run past the end ends on the last sample. scattering's per-app copy
+is gone. Every detected event is marked unless
+`sonification.events.max_events` caps them (default 0); henon sets 24 and
+brownian 12, chosen by listening. A cap spreads the marks over the whole
+span (one window per mark, the strongest in each, at least
+`sonification.events.min_spacing_seconds` = 0.25 s apart), and EventLayer
+prints `Events: n detected, m marked.`. henon 732 detected -> 24 marked
+(4 heard before), brownian 159 -> 11 (8); lagrange l4 now marks all 8 (3
+before), qubit all 4 (0). The other EventLayer apps' WAVs are
+byte-identical to the uncapped timing fix. Measurements:
+`docs/VERIFICATION_event_timing.md`.
 
 ### 50. scattering/ scatter — the intro promises rising volume; periapsis is silent
 
