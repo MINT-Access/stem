@@ -127,6 +127,7 @@ wolframscript -file experiment.wl -- 2026-01-01 2026-06-25 WholeTone
 | Duration | Inversely proportional to velocity — fast asteroids = shorter notes |
 | Volume | Proportional to mean diameter |
 | Timbre | Safe: warm bell (3 harmonics: 1.0, 0.35, 0.10); hazardous: bright/harsh (5 harmonics) |
+| Closest approach | A 40 ms noise click (1.4-2.8 kHz) at the closest asteroid, the last in the order; `sonification.events.closest_approach_tone: false` turns it off |
 
 The ordering and timbre together tell the story: you hear a sparse, gentle
 opening as distant safe rocks drift past, then the texture thickens and harshens

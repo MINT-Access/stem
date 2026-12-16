@@ -164,11 +164,19 @@ pitch range in the first 0.6 s, the loudness normalisation hit its peak
 ceiling, and the WAV came out near -25 LUFS instead of -17. With the
 transient discarded lorenz mode still measured about -21.5 LUFS, because
 fast passages at the top of the pitch range kept hitting the peak ceiling.
-Lorenz mode and its presets therefore use stem-core's look-ahead peak
+Those peaks are the loudest parts of the attractor, the fast swings at
+the top of the pitch range with the apex clicks on them, so lorenz mode
+keeps them and stays below the target: about -21.9 LUFS on the default
+run, and the console says why in one sentence. The look-ahead peak
 limiter (`audio.limiter` in config.json: ceiling -1 dBFS, 5 ms attack,
-50 ms release, lorenz mode only); every lorenz run now measures -17.0 LUFS
-and prints the limiter's maximum gain reduction. Rossler is unchanged. See
-AGENTS.md "Transient and presets".
+50 ms release, lorenz mode only) is off. Measured on the default run, it
+reached -17.0 LUFS but took up to 10.1 dB off those swings and narrowed
+the contrast between the loudest and quietest second from 41.6 to
+34.9 dB (−6.7 dB). The project allows at most 3 dB of reduction and 1 dB
+of contrast change. Of the presets only `stable` stays inside both (2.9 dB,
+−0.3 dB); see `docs/VERIFICATION_polish_task4.md`. To hear the limited
+version, add `--audio.limiter.enabled=true`. Rossler is unchanged at
+-17.0 LUFS. See AGENTS.md "Transient and presets".
 
 ## Project structure
 

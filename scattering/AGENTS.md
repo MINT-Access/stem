@@ -37,10 +37,21 @@ express), `scatter` mode's trajectory maps onto the pipeline cleanly:
   not a spatial coordinate) — put whatever physically-meaningful
   quantity you want sonified into the unused slot, and set the pitch
   axis (default `"y"`) to read it.
-- Because `Log[1/r]` peaks exactly at periapsis, stem-core's built-in
-  `EventLayer` `"apex"` detector (a local maximum of the `y` column)
-  fires exactly at closest approach — no bespoke event-timing code
-  needed for the periapsis accent.
+- The `y` column is `Log[rMax/r]` (`Log[1/r]` shifted to be >= 0), which
+  peaks exactly at periapsis, so stem-core's built-in `EventLayer`
+  `"apex"` detector (a local maximum of `|y|` above half its maximum)
+  fires once, at closest approach — no bespoke event-timing code needed
+  for the periapsis accent. Until 2026-12-15 the column was the unshifted
+  `Log[1/r]`: negative for every r > 1 (r >= 2.41 at b = 1), so `|y|` was
+  smallest at periapsis, the detector found nothing, and the accent tone
+  the intro announces never sounded (0 events). The shift leaves the
+  pitch as it was, since `SpatialLayer` rescales the column over its own
+  range. EventLayer also gets a copy of the trajectory with its time
+  column rescaled to audio seconds: the trajectory's own time runs
+  0..44.47 (scaled units) for a 20 s audio, and `EventLayer` places
+  events at `t / duration`, so the periapsis at t = 22.19 fell after the
+  end of the audio. It now sounds at 9.98 s, the middle of the audio,
+  where the carrier peaks (backlog #49 for the same mismatch elsewhere).
 - **What is NOT used**: the `SonifyTrajectory` convenience wrapper
   itself, only because it exports the WAV directly with no hook for a
   prepended spoken intro. `SpatialLayer`, `MotionLayer`, `EventLayer`,

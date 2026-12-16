@@ -116,6 +116,18 @@ AssertTrue["the Audio form gives the same reading as the list form",
        MeasureIntegratedLoudness[stereo[sine[0.1, 5]], sr], 10^-4]];
 AssertTrue["NormalizeToLoudness brings a -20 dBFS sine to -17 LUFS",
   near[MeasureIntegratedLoudness[NormalizeToLoudness[stereo[sine[0.1, 10]], -17.0, 0.97, sr], sr], -17.0, 10^-6]];
+(* A tone decaying 60 dB over 20 s: its blocks spread down past the -70 LUFS
+   absolute gate, so the gain changes which blocks count and one gain step
+   misses the target (as lagrange l4 did, -16.93). *)
+Module[{decay, st, m, one},
+  decay = Table[0.1 * 10.^(-3 t / 20.) Sin[2 Pi 1000 t], {t, 0., 20., 1. / sr}];
+  st = {decay, decay};
+  m = MeasureIntegratedLoudness[st, sr];
+  one = MeasureIntegratedLoudness[st 10.^((-17 - m) / 20), sr];
+  AssertTrue["decaying tone: one gain step misses -17 LUFS by more than 0.05 LU (" <> ToString[Round[one, 0.001]] <> ")",
+    Abs[one + 17] > 0.05];
+  AssertTrue["decaying tone: NormalizeToLoudness's correction passes bring it within 0.01 LU of -17",
+    near[MeasureIntegratedLoudness[NormalizeToLoudness[st, -17.0, 0.97, sr], sr], -17.0, 0.01]]];
 Print[""];
 
 Print["-- Peak limiter --"];

@@ -133,7 +133,7 @@ wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
 | `simulation.rossler.c` | `5.7` | Rössler c parameter |
 | `sonification.pitch.min_hz` | `80` | Lowest note frequency |
 | `sonification.pitch.max_hz` | `1200` | Highest note frequency |
-| `audio.limiter` | `{"enabled": true, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter in the final loudness normalisation, lorenz mode only; `--audio.limiter.enabled=false` turns it off |
+| `audio.limiter` | `{"enabled": false, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter, off: on the default run it took 10.1 dB of reduction and 6.7 dB of contrast (rule: 3 dB / 1 dB), so lorenz mode stays near -21.9 LUFS and says why; `--audio.limiter.enabled=true` turns it on for lorenz mode |
 
 **Output files:**
 
@@ -307,6 +307,7 @@ Valid scales: `MinorPentatonic` `MajorPentatonic` `Major` `Minor` `WholeTone` `P
 | `simulation.use_orbital_elements` | `true` | Fetch Keplerian elements from JPL SBDB for real angles |
 | `sonification.pitch.min_hz` | `150` | Miss-distance → pitch low bound |
 | `sonification.pitch.max_hz` | `900` | Miss-distance → pitch high bound |
+| `sonification.events.closest_approach_tone` | `true` | A 40 ms noise click (1.4-2.8 kHz) at the closest asteroid, from stem-core EventLayer's `"approach"` detector |
 
 **Output files:**
 

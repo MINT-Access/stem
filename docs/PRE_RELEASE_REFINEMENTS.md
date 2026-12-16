@@ -273,6 +273,44 @@ form dynamical/ and oscillator/ use. If main.wl changes, demo.wl,
 demo_html.wl, README.md, docs/APPS.md, henon/README.md and henon/AGENTS.md
 name the old files.
 
+### 49. stem-core EventLayer — event times in trajectory units, audio in seconds
+
+`SpatialLayer` and `MotionLayer` stretch the trajectory's own time span
+(`First[t]`..`Last[t]`) over the whole audio (`sonification.duration`), but
+`EventLayer` places an event at `t / duration`. Where the two differ, the
+markers are at the wrong moment and those after the end of the audio are
+dropped (they were silently piled on the last sample before 2026-12-15).
+Measured on the default runs (polish task 4,
+`docs/VERIFICATION_polish_task4.md`):
+
+| App | t span | Audio | Events | Past the end |
+|---|---|---|---|---|
+| brownian | 0-20 | 10 s | 159 | 151 |
+| henon | 0-2000 | 10 s | 732 | 728 |
+| lagrange l4 | 0-37.7 | 18.85 s | 8 | 5 |
+| qubit | 0-150 | 10 s | 4 | 4 |
+| asteroids | 0-22.78 | 23.45 s | 1 | 0 (0.67 s early) |
+
+pendulum, lorenz, primes, quantum and waves match (span = duration).
+scattering had the same mismatch and passes EventLayer a copy in audio
+seconds since task 4. The fix in EventLayer is one line (rescale the event
+time from the span onto the audio), but it changes how those apps sound:
+henon would get 732 clicks in 10 s instead of 4, brownian 159 instead of 8.
+Each needs a decision on how many markers it should have (a minimum spacing,
+or a stronger prominence threshold) before the line changes.
+
+### 50. scattering/ scatter — the intro promises rising volume; periapsis is silent
+
+The spoken intro says "listen for the rising pitch and volume as the
+particle approaches the nucleus". Pitch does rise (`Log[rMax/r]`), but the
+volume follows speed, and a repelled alpha particle is slowest at closest
+approach: MotionLayer's envelope (`Rescale[speed]`) reaches 0 there, and the
+default WAV measures -78.6 dBFS over the quarter second at periapsis
+(-16 dBFS at the ends). Since polish task 4 the periapsis click is the only
+sound at that moment. Either the intro changes ("the tone fades as the
+particle slows near the nucleus") or the volume mapping does (1/r, or an
+envelope floor).
+
 ---
 
 ## To be triaged (noticed but not yet fully specified)

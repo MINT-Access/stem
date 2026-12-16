@@ -143,13 +143,18 @@ Which[
     $StemLastLimiter = None;
     ExportSonification[solution, params, cfg, outWAV];
     STEMDescribeWAV[outWAV, solution[[-1, 1]]];
-    (* audio.limiter in config.json enables stem-core's look-ahead peak
-       limiter for lorenz mode (not rossler): fast passages at the top of
-       the pitch range otherwise hit the peak ceiling and hold the WAV
-       below -17 LUFS. *)
-    STEMLimiterLine[outWAV];
+    (* No peak limiter by default: on the default run it took 10.1 dB off
+       the fast swings at the top of the pitch range and narrowed the
+       loudest-to-quietest-second contrast by 6.7 dB, past the project's
+       3 dB / 1 dB rule (docs/VERIFICATION_polish_task4.md). The WAV stays
+       below -17 LUFS and says why. --audio.limiter.enabled=true turns it
+       back on for lorenz mode. *)
+    If[AssociationQ[$StemLastLimiter], STEMLimiterLine[outWAV]];
     SyncWAVToGIF[outGIF, outWAV];
     STEMLoudnessLine[outWAV, -17.0];
+    If[!AssociationQ[$StemLastLimiter],
+      STEMLoudnessShortfallLine[outWAV, -17.0,
+        "the fast swings at the top of the pitch range and the apex clicks on them"]];
     STEMTimingLine[<|"notes" -> WAVDuration[outWAV]|>];
     Print[""],
 

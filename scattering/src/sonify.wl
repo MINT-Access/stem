@@ -103,10 +103,15 @@ SonifyScatter[model_Association, cfg_Association, outWav_String] :=
     tArr = model["t"]; xArr = model["x"]; rArr = model["r"];
     speedArr = model["speed"]; nPts = model["nPts"];
 
-    (* Pitch column: Log[1/r] -- monotonically peaks exactly at
-       periapsis, giving both the "logarithmic 1/r pitch mapping" the
-       spec asks for AND a clean, single EventLayer "apex" trigger. *)
-    yPitchCol = Log[1.0 / rArr];
+    (* Pitch column: Log[rMax/r] = Log[1/r] - Log[1/rMax] -- the
+       logarithmic 1/r pitch mapping, shifted to be >= 0 so that it peaks
+       at periapsis in absolute value too. EventLayer's "apex" detector
+       looks for local maxima of |y|; the unshifted Log[1/r] is negative
+       everywhere (r >= 2.41 > 1 at b = 1), so |y| had its MINIMUM at
+       periapsis and no apex was ever found (0 events until 2026-12-15).
+       The shift does not change the pitch: SpatialLayer rescales the
+       column over its own min..max, so a constant offset cancels. *)
+    yPitchCol = Log[Max[rArr] / rArr];
 
     traj = N @ Transpose[{tArr, xArr, yPitchCol, ConstantArray[0.0, nPts], speedArr}];
 
@@ -118,7 +123,16 @@ SonifyScatter[model_Association, cfg_Association, outWav_String] :=
 
     sp     = SpatialLayer[traj, cfgSon];
     mo     = MotionLayer[traj, cfgSon];
-    ev     = EventLayer[traj, cfgSon, {"apex"}];   (* periapsis only -- no "crossing" *)
+    (* periapsis only -- no "crossing". EventLayer places an event at
+       t / duration of the audio, while SpatialLayer and MotionLayer
+       stretch the trajectory's own time span (0..tActual, scaled units)
+       over the audio; so EventLayer gets the same trajectory with its
+       time column in audio seconds, and the periapsis click lands at
+       periapsis (it fell after the end of the 20 s audio before). *)
+    ev     = EventLayer[
+               ReplacePart[traj, {i_, 1} :> Rescale[traj[[i, 1]], {First[tArr], Last[tArr]},
+                 {0., ScatterMainDuration[model]}]],
+               cfgSon, {"apex"}];
     stereo = MixLayers[sp, mo, ev, cfgSon];
 
     introText =

@@ -96,21 +96,31 @@ near-origin starting point, not a stale table entry.
 - experiment.wl no longer holds parameter blocks: it sets `label` and runs
   main.wl with `--simulation.lorenz.preset=<label>`, so its output is
   identical to the main.wl preset run.
-- **Peak limiter (lorenz mode and its presets only).** `config.json` has
-  `audio.limiter` enabled with `modes: ["lorenz"]`, ceiling -1 dBFS, attack
-  5 ms, release 50 ms; stem-core `RenderAudio` then uses
-  `LimitedNormalizeToLoudness`, and main.wl prints one sentence with the
-  ceiling, attack, release, maximum gain reduction and resulting loudness.
-  Measured (stem-core meter): lorenz mode -21.51 -> -17.02 LUFS (10.22 dB
-  maximum reduction), classic -23.57 -> -17.02 (10.85), butterfly -19.65 ->
-  -17.02 (5.04), stable -17.64 -> -17.01 (1.45), wild -21.54 -> -17.02
-  (11.11), slow -20.95 -> -17.01 (15.64), rho9996 -26.41 -> -17.02 (15.92);
-  every peak at -1 dBFS. Rossler is not limited (-17.00, byte-identical to
-  before with a fixed seed). The loudest apex events (880 Hz sine bursts then, noise clicks since v1.8) sit on the
-  limited peaks: their absolute level changed by -0.5 to +1.3 dB and their
-  level against the sound around them by under 0.4 dB, but relative to the
-  rest of the file (raised 9.5 dB) they are 8-10 dB less prominent. Set
-  `--audio.limiter.enabled=false` to hear the unlimited version.
+- **Peak limiter: off (since the polish task 4, 2026-12-15).** `config.json`
+  keeps `audio.limiter` with `modes: ["lorenz"]`, ceiling -1 dBFS, attack
+  5 ms, release 50 ms, but `enabled: false`. It had been on, but the
+  project's limiter rule (at most 3 dB of gain reduction and at most 1 dB
+  of contrast change; `docs/VERIFICATION_loudness_limiter_rollout.md`) was
+  never met. Measured from 16-bit files of the same buffer, plain vs.
+  limited (stem-core meter; contrast = loudest minus quietest 1 s window
+  above -60 dBFS):
+
+  | Run | Plain LUFS | Max reduction | Contrast | Change |
+  |---|---|---|---|---|
+  | default | -21.92 | 10.11 dB | 41.57 -> 34.89 dB | -6.68 |
+  | classic | -24.99 | 12.17 | 36.69 -> 29.17 | -7.51 |
+  | butterfly | -21.30 | 6.70 | 28.51 -> 25.60 | -2.91 |
+  | stable | -19.02 | 2.90 | 34.21 -> 33.89 | -0.32 |
+  | wild | -23.61 | 12.04 | 15.96 -> 7.99 | -7.97 |
+  | slow | -26.42 | 13.73 | 34.04 -> 26.19 | -7.85 |
+  | rho9996 | -26.82 | 16.54 | 19.49 -> 10.76 | -8.74 |
+
+  Only `stable` passes, so the limiter is off for the whole mode rather
+  than per preset. main.wl prints the limiter sentence only when the
+  limiter ran; otherwise `STEMLoudnessShortfallLine` says the WAV is
+  below -17 LUFS because the fast swings at the top of the pitch range
+  and the apex clicks on them are kept. `--audio.limiter.enabled=true`
+  turns it back on. Rossler was never limited (-17.00 LUFS).
 - Console: every mode ends with the stem-core loudness line
   (`STEMLoudnessLine`) and Timing line (`STEMTimingLine`; lorenz has no
   narration, so intro, pauses and outro are 0 s).

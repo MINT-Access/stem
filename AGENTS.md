@@ -192,6 +192,7 @@ wolframscript -file fluid/tests/test_model.wl
 wolframscript -file oscillator/tests/test_oscillator.wl
 wolframscript -file stem-core/tests/test_gifsync.wl
 wolframscript -file stem-core/tests/test_loudness.wl
+wolframscript -file stem-core/tests/test_events.wl
 wolframscript -file stem-core/tests/test_speech.wl
 wolframscript -file stem-core/tests/test_platform.wl
 wolframscript -file tools/tests/test_title_fit.wl

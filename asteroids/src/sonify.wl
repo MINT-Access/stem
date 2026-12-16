@@ -14,10 +14,12 @@
      z     — diamMeanKm                              (size, passive)
      speed — velocityKmS                             (volume: fast=louder)
 
-   Event type: "approach"
-     Passed through to EventLayer; no detection is implemented
-     for this type — the spatial and motion layers carry the
-     full sonification character.
+   Event type: "approach" (sonification.events.closest_approach_tone)
+     stem-core EventLayer marks local minima of the miss distance
+     (approach_axis "y"). The order is farthest -> closest, so the one
+     minimum is the last, closest asteroid: a 40 ms noise click
+     (1.4-2.8 kHz) at the start of its note. Until 2026-12-15 EventLayer
+     had no approach detector and this tone never sounded.
    ======================================================== *)
 
 
@@ -98,12 +100,15 @@ ExportSonification[asteroids_List, cfg_Association, filePath_String] :=
 
     trajDuration    = Last[times] + stepDur;
     cfgWithDuration = DeepMerge[cfg,
-      <| "sonification" -> <| "duration" -> trajDuration |> |>];
+      <| "sonification" -> <| "duration" -> trajDuration,
+                              "events" -> <| "approach_axis" -> "y" |> |> |>];
 
     EnsureDir[filePath];
     Print["  Trajectory: ", n, " asteroids, ",
       FmtN[trajDuration, 3], " s total"];
 
-    SonifyTrajectory[trajectory, cfgWithDuration, filePath, {"approach"}];
+    SonifyTrajectory[trajectory, cfgWithDuration, filePath,
+      If[TrueQ[GetCfg[cfg, {"sonification", "events", "closest_approach_tone"}, True]],
+        {"approach"}, {}]];
     trajDuration
   ]

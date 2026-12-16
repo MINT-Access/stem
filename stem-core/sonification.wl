@@ -230,6 +230,33 @@ EventLayer[trajectory_?MatrixQ, cfg_Association,
     ]
   ];
 
+  (* Approach detection: local minima of the distance d to the origin,
+     d = Norm[{x, y, z}] by default, or |column| when the config names
+     one (sonification.events.approach_axis: "x", "y" or "z"; asteroids
+     uses "y", the miss distance in km). A minimum counts when it is
+     strict (lower than each neighbour), or an endpoint lower than its
+     one neighbour (a trajectory that closes in until it ends has its
+     closest approach at the end), and lies in the closer half of the
+     range: d <= Min[d] + 0.5 (Max[d] - Min[d]). Intensity 1 at the
+     closest point, falling to 0.5 at the half-range threshold. *)
+  If[MemberQ[eventTypes, "approach"],
+    Module[{axis = CfgAt[cfg, {"sonification", "events", "approach_axis"}, "xyz"],
+            d, n = Length[t], lo, hi, isMin, idx},
+      d = Switch[axis, "x", Abs[x], "y", Abs[y], "z", Abs[z],
+                 _, Sqrt[x^2 + y^2 + z^2]];
+      {lo, hi} = MinMax[d];
+      isMin[i_] := Which[
+        n == 1, True,
+        i == 1, d[[1]] < d[[2]],
+        i == n, d[[n]] < d[[n - 1]],
+        True,   d[[i]] < d[[i - 1]] && d[[i]] < d[[i + 1]]];
+      idx = Select[Range[n], isMin[#] && d[[#]] <= lo + 0.5 (hi - lo) &];
+      events = Join[events,
+        {t[[#]], "approach",
+           If[hi > lo, 1.0 - (d[[#]] - lo) / (hi - lo), 1.0]} & /@ idx]
+    ]
+  ];
+
   (* Zero-crossing detection: x passes through origin *)
   If[MemberQ[eventTypes, "crossing"],
     crossTimes = Pick[t[[2 ;;]],

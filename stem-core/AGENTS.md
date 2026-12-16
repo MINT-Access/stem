@@ -517,7 +517,7 @@ themselves can call `LimitedNormalizeToLoudness` with
 `LimiterSettings[cfg]`.
 
 ```json
-"audio": { "limiter": { "enabled": true, "modes": ["lorenz"],
+"audio": { "limiter": { "enabled": true, "modes": ["l4"],
                          "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 } }
 ```
 
@@ -867,8 +867,20 @@ Maps the `speed` column to musical pitch via `ScaleLookup`. Returns
 #### `EventLayer[traj, cfg, eventTypes]`
 Detects labelled events in the trajectory (apex, zero-crossing, etc.) and
 inserts brief markers. Returns `<|"audio" → samples, "events" → {{t, type,
-intensity}, …}, "sr" → sr|>`. Recognised event type strings: `"apex"`,
-`"crossing"`. Each marker is a 40 ms band-limited noise click (decay
+intensity}, …}, "sr" → sr|>`. Recognised event type strings:
+- `"apex"`: local maxima of `|y|` above half its maximum; intensity
+  rescaled from `|y|`.
+- `"crossing"`: `x` changes sign; intensity 0.6.
+- `"approach"` (since 2026-12-15; asteroids): local minima of the distance
+  to the origin, `Norm[{x, y, z}]`, or `|column|` when
+  `sonification.events.approach_axis` is `"x"`, `"y"` or `"z"`. A minimum
+  is strict, or an endpoint lower than its one neighbour (a trajectory that
+  closes in until it ends has its closest approach at the end), and must lie
+  in the closer half of the range. Intensity 1 at the closest point, 0.5 at
+  the half-range threshold. Before that date the type was accepted and
+  never detected.
+
+Each marker is a 40 ms band-limited noise click (decay
 e^(-8 i / len), peak 0.5 × intensity): apex 2.8–5.6 kHz, crossing
 0.7–1.4 kHz (approach 1.4–2.8 kHz). Noise, because every data tone in the
 project is a sine, so a marker cannot be heard as data and does not share a
@@ -876,8 +888,13 @@ pitch with dynamical's, oscillator's or henon's bifurcation markers
 (880/660/528/440 Hz). Until v1.8 they were sine bursts at 880 Hz (apex) and
 440 Hz (crossing). The noise comes from a fixed local stream
 (`BlockRandom`), so every burst of a type is identical and the run's seeded
-stream is untouched. An event whose start falls after the end of the
-audio (`sonification.duration` shorter than the trajectory) is skipped.
+stream is untouched. An event is placed at `t / sonification.duration` of the
+audio, with `t` in the trajectory's time column, while `SpatialLayer` and
+`MotionLayer` stretch the trajectory's time span over the audio. Where the
+two differ, pass `EventLayer` a copy of the trajectory with its time column
+rescaled to audio seconds (scattering does). An event whose start falls
+after the end of the audio is skipped. Five apps still have the mismatch
+(backlog #49).
 
 #### `MixLayers[spatial, motion, event, cfg]`
 Combines the three layer outputs into a stereo matrix. Returns a
@@ -896,7 +913,7 @@ stopped before its footer (`If[failed > 0, Exit[1], Exit[0]]`): a syntax
 error skips the rest of the file silently, and an `Abort[]` or an
 uncaught `Throw` ends the script the same way. `$Epilog` is not run at
 the end of a `-file` script, so no footer or exit hook can catch it.
-Every test file (37) therefore starts with
+Every test file (39) therefore starts with
 
 ```wolfram
 Get[FileNameJoin[{DirectoryName[$InputFileName], "..", "..", "stem-core", "tests", "harness.wl"}]];

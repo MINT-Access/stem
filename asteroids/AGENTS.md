@@ -97,6 +97,13 @@ All lists are sorted by missDistanceKm ascending (closest first).
 - Duration: inversely proportional to velocity (fast = short)
 - Volume: proportional to diameter
 - Timbre: hazardous asteroids have extra high harmonics (brighter, harsher)
+- Closest approach: stem-core EventLayer `"approach"` (local minimum of the
+  miss distance, `approach_axis` "y"), one 40 ms noise click at the last,
+  closest asteroid; `sonification.events.closest_approach_tone` (default
+  true). Until 2026-12-15 EventLayer had no approach detector and this
+  click never sounded. The click sits 0.67 s before the end of the
+  default WAV: EventLayer places events in trajectory time, the carrier
+  stretches it (backlog #49).
 - Available scales: MinorPentatonic, MajorPentatonic, Major, Minor, WholeTone, Phrygian
 
 ## Animation design

@@ -257,6 +257,21 @@ okGif = FileNameJoin[{failDir, "ok.gif"}];
 r = captureRun[ExportGIF[frameList[2], okGif, GIFFramePlan[1.0, 2]]];
 check["a normal export returns its path and is not recorded", r["value"] === okGif && $STEMGIFFailures === {} && r["lines"] === {}];
 
+Print[""];
+Print["-- ExportPNG: byte-stable --"];
+pngChunks[p_] := Module[{d = Normal[ReadByteArray[p]], i = 9, out = {}, n, type},
+  While[i < Length[d], n = FromDigits[d[[i ;; i + 3]], 256]; type = FromCharacterCode[d[[i + 4 ;; i + 7]]];
+    AppendTo[out, If[type === "tEXt", type <> ":" <> First[StringSplit[FromCharacterCode[d[[i + 8 ;; i + 7 + n]]], FromCharacterCode[0]]], type]];
+    i += 12 + n]; out];
+pngA = ExportPNG[FileNameJoin[{$tmp, "a.png"}], Graphics[{Red, Disk[]}, ImageSize -> 40]];
+Pause[1.1];   (* a later second, so the timestamps Export writes would differ *)
+pngB = ExportPNG[FileNameJoin[{$tmp, "b.png"}], Graphics[{Red, Disk[]}, ImageSize -> 40]];
+check["two ExportPNG calls a second apart give the same bytes", ReadByteArray[pngA] === ReadByteArray[pngB]];
+check["ExportPNG drops the eXIf chunk and the Creation Time text",
+  FreeQ[pngChunks[pngA], "eXIf"] && FreeQ[pngChunks[pngA], "tEXt:Creation Time"]];
+check["ExportPNG keeps IHDR, pHYs (144 dpi) and IDAT, and the 80 x 80 pixels",
+  SubsetQ[pngChunks[pngA], {"IHDR", "pHYs", "IDAT", "IEND"}] && ImageDimensions[Import[pngA]] == {80, 80}];
+
 Quiet[DeleteDirectory[$tmp, DeleteContents -> True]];
 Print[""];
 Print["Results: ", $passed, " passed, ", $failed, " failed."];

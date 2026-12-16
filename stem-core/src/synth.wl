@@ -180,6 +180,18 @@ NormalizeToLoudness[buffer_List, targetLUFS_:-17.0, peakCeiling_:0.97,
     gainDB  = targetLUFS - measured;
     gainLin = 10.0^(gainDB / 20.0);
     out  = chanData * gainLin;
+    (* Loudness is not exactly proportional to gain: the gain moves quiet
+       blocks across BS.1770's fixed -70 LUFS absolute gate, which changes
+       the block count behind the relative gate (mean - 10 LU). A file
+       with many blocks near -70 LUFS (lagrange l4: 49 of 185 between -80
+       and -60) landed at -16.93 after one step. So: measure again and
+       correct, until within 0.01 LU (at most 4 passes in all). A file
+       already within 0.01 LU after the first step is not touched again. *)
+    Do[
+      measured = MeasureIntegratedLoudness[out, sr];
+      If[!NumericQ[measured] || Abs[targetLUFS - measured] <= 0.01, Break[]];
+      out = out * 10.0^((targetLUFS - measured) / 20.0),
+      {3}];
     peak = Max[Abs[Flatten[out]]];
     If[peak > peakCeiling, out = out * (peakCeiling / peak)];
     If[isStereo, out, out[[1]]]

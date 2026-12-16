@@ -14,7 +14,7 @@
   },
 
   "audio": {
-    "limiter": { "enabled": true, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 }
+    "limiter": { "enabled": false, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50 }
   },
 
   "sonification": {

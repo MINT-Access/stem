@@ -110,7 +110,27 @@ STEMRasterize[expr_]     := Rasterize[expr, ImageResolution -> $STEMImageResolut
 ExportPNG[filePath_String, expr_] :=
   (EnsureDir[filePath];
    Export[filePath, STEMRasterize[expr], "PNG"];
+   StripPNGTimestamps[filePath];
    filePath)
+
+(* StripPNGTimestamps -- Export writes the time of writing into every
+   PNG twice (a tEXt "Creation Time" chunk and the DateTime inside the
+   eXIf chunk), so two runs never give the same bytes. This drops those
+   two chunks and copies every other chunk as it is, CRC included: the
+   pixels (IDAT), the size (IHDR) and the 144 dpi (pHYs) are unchanged,
+   and the same image gives the same file on every run and machine.
+   ExportPNG calls it; moved here from chaos-talk's make_assets.wl. *)
+StripPNGTimestamps[path_String] :=
+  Module[{d = Normal[ReadByteArray[path]], i = 9, keep = {}, n, type, body},
+    While[i < Length[d],
+      n = FromDigits[d[[i ;; i + 3]], 256];
+      type = FromCharacterCode[d[[i + 4 ;; i + 7]]];
+      body = d[[i + 8 ;; i + 7 + n]];
+      If[!(type === "eXIf" || (type === "tEXt" && StringStartsQ[FromCharacterCode[body], "Creation Time"])),
+        AppendTo[keep, d[[i ;; i + 11 + n]]]];
+      i += 12 + n];
+    Export[path, ByteArray[Join[d[[1 ;; 8]], Flatten[keep]]], "Binary"];
+    path];
 
 
 ExportGIF[frames_List, filePath_String, plan_Association] :=
