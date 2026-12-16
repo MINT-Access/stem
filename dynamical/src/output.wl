@@ -342,14 +342,18 @@ PrintLyapunovSummary[sweep_List, crossings_List, windows_List, floor_?NumericQ,
   ];
 
 (* PrintLoudnessLine
-   Measures the written WAV and prints its integrated loudness and peak. *)
+   Measures the written WAV and prints its integrated loudness and peak;
+   "was aimed at" instead of "was normalised to" when it measures more
+   than 0.05 LU below the target, as stem-core STEMLoudnessLine. *)
 PrintLoudnessLine[wavPath_String, targetLUFS_?NumericQ] :=
   Module[{data, sr, lufs, peak},
     data = Import[wavPath, "Data"]; sr = Import[wavPath, "SampleRate"];
     If[VectorQ[data], data = {data}];
     lufs = MeasureIntegratedLoudness[Audio[data, SampleRate -> sr]];
     peak = 20.0 * Log10[Max[Abs[Flatten[data]]]];
-    Print["  Loudness: the WAV was normalised to ", FmtDec[targetLUFS, 1],
+    Print["  Loudness: the WAV was ",
+          If[NumericQ[lufs] && lufs < targetLUFS - 0.05, "aimed at ", "normalised to "],
+          FmtDec[targetLUFS, 1],
           " LUFS and measures ", FmtDec[lufs, 2], " LUFS integrated, with a peak of ",
           FmtDec[peak, 2], " dBFS."];
     <|"lufs" -> lufs, "peakDB" -> peak|>

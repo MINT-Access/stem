@@ -166,5 +166,22 @@ AssertTrue["LimiterSettings: modes restricts it (on for lorenz, off for rossler)
   AssociationQ[LimiterSettings[<|"simulation" -> <|"mode" -> "lorenz"|>, "audio" -> <|"limiter" -> <|"enabled" -> True, "modes" -> {"lorenz"}|>|>|>]]];
 Print[""];
 
+Print["-- Loudness line wording --"];
+Module[{dir = CreateDirectory[], f, line, at},
+  f = FileNameJoin[{dir, "w.wav"}];
+  line[buf_] := (ExportAudioBuffer[buf, f, sr];
+    First[Flatten[Reap[Block[{Print = Sow[StringJoin[ToString /@ {##}]] &}, STEMLoudnessLine[f, -17.0]]][[2]]], ""]);
+  at = line[NormalizeToLoudness[stereo[sine[0.1, 10]], -17.0, 0.97, sr]];
+  AssertTrue["a WAV at the target: \"the WAV was normalised to -17 LUFS and measures -17 LUFS\"",
+    StringStartsQ[at, "  Loudness: the WAV was normalised to -17 LUFS and measures -17"]];
+  at = line[stereo[sine[0.05, 10]]];   (* about -29 LUFS *)
+  AssertTrue["a WAV more than 0.05 LU below the target: \"the WAV was aimed at -17 LUFS\"",
+    StringStartsQ[at, "  Loudness: the WAV was aimed at -17 LUFS and measures -2"]];
+  at = line[NormalizeToLoudness[stereo[sine[0.1, 10]], -17.04, 0.97, sr]];
+  AssertTrue["0.04 LU below the target still reads \"normalised to\"",
+    StringStartsQ[at, "  Loudness: the WAV was normalised to -17 LUFS"]];
+  DeleteDirectory[dir, DeleteContents -> True]];
+Print[""];
+
 Print["Results: ", passed, " passed, ", failed, " failed."];
 If[failed > 0, Exit[1], Exit[0]];

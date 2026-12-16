@@ -177,12 +177,18 @@ STEMDescribeGIF["output/anim.gif", 148, 4.5454545]
 ##### `STEMLoudnessLine[wavPath_String, targetLUFS_?NumericQ]`
 Measures the written WAV (`MeasureIntegratedLoudness`, EBU R128, and the
 sample peak) and prints one sentence, the wording dynamical/ uses.
-Returns `<|"lufs", "peakDB"|>`. Call it after the WAV is exported.
+Returns `<|"lufs", "peakDB"|>`. Call it after the WAV is exported. When
+the WAV measures more than 0.05 LU below the target (the peak ceiling
+stopped the gain short), it says "was aimed at" instead of "was
+normalised to" (since v1.8.0).
 
 ```wolfram
-STEMLoudnessLine["output/lorenz_audio.wav", -17.0]
-(* →  "  Loudness: the WAV was normalised to -17 LUFS and measures -17.02 LUFS
+STEMLoudnessLine["output/rossler_audio.wav", -17.0]
+(* →  "  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS
        integrated, with a peak of -3.1 dBFS." *)
+STEMLoudnessLine["output/lorenz_audio.wav", -17.0]
+(* →  "  Loudness: the WAV was aimed at -17 LUFS and measures -21.92 LUFS
+       integrated, with a peak of -0.26 dBFS." *)
 ```
 
 ##### `STEMLimiterLine[wavPath_String]`

@@ -315,15 +315,66 @@ byte-identical to the uncapped timing fix. Measurements:
 
 ### 50. scattering/ scatter — the intro promises rising volume; periapsis is silent
 
-The spoken intro says "listen for the rising pitch and volume as the
-particle approaches the nucleus". Pitch does rise (`Log[rMax/r]`), but the
-volume follows speed, and a repelled alpha particle is slowest at closest
-approach: MotionLayer's envelope (`Rescale[speed]`) reaches 0 there, and the
-default WAV measures -78.6 dBFS over the quarter second at periapsis
-(-16 dBFS at the ends). Since polish task 4 the periapsis click is the only
-sound at that moment. Either the intro changes ("the tone fades as the
-particle slows near the nucleus") or the volume mapping does (1/r, or an
-envelope floor).
+The intro says "rising pitch and volume" as the particle nears the nucleus, but the volume follows speed, so periapsis is silent (-78.6 dBFS) apart from its click (docs/VERIFICATION_polish_task4.md, section 2).
+
+### 51. Full smoke runs — no second kernel during the run
+
+Full smoke runs: no second kernel during the run; two SIGSEGVs (exit 139) on 2026-12-16 with one, none without (docs/VERIFICATION_release_v1.8.0.md, section 7).
+
+## v1.8.0 polish tasks — DONE 2026-12-15 to 2026-12-16
+
+Five polish tasks after v1.7.1, each with its verification file. #47 and
+#49 above were closed by tasks 3 and 5.
+
+### Loudness limiter rollout — DONE 2026-12-15
+
+The look-ahead limiter is on for lagrange l4, waves ripple and images
+hsb, and stays off with a console sentence and a README section for
+relativity chirp and montecarlo sweep (rule: at most 3 dB of reduction
+and 1 dB of contrast change). See docs/VERIFICATION_loudness_limiter_rollout.md.
+
+### `simulation.seed` for every app with random draws — DONE 2026-12-15
+
+21 apps take `simulation.seed`, print it and seed once; the per-app seed
+keys are gone; library code draws inside `BlockRandom`; the speech tier
+no longer takes a draw. Same seed, byte-identical WAV, GIF and CSV (106 of
+106 files). See docs/VERIFICATION_determinism.md.
+
+### EventLayer markers as noise clicks — DONE 2026-12-15
+
+Closes #47. Apex, crossing and approach markers are band-limited noise,
+so they share no pitch with any data tone; events after the end of the
+audio no longer pile up on the last sample. See
+docs/VERIFICATION_polish_markers.md, section 1.
+
+### waves GIFs at their intended size — DONE 2026-12-15
+
+ripple.gif 280 x 280 px (was 60 x 60), interference.gif 480 x 240 px
+(was 80 x 40). See docs/VERIFICATION_polish_markers.md, section 3.
+
+### asteroids' closest-approach tone and scattering's periapsis click — DONE 2026-12-16
+
+EventLayer has an `"approach"` detector, so asteroids' tone sounds;
+scattering's apex column is `Log[rMax/r]`, so its periapsis click is
+found. See docs/VERIFICATION_polish_task4.md, sections 1 and 2.
+
+### ExportPNG timestamps — DONE 2026-12-16
+
+`ExportPNG` drops the `eXIf` and Creation Time chunks, so a PNG is
+byte-identical across runs. See docs/VERIFICATION_polish_task4.md, section 3.
+
+### NormalizeToLoudness correction passes and the lorenz limiter — DONE 2026-12-16
+
+Up to three correction passes bring a file within 0.01 LU of the target
+(lagrange l4: -16.927 to -17.000 LUFS); the lorenz limiter is off with a
+stated reason (10.11 dB of reduction on the default run). The loudness
+line says "aimed at -17 LUFS" when the peak ceiling stops the gain short
+(v1.8.0 consolidation). See docs/VERIFICATION_polish_task4.md, sections 4
+and 5, and docs/VERIFICATION_release_v1.8.0.md.
+
+### EventLayer event timing and density cap — DONE 2026-12-16
+
+Closes #49. See #49 above and docs/VERIFICATION_event_timing.md.
 
 ---
 
@@ -334,6 +385,17 @@ envelope floor).
 ---
 
 ## Resolved
+
+### v1.8.0 consolidation: release notes, archival, badge — Fixed in v1.8.0
+
+**Fixed:** `RELEASE_NOTES_v1.8.0.md` written in the v1.7.0 style (loudness,
+determinism, markers, fixes, the WAVs that changed since v1.7.1), every
+number citing its verification file; `docs/RELEASE_NOTES_v1.8.0_EVIDENCE.md`
+maps sections to files. `RELEASE_NOTES_v1.7.0.md` and
+`RELEASE_NOTES_v1.7.1.md` moved to `docs/archive/`; README badge 1.8.0. The
+loudness line says "aimed at" when the peak ceiling stopped the gain
+short. The five polish tasks are marked done above; #48 and #50 stay open.
+See docs/VERIFICATION_release_v1.8.0.md.
 
 ### v1.4.0 consolidation, Part C: release notes, archival, badge link — Fixed in v1.4.0
 

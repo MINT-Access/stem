@@ -12,4 +12,4 @@ Second, `tools/make_presentation_video.wl` shrinks a title that is too
 wide for its band until it keeps 40 px on each side, where before it was
 cut off without a message; it prints the size used, and warns if the
 title reaches the smallest size, 48 px. The measurements and test runs
-are in [docs/VERIFICATION_release_v1.7.1.md](docs/VERIFICATION_release_v1.7.1.md).
+are in [docs/VERIFICATION_release_v1.7.1.md](../VERIFICATION_release_v1.7.1.md).

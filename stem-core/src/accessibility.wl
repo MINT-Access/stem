@@ -108,15 +108,22 @@ STEMDescribeGIF[filePath_String, nFrames_Integer, fps_?NumericQ] :=
    as dynamical's loudness line:
      "  Loudness: the WAV was normalised to -17 LUFS and measures -17.02
       LUFS integrated, with a peak of -1.13 dBFS."
-   targetLUFS is the target the app normalised to. Returns
-   <|"lufs", "peakDB"|>. *)
+   targetLUFS is the target the app normalised to. When the WAV measures
+   more than 0.05 LU below it (the peak ceiling stopped the gain short,
+   as in lorenz mode), the sentence says "was aimed at" instead of "was
+   normalised to" (the threshold STEMLoudnessShortfallLine uses):
+     "  Loudness: the WAV was aimed at -17 LUFS and measures -21.92 LUFS
+      integrated, with a peak of -0.26 dBFS."
+   Returns <|"lufs", "peakDB"|>. *)
 STEMLoudnessLine[wavPath_String, targetLUFS_?NumericQ] :=
   Module[{data, sr, lufs, peak},
     data = Import[wavPath, "Data"]; sr = Import[wavPath, "SampleRate"];
     If[VectorQ[data], data = {data}];
     lufs = MeasureIntegratedLoudness[data, sr];
     peak = 20.0 * Log10[Max[Abs[Flatten[data]]]];
-    Print["  Loudness: the WAV was normalised to ", FmtDec[targetLUFS, 1],
+    Print["  Loudness: the WAV was ",
+          If[NumericQ[lufs] && lufs < targetLUFS - 0.05, "aimed at ", "normalised to "],
+          FmtDec[targetLUFS, 1],
           " LUFS and measures ", FmtDec[lufs, 2], " LUFS integrated, with a peak of ",
           FmtDec[peak, 2], " dBFS."];
     <|"lufs" -> lufs, "peakDB" -> peak|>
