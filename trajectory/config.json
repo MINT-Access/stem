@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "app": "trajectory",
+  "description": "A measured or simulated time series of a point moving in up to three directions, from a CSV or an Abaqus XY report",
+
+  "simulation": {
+    "mode": "voices",
+    "trajectory": {
+      "file": "synthetic",
+      "columns": ["t", "x", "y", "z"],
+      "units": "m",
+      "time_units": "s",
+      "free_from": null,
+      "interpolation_order": 3
+    },
+    "speech": {
+      "language": "en"
+    }
+  },
+
+  "sonification": {
+    "seconds_per_second": 1.0,
+    "trajectory": {
+      "scale": "common",
+      "equal_loudness": true,
+      "voices": {
+        "centres_hz": [220, 330, 440],
+        "pans": [-0.8, 0.0, 0.8]
+      },
+      "point": {
+        "reference_db": -20
+      }
+    },
+    "events": {
+      "max_events": 0,
+      "min_spacing_seconds": 0.25
+    }
+  },
+
+  "animation": {
+    "fps": 5
+  }
+}

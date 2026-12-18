@@ -3,7 +3,7 @@
 (* ================================================================
    demo.wl  —  STEM project showcase and regression test
 
-   Runs all 33 apps with their most compelling presets, collects
+   Runs all 34 apps with their most compelling presets, collects
    all outputs into demo/, and writes demo/demo-report.md.
 
    Each app is loaded inline via Get+Block rather than spawning
@@ -486,6 +486,18 @@ $demoApps = {
                    "average distance from the origin, its climb visibly slowing over time " <>
                    "\[LongDash] displacement growing as the square root of time, not linearly, the " <>
                    "same running-sum-of-random-steps setup as clt/, here embodied in real 2D space"
+  |>,
+  <|
+    "name"      -> "trajectory",
+    "preset"    -> "voices mode, built-in test signal (three damped oscillations, an earthquake-like response)",
+    "cliArgs"   -> {"main.wl"},
+    "expected"  -> {"output/voices_synthetic_audio.wav",
+                    "output/voices_synthetic.gif",
+                    "output/voices_synthetic_data.csv"},
+    "listenFor" -> "Data from a file rather than from a model: three tones, left, centre and right, one " <>
+                   "for each direction of a point's motion. They rest on 220, 330 and 440 Hz, then swing " <>
+                   "up and down with the displacement, the centre tone a quarter period behind the left " <>
+                   "one and the right tone half a period behind, and the swings die away"
   |>
 };
 
@@ -853,7 +865,7 @@ If[!$checkOnly,
 
   dl["# STEM Demo"]; dl[""];
   dl["This directory contains outputs from a single run of `../demo.wl`,"];
-  dl["which exercises all 33 STEM apps with their most scientifically and"];
+  dl["which exercises all 34 STEM apps with their most scientifically and"];
   dl["acoustically compelling presets."]; dl[""];
   dl["Generated: " <> DateString[]]; dl[""];
   dl["## Contents"]; dl[""];
@@ -1023,6 +1035,11 @@ If[!$checkOnly,
   dl["   Sachs-Wolfe plateau give way to the first acoustic peak (l\[TildeEqual]220),"];
   dl["   then the second and third harmonics fading into the Silk damping tail."];
   dl["   The oldest light in the universe \[LongDash] the Big Bang's afterglow."]; dl[""];
+  dl["34. **trajectory** \[LongDash] `voices_synthetic_audio.wav`"];
+  dl["   A time series read from a file: a point moving in three directions, here the"];
+  dl["   built-in earthquake-like test signal. One tone per direction, left, centre and"];
+  dl["   right; pitch follows displacement. Hear the three tones swing one after the"];
+  dl["   other, a quarter period apart, and settle back to rest."]; dl[""];
   dl["## Playing audio"]; dl[""];
   dl["From the project root (" <> DemoPlatformName[] <> "):"]; dl[""];
   dl[DemoPlayFence[]];
@@ -1060,6 +1077,7 @@ If[!$checkOnly,
   dl[DemoPlayLine["demo/mandelbrot/output/mandelbrot_mandelbrot.wav"]];
   dl[DemoPlayLine["demo/relativity/output/chirp.wav"]];
   dl[DemoPlayLine["demo/cosmology/output/cmb_spectrum_audio.wav"]];
+  dl[DemoPlayLine["demo/trajectory/output/voices_synthetic_audio.wav"]];
   dl["```"]; dl[""];
   dl["These commands are for " <> DemoPlatformName[] <> ". On macOS use `afplay <file>`, " <>
      "on Linux `aplay <file>`, in Windows PowerShell " <>

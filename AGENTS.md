@@ -27,6 +27,7 @@ Per-project AGENTS files:
 - [`resonance/AGENTS.md`](resonance/AGENTS.md)
 - [`fluid/AGENTS.md`](fluid/AGENTS.md)
 - [`oscillator/AGENTS.md`](oscillator/AGENTS.md)
+- [`trajectory/AGENTS.md`](trajectory/AGENTS.md)
 
 ---
 
@@ -57,6 +58,7 @@ stem/
   resonance/        Orbital resonance (Galilean 4:2:1 Laplace resonance, Kirkwood gaps, Cassini Division)
   fluid/            Karman vortex street (vortex shedding, Strouhal sweep, flag flutter)
   oscillator/       Driven damped pendulum (iterate, sweep, divergence, lyapunov: period doubling, bifurcation diagram, Feigenbaum, Lyapunov exponents, Taylor ch. 12 checks)
+  trajectory/       A time series of a point moving in up to three directions, from a file (CSV or Abaqus XY report; voices, point; built-in earthquake-like test signal)
   config/           Global config defaults (config.json)
   docs/             Workflow guides
 ```
@@ -150,6 +152,10 @@ wolframscript -file oscillator/main.wl -- --simulation.mode=sweep             # 
 wolframscript -file oscillator/main.wl -- --simulation.mode=sweep --simulation.oscillator.sweep.preset=overview   # sweep presets: cascade overview talk
 wolframscript -file oscillator/main.wl -- --simulation.mode=divergence        # two pendulums 1e-4 apart, chaos (presets: chaos window rolling period2 linear)
 wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov          # lambda1, lambda2 over gamma, cascade (presets: cascade talk overview)
+wolframscript -file trajectory/main.wl                                   # voices, built-in test signal (default)
+wolframscript -file trajectory/main.wl -- --simulation.mode=point        # one voice: pan, pitch, loudness; clicks at the extremes
+wolframscript -file trajectory/main.wl -- --simulation.trajectory.file=run.rpt '--simulation.trajectory.columns=["X","U1","U2","U3"]'   # CSV or Abaqus XY report
+wolframscript -file trajectory/main.wl -- --simulation.speech.language=de   # German narration (Anna on macOS; English elsewhere)
 ```
 
 `asteroids/main.wl` and `asteroids/experiment.wl` accept `[-- YYYY-MM-DD YYYY-MM-DD [Scale]]`.
@@ -190,6 +196,7 @@ wolframscript -file scattering/tests/test_model.wl
 wolframscript -file resonance/tests/test_model.wl
 wolframscript -file fluid/tests/test_model.wl
 wolframscript -file oscillator/tests/test_oscillator.wl
+wolframscript -file trajectory/tests/test_trajectory.wl
 wolframscript -file stem-core/tests/test_gifsync.wl
 wolframscript -file stem-core/tests/test_loudness.wl
 wolframscript -file stem-core/tests/test_events.wl
@@ -367,7 +374,7 @@ All code must run correctly via `wolframscript -file` with no display server.
 
 ## Demo script (demo.wl)
 
-`demo.wl` at the repo root runs all 33 apps with their most compelling presets and
+`demo.wl` at the repo root runs all 34 apps with their most compelling presets and
 collects every output into `demo/<appname>/`. It also writes `demo/demo-report.md`
 (machine-readable run report) and `demo/README.md` (listening guide).
 
@@ -425,6 +432,14 @@ pitch/pan/volume by hand rather than via `SonifyTrajectory`. `scattering` and
 mechanics apps; `fluid` joins `waves` as a continuum-mechanics app (both solve a
 field/flow problem rather than a single-body orbit).
 
+`trajectory` is the one app whose trajectory comes from a file (a CSV or an Abaqus
+XY report) rather than from a model. It calls the three layers and `MixLayers`
+directly, as pendulum's double mode does, but computes the mapping itself (pitch
+exponential in displacement around a centre tone, stereo position 0 at rest) and
+gives `SpatialLayer` a trajectory `{t, pan, Hz, 0, dB}` whose config ranges are the
+columns' own ranges, so the layer returns them unchanged and `MixLayers` renders
+them; see `trajectory/AGENTS.md` design decision 1.
+
 **Spatial-field-based** (`HilbertTraversalOrder` from `stem-core/src/hilbert.wl`):
 images, cosmology, hydrogen (`orbitals` mode only). A 2D spatial field (an image, a
 sky temperature map, or a quantum orbital's cross-section) is visited in Hilbert
@@ -473,7 +488,7 @@ the complete list of simplifications.
 
 ## Spoken audio generation
 
-Every narrated app (22 of them) gets its spoken audio from one stem-core
+Every narrated app (23 of them) gets its spoken audio from one stem-core
 helper, `STEMSpeakToBuffer[text, sampleRate]` (`stem-core/src/speech.wl`):
 `SpeechSynthesize[]` first on every platform, then the platform tool (macOS
 `say` + `afconvert`, Linux `espeak-ng`/`espeak`, Windows PowerShell
@@ -491,6 +506,13 @@ says whether a tier can speak; `STEM_SPEECH=platform|synthesize|off` forces a
 tier (or none) for testing. This is distinct from `STEMSay[text]` (stem-core), which is a
 *console-only* announcement (spoken via the OS's TTS command when
 `STEM_SPEAK=1`, otherwise just printed) — it never produces WAV file content.
+
+Narration is English everywhere except `trajectory/`, which accepts
+`simulation.speech.language=de`: German sentences, spoken by a German `say` voice
+chosen by name (Anna) on macOS through the same stem-core path, and the English
+sentences and voice with one console sentence on Windows and Linux. The mechanism
+is kept to that app; `trajectory/AGENTS.md` decision 8 lists what a general one in
+stem-core would need.
 
 ## Sanity check pattern
 
