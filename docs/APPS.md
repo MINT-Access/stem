@@ -139,7 +139,9 @@ wolframscript -file lorenz/main.wl -- --simulation.mode=maxima                  
 The three chaos modes (`divergence`, `lyapunov`, `maxima`) share the sound
 of `dynamical` and `oscillator`, speak an intro and an outro (the outro gives
 each check result in one sentence), and exit with code 1 if one of their
-ten checks fails. They use σ = 10, b = 8/3 and start from (1, 1, 1).
+ten checks fails. They use σ = 10, b = 8/3 and start from (1, 1, 1); in
+`divergence` mode one solution first runs for 20 time units, and δ is
+applied at the point it has reached.
 
 **Key config keys (`lorenz/config.json`):**
 
@@ -159,6 +161,7 @@ ten checks fails. They use σ = 10, b = 8/3 and start from (1, 1, 1).
 | `sonification.pitch.max_hz` | `1200` | Highest note frequency |
 | `simulation.lorenz.divergence_preset` | `"classic"` | `classic` (ρ 28, δ 1e-6), `close` (ρ 28, δ 1e-9), `stable` (ρ 20, δ 1e-6); `custom` reads `divergence_rho` and `divergence_delta` |
 | `simulation.lorenz.divergence_time` | `40.0` | Time units integrated in divergence mode |
+| `simulation.lorenz.divergence_transient` | `20.0` | Time units one solution runs from (1, 1, 1) before δ is applied, so the pair starts on the attractor; `0` starts the pair at (1, 1, 1) |
 | `simulation.lorenz.divergence_check_pairs` | `20` | Pairs on the attractor averaged by check 1 |
 | `simulation.lorenz.lyapunov_preset` | `"sweep"` | `sweep` (ρ 0 to 30, step 0.1), `talk` (ρ 20 to 30, step 0.05); `custom` reads `lyapunov_rho_start`, `lyapunov_rho_end`, `lyapunov_rho_step` |
 | `simulation.lorenz.lyapunov_transient` / `lyapunov_average` | `100.0` / `1000.0` | Time units discarded and averaged at each ρ |
@@ -169,7 +172,7 @@ ten checks fails. They use σ = 10, b = 8/3 and start from (1, 1, 1).
 | `sonification.lorenz.separation_top` | `20.0` | Distance at which the separation voice reaches 880 Hz and the 1320 Hz marker sounds |
 | `sonification.lorenz.lyapunov_seconds_per_step` | `0.2` | Lyapunov mode: seconds per step of ρ |
 | `sonification.lorenz.lyapunov_reference_hz` / `lyapunov_octaves_per_unit` / `lyapunov_floor` | `220` / `1.0` / `-0.5` | The λ1 tone: reference at λ1 = 0, octaves per unit, lowest λ1 sounded |
-| `sonification.lorenz.lyapunov_announcements` | `true` | Speak "fixed point exchange" (ρ = 1) and "chaos" (ρ_H = 24.74) |
+| `sonification.lorenz.lyapunov_announcements` | `true` | Speak "fixed point exchange" (ρ = 1), "chaos" (the first grid step with λ1 > 0.01; 23.8 from (1, 1, 1)) and "fixed points lose stability" (ρ_H = 24.74) |
 | `sonification.lorenz.notes_per_second` / `maxima_low_hz` / `maxima_max_notes` | `4` / `220` / `0` | Maxima mode: note rate, pitch of the smallest maximum (the largest is two octaves higher), number of maxima played (0 = all) |
 | `animation.fps` | `10` | Frame rate of the divergence GIF |
 | `audio.limiter` | `{"enabled": false, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter, off: on the default run it took 10.1 dB of reduction and 6.7 dB of contrast (rule: 3 dB / 1 dB), so lorenz mode stays near -21.9 LUFS and says why; `--audio.limiter.enabled=true` turns it on for lorenz mode |

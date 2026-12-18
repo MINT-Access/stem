@@ -177,6 +177,20 @@ $TitleTextColor = White;
 
 TitleBandFraction = 0.16;
 
+(* DecodeCommandLineText — a command-line argument as text. On macOS
+   and Linux wolframscript hands $ScriptCommandLine over byte by byte, so
+   a UTF-8 title arrives with one character per byte ("\[Rho]" as the two
+   characters 207, 129) and would be drawn as such. If every character
+   code is below 256, at least one is above 127 and the codes are valid
+   UTF-8, they are decoded; anything else (plain ASCII, text that is
+   already Unicode, Latin-1 that is not UTF-8) is returned unchanged. *)
+DecodeCommandLineText[text_String] :=
+  Module[{codes = ToCharacterCode[text], decoded},
+    If[codes === {} || Max[codes] < 128 || Max[codes] > 255, Return[text]];
+    decoded = Quiet[Check[FromCharacterCode[codes, "UTF-8"], $Failed]];
+    If[StringQ[decoded] && ToCharacterCode[decoded, "UTF-8"] === codes && FreeQ[ToCharacterCode[decoded], 65533], decoded, text]
+  ];
+
 (* RenderTitleBand — the band with the title at one font size. *)
 RenderTitleBand[title_String, targetW_Integer, titleBandH_Integer, fontSize_Integer] :=
   Rasterize[

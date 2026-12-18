@@ -46,7 +46,7 @@ wolframscript -file main.wl -- --simulation.mode=divergence --simulation.lorenz.
 wolframscript -file main.wl -- --simulation.mode=lyapunov                                               # sweep, rho 0..30
 wolframscript -file main.wl -- --simulation.mode=lyapunov --simulation.lorenz.lyapunov_preset=talk      # rho 20..30
 wolframscript -file main.wl -- --simulation.mode=maxima                                                 # the Lorenz map
-wolframscript -file experiments.wl         # all six chaos runs, 7.4 min
+wolframscript -file experiments.wl         # all six chaos runs, about 8 min
 
 # Tests
 wolframscript -file tests/test_model.wl
@@ -197,26 +197,37 @@ and `oscillator/`. Each speaks an intro (what is heard) and an outro (what
 happened, then each check result in one sentence), uses σ = 10, b = 8/3 and
 starts from (1, 1, 1).
 
-**`divergence`** — two solutions from (1, 1, 1) and (1, 1, 1 + δ), 40 time
-units at 0.5 s each. Left channel: the first solution; right channel: the
-second, each with lorenz mode's pitch (y over 80–1200 Hz). Centre: a tone
-for the logarithm of their distance, 220 Hz at δ and 880 Hz at 20, with a
-1320 Hz marker when the distance first exceeds 20.
+**`divergence`** — two solutions δ apart in z, 40 time units at 0.5 s
+each. One solution first runs from (1, 1, 1) for a transient of 20 time
+units (`simulation.lorenz.divergence_transient`), so that the pair starts
+on the attractor; δ is applied at the point it has reached, and that is
+t = 0. Left channel: the first solution; right channel: the second, each
+with lorenz mode's pitch (y over 80–1200 Hz). Centre: a tone for the
+logarithm of their distance, 220 Hz at δ and 880 Hz at 20, with a 1320 Hz
+marker when the distance first exceeds 20. The slope heard in the run (the
+envelope slope of ln distance) is printed and spoken against the largest
+Lyapunov exponent, λ1 = 0.9056.
 
-| Preset | ρ | δ | Distance exceeds 1 at | exceeds 20 at | Envelope slope |
-|---|---|---|---|---|---|
-| `classic` | 28 | 1e-6 | t = 21.595 | t = 26.715 | 0.5408 |
-| `close` | 28 | 1e-9 | t = 31.215 | t = 34.385 | 0.6595 |
-| `stable` | 20 | 1e-6 | never | never | −0.1485 |
+| Preset | ρ | δ | Distance exceeds 1 at | exceeds 20 at | Envelope slope | Against λ1 = 0.9056 |
+|---|---|---|---|---|---|---|
+| `classic` | 28 | 1e-6 | t = 13.51 | t = 16.61 | 0.8959 | 0.0097 below |
+| `close` | 28 | 1e-9 | t = 19.8 | t = 23.485 | 0.973 | 0.0674 above |
+| `stable` | 20 | 1e-6 | never | never | −0.1551 | (no growth) |
+
+Without the transient (`divergence_transient` 0) the pair starts at
+(1, 1, 1), off the attractor, and the slopes are 0.5408 and 0.6595.
 
 **`lyapunov`** — the three Lyapunov exponents over ρ (Benettin's method,
 three tangent vectors, QR every 0.1 time units, transient 100, average
 1000). A steady 220 Hz tone is λ = 0; the gliding tone is λ1, an octave per
 unit. Presets `sweep` (ρ 0 to 30, step 0.1, 60 s) and `talk` (ρ 20 to 30,
-step 0.05, 40 s). The sweep says "fixed point exchange" at ρ = 1 and
-"chaos" at the Hopf value ρ_H = 24.74. From (1, 1, 1) the tone already
-jumps at ρ = 23.8: below 24.06 the fixed points are the only attractors,
-but the chaotic transient outlasts the run.
+step 0.05, 40 s). The sweep says "fixed point exchange" at ρ = 1,
+"chaos" at the first grid step where λ1 exceeds 0.01, and "fixed points
+lose stability" at the Hopf value ρ_H = 24.74. From (1, 1, 1) "chaos"
+comes at ρ = 23.8, where the tone jumps, before ρ_H: below 24.06 the
+fixed points are the only attractors, but the chaotic transient outlasts
+the run. The two bifurcations of the fixed points have a 660 Hz marker,
+chaos a 440 Hz one.
 
 **`maxima`** — the Lorenz map. The 666 successive maxima of z over 500 time
 units at ρ = 28, one note each at 4 notes per second, 220 Hz for the
@@ -229,7 +240,7 @@ Ten checks, printed `[PASS]`/`[FAIL]`; a failure exits with code 1:
 | # | Mode | What | Measured |
 |---|---|---|---|
 | 1 | divergence | growth rate of ln(distance), mean over 20 pairs on the attractor, 0.90 ± 0.1 | 0.8747 |
-| 2 | divergence | at ρ = 20 the distance decays | 1e-6 → 2.12e-8 |
+| 2 | divergence | at ρ = 20 the distance decays (after the transient of 20) | 1e-6 → 1.97e-9 |
 | 3 | lyapunov | λ1 + λ2 + λ3 = −13.6667 within 1e-3 at every ρ | 6.4e-6 |
 | 4 | lyapunov | ρ < 1: the exponents are the origin's eigenvalues within 1e-3 | 8.4e-7 |
 | 5 | lyapunov | λ1(28) = 0.9056 ± 0.01, λ2(28) = 0 ± 0.01 (10000 time units) | 0.9046, 0.0000 |
@@ -241,7 +252,8 @@ Ten checks, printed `[PASS]`/`[FAIL]`; a failure exits with code 1:
 
 Design decisions and the three places where a check differs from its
 one-line description (1, 6, 8): `AGENTS.md`, "Chaos modes"; all measured
-values: `VERIFICATION_chaos_modes.md`.
+values: `VERIFICATION_chaos_modes.md` and, for the divergence transient
+and the spoken words of the sweep, `VERIFICATION_chaos_modes_2.md`.
 
 ## Project structure
 

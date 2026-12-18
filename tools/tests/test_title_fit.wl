@@ -54,6 +54,19 @@ With[{f = FitTitleBand[StringRepeat["cascade ", 15], 1080, band]},
     !f["fits"] && f["atFloor"] && f["fontSize"] === 48 && ImageDimensions[f["image"]] === {1080, band}]];
 AssertTrue["an empty title is accepted", FitTitleBand["", 1080, band]["fits"]];
 
+Print["-- Non-ASCII title from the command line --"];
+With[{rho = FromCharacterCode[961], sup = FromCharacterCode[{8315, 8310}]},
+  AssertTrue["UTF-8 bytes (one character per byte) are decoded: rho, superscript minus six",
+    DecodeCommandLineText[FromCharacterCode[{207, 129}]] === rho &&
+    DecodeCommandLineText["10" <> FromCharacterCode[{226, 129, 187, 226, 129, 182}] <> " apart"] === "10" <> sup <> " apart"];
+  AssertTrue["ASCII, text that is already Unicode, and Latin-1 that is not UTF-8 are left alone",
+    DecodeCommandLineText["Double Pendulum"] === "Double Pendulum" && DecodeCommandLineText["a " <> rho] === "a " <> rho &&
+    DecodeCommandLineText["caf" <> FromCharacterCode[233]] === "caf" <> FromCharacterCode[233] && DecodeCommandLineText[""] === ""];
+  AssertTrue["the decoded title is one glyph per character: narrower than its undecoded bytes",
+    With[{t = "Lorenz: the Lyapunov exponent against "},
+      TitleBandMargins[RenderTitleBand[t <> rho, 1920, band, 73]][[1]] >
+      TitleBandMargins[RenderTitleBand[t <> FromCharacterCode[{207, 129}], 1920, band, 73]][[1]]]]];
+
 Print[""];
 Print["Results: ", passed, " passed, ", failed, " failed."];
 If[failed > 0, Exit[1], Exit[0]];

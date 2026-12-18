@@ -53,7 +53,8 @@ ExportSonification[solution_List, params_Association,
 
 (* ── Divergence mode ─────────────────────────────────────────────── *)
 
-(* Trajectory A hard left, trajectory B hard right, each with lorenz
+(* Trajectory A (from the point reached after the transient) hard left,
+   trajectory B (delta higher in z) hard right, each with lorenz
    mode's pitch mapping (stem-core SpatialLayer as lorenz mode sets it):
    pitch linear in y between sonification.pitch.min_hz and max_hz (80 and
    1200 Hz), volume from the speed over -24..0 dB. The y range and the
@@ -112,26 +113,42 @@ SonifyLorenzDivergence[pair_Association, an_Association, secondsPerUnit_?Numeric
 (* dynamical's lyapunov sound (stem-core STEMLyapunovTones): a reference
    tone at refHz (lambda = 0) and the lambda1 tone refHz * 2^(lambda1 *
    octavesPerUnit), gliding through the grid; lambda1 below `floor`
-   sounds at the floor. Words and markers at the two bifurcations of the
-   fixed points, at their exact values of rho (as dynamical places its
-   markers), each at the first grid step at or past the value: rho = 1,
-   the pitchfork ("fixed point exchange", the 660 Hz marker of the other
-   apps' first bifurcation), and rho_H = 24.7368, the Hopf bifurcation
-   ("chaos", their 440 Hz chaos marker). *)
+   sounds at the floor. Three words, each with a marker:
+   - the two bifurcations of the fixed points, at their exact values of
+     rho (as dynamical places its markers), each at the first grid step
+     at or past the value, both with the 660 Hz marker of the other apps'
+     first bifurcation: rho = 1, the pitchfork ("fixed point exchange"),
+     and rho_H = 24.7368, the Hopf bifurcation ("fixed points lose
+     stability");
+   - "chaos", with the other apps' 440 Hz chaos marker, where the tone
+     itself says so: the first grid step at which the sweep's lambda1
+     exceeds 0.01 (LorenzFirstChaosStep). From (1, 1, 1) that is rho =
+     23.8, below rho_H, because the run is still in transient chaos
+     there (check 6). Until task 2 the word sat at rho_H, 2 s (sweep) or
+     3.8 s (talk) after the tone had jumped. *)
 $lorenzSweepMarkers = <|
   "fixed_point_exchange" -> <|"freq" -> 660.0, "dur" -> 0.08, "text" -> "fixed point exchange"|>,
-  "chaos_onset"          -> <|"freq" -> 440.0, "dur" -> 0.12, "text" -> "chaos"|>|>;
+  "chaos_onset"          -> <|"freq" -> 440.0, "dur" -> 0.12, "text" -> "chaos"|>,
+  "hopf"                 -> <|"freq" -> 660.0, "dur" -> 0.08, "text" -> "fixed points lose stability"|>|>;
 
-(* LorenzAnnouncementPlan — the words whose rho lies inside the grid,
-   in order: <|"step", "text", "key", "value"|>. *)
-LorenzAnnouncementPlan[rhos_List] :=
-  Module[{values = <|"fixed_point_exchange" -> 1.0, "chaos_onset" -> LorenzHopfRho[LorenzChaosParams[28.0]]|>},
-    DeleteMissing[KeyValueMap[
-      Function[{key, v},
-        If[First[rhos] - 10^-9 <= v <= Last[rhos] + 10^-9,
-          <|"step" -> FirstPosition[rhos, r_ /; r >= v - 10^-9, {Length[rhos]}, {1}][[1]],
-            "text" -> $lorenzSweepMarkers[key]["text"], "key" -> key, "value" -> v|>,
-          Missing[]]], values]]
+(* LorenzAnnouncementPlan — the words of a sweep, in the order of their
+   steps: <|"step", "text", "key", "value"|>. "value" is the rho the word
+   belongs to: 1, the grid rho of the first step with lambda1 > 0.01,
+   and rho_H. A bifurcation outside the grid has no word; neither has
+   "chaos" when lambda1 never exceeds 0.01. *)
+LorenzAnnouncementPlan[rhos_List, lambda1_List] :=
+  Module[{atValue, iChaos = LorenzFirstChaosStep[lambda1], entries},
+    atValue[key_, v_] :=
+      If[First[rhos] - 10^-9 <= v <= Last[rhos] + 10^-9,
+        <|"step" -> FirstPosition[rhos, r_ /; r >= v - 10^-9, {Length[rhos]}, {1}][[1]],
+          "text" -> $lorenzSweepMarkers[key]["text"], "key" -> key, "value" -> v|>,
+        Missing[]];
+    entries = {atValue["fixed_point_exchange", 1.0],
+      If[IntegerQ[iChaos],
+        <|"step" -> iChaos, "text" -> $lorenzSweepMarkers["chaos_onset"]["text"], "key" -> "chaos_onset",
+          "value" -> rhos[[iChaos]]|>, Missing[]],
+      atValue["hopf", LorenzHopfRho[LorenzChaosParams[28.0]]]};
+    SortBy[DeleteMissing[entries], {#["step"] &}]   (* list form: equal steps keep this order *)
   ];
 
 SonifyLorenzLyapunov[rhos_List, lambda1_List, floor_?NumericQ, secondsPerStep_?NumericQ, refHz_?NumericQ,

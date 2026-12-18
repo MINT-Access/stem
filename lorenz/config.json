@@ -10,7 +10,7 @@
     "timestep": 0.005,
     "lorenz":   { "sigma": 10.0, "rho": 28.0, "beta": 2.6667, "preset": "", "transient_seconds": 5.0,
       "divergence_preset": "classic", "divergence_rho": 28.0, "divergence_delta": 0.000001,
-      "divergence_time": 40.0, "divergence_check_pairs": 20,
+      "divergence_time": 40.0, "divergence_transient": 20.0, "divergence_check_pairs": 20,
       "lyapunov_preset": "sweep", "lyapunov_rho_start": 0.0, "lyapunov_rho_end": 30.0, "lyapunov_rho_step": 0.1,
       "lyapunov_transient": 100.0, "lyapunov_average": 1000.0, "lyapunov_renormalise_every": 0.1,
       "lyapunov_substeps": 20, "lyapunov_check_average": 10000.0,

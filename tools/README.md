@@ -161,7 +161,10 @@ visual polish. Concretely:
    `linkedin`), the size is reduced until it fits, measured on the
    rendered text; the CLI prints the size used and the margins. The
    smallest size is 48 px: if the title reaches it, the video is still
-   written, with a warning that says whether the title fits.
+   written, with a warning that says whether the title fits. A title
+   with non-ASCII characters (`10⁻⁶`, `ρ`) can be typed as such: on macOS
+   and Linux it reaches the script as UTF-8 bytes, and
+   `DecodeCommandLineText` turns them back into characters.
    Tests: `tools/tests/test_title_fit.wl`.
 5. **Mux + verify.** Frames are muxed with the WAV and the final
    duration is checked against the source audio.

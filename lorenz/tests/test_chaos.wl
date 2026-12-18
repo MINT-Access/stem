@@ -150,16 +150,31 @@ Print[""];
 
 (* -- Checks 1-2 at reduced length -------------------------------------- *)
 Print["-- Divergence (checks 1-2) --"];
-Module[{c1 = DivergenceRateCheck[8], c2 = DivergenceDecayCheck[], pair, an, st},
+Module[{c1 = DivergenceRateCheck[8], c2 = DivergenceDecayCheck[], pair, an, st, p28 = LorenzChaosParams[28.0], p20 = LorenzChaosParams[20.0], s28, s20, off},
   AssertTrue["check 1 with 8 pairs: every pair grows, mean slope between 0.7 and 1.1", c1["n"] === 8 && 0.7 < c1["mean"] < 1.1];
-  AssertTrue["check 2: at rho = 20 the distance ends below its start with a negative slope", c2["pass"] && c2["end"] < 10^-7];
-  pair = LorenzPairRuns[LorenzChaosParams[28.0], 10^-6, 40.0];
+  AssertTrue["check 2: at rho = 20, after the transient of 20, the distance ends below its start with a negative slope",
+    c2["pass"] && c2["end"] < 10^-7 && c2["transient"] == 20.0];
+  AssertTrue["check 2 without a transient is the pair from (1, 1, 1) and also decays",
+    With[{c = DivergenceDecayCheck[0.0]}, c["pass"] && c["transient"] == 0.0 && c["max"] > 2 10^-6]];
+  s28 = LorenzTransientStart[p28, 20.0]; s20 = LorenzTransientStart[p20, 20.0];
+  AssertTrue["the transient is 20 time units by default; a transient of 0 gives the start itself",
+    $lorenzDivergenceTransient == 20.0 && LorenzTransientStart[p28, 0.0] === {1.0, 1.0, 1.0} && LorenzTransientStart[p28, 0.0, {2, 3, 4}] === {2.0, 3.0, 4.0}];
+  AssertTrue["after 20 time units the solution is the flow from (1, 1, 1) at t = 20, on the attractor at rho = 28 and within 0.6 of C+ or C- at rho = 20",
+    Max[Abs[s28 - Through[LorenzFlow[p28, {1.0, 1.0, 1.0}, 25.0][20.0]]]] < 10^-3 && 5 < s28[[3]] < 48 && Abs[s28[[1]]] < 20 &&
+    Min[Norm[s20 - LorenzFixedPoint[p20]], Norm[s20 - {-1, -1, 1} LorenzFixedPoint[p20]]] < 0.6];
+  pair = LorenzPairRuns[p28, 10^-6, 40.0, s28];
   an = LorenzPairAnalysis[pair];
-  AssertTrue["classic pair: the distance starts at 1e-6, exceeds 1 between t = 15 and 30 and 20 after that",
-    Abs[First[an["d"]] - 10^-6] < 10^-12 && 15 < an["tExceed1"] < 30 && an["tTop"] > an["tExceed1"]];
+  AssertTrue["classic pair: the two solutions start at the transient's point and 1e-6 higher in z",
+    pair["start"] === s28 && Max[Abs[Through[pair["b"][0.0]] - s28 - {0.0, 0.0, 10^-6}]] < 10^-12];
+  AssertTrue["classic pair: the distance starts at 1e-6, exceeds 1 between t = 8 and 22 and 20 after that",
+    Abs[First[an["d"]] - 10^-6] < 10^-12 && 8 < an["tExceed1"] < 22 && an["tTop"] > an["tExceed1"]];
   AssertTrue["classic pair: 40 window peaks, the plateau above 10, a growth slope", Length[an["windowPeaks"]] === 40 && an["plateau"] > 10 && an["slopeKind"] === "growth"];
-  st = LorenzPairAnalysis[LorenzPairRuns[LorenzChaosParams[20.0], 10^-6, 40.0]];
-  AssertTrue["stable pair: never exceeds 1, decay slope, no levelling", MissingQ[st["tExceed1"]] && st["slopeKind"] === "decay" && st["slope"] < 0 && MissingQ[st["levelUnit"]]];
+  AssertTrue["classic pair: the heard slope is within 0.2 of lambda1 = 0.9056 (single pairs scatter by 0.1)", Abs[an["slope"] - $lorenzLambda1Reference] < 0.2];
+  off = LorenzPairAnalysis[LorenzPairRuns[p28, 10^-6, 40.0]];
+  AssertTrue["without the transient the pair from (1, 1, 1) has a slope below 0.7 and separates later", off["slope"] < 0.7 && off["tExceed1"] > an["tExceed1"] + 3];
+  st = LorenzPairAnalysis[LorenzPairRuns[p20, 10^-6, 40.0, s20]];
+  AssertTrue["stable pair: never exceeds 1, decay slope within 0.03 of the fixed point's -0.155, no levelling",
+    MissingQ[st["tExceed1"]] && st["slopeKind"] === "decay" && Abs[st["slope"] + 0.155] < 0.03 && MissingQ[st["levelUnit"]]];
   AssertTrue["the presets are classic (28, 1e-6), close (28, 1e-9), stable (20, 1e-6)",
     Keys[$lorenzDivergencePresets] === {"classic", "close", "stable"} &&
     N[Lookup[#, {"rho", "delta"}] & /@ Values[$lorenzDivergencePresets]] == {{28.0, 10^-6}, {28.0, 10^-9}, {20.0, 10^-6}}];
@@ -227,12 +242,26 @@ Module[{srT = 8000, pair, an, s, plan, ly, zm, mp},
   AssertTrue["divergence: the separation voice starts at 220 Hz and its floor is delta^2 / 20",
     Abs[STEMSeparationHz[10^-6, 10^-6, 20.0, s["floor"]] - 220.0] < 10^-9 && Abs[s["floor"] - 5 10^-14] < 10^-20 &&
     Abs[STEMSeparationHz[20.0, 10^-6, 20.0, s["floor"]] - 880.0] < 10^-9 && Abs[STEMSeparationHz[10^-20, 10^-6, 20.0, s["floor"]] - 55.0] < 10^-9];
-  plan = LorenzAnnouncementPlan[LorenzRhoGrid[0.0, 30.0, 0.1]];
-  AssertTrue["sweep: \"fixed point exchange\" at rho = 1 (step 11) and \"chaos\" at the first step past 24.7368 (rho = 24.8)",
-    plan[[All, "text"]] === {"fixed point exchange", "chaos"} && plan[[All, "step"]] === {11, 249}];
-  AssertTrue["talk: only \"chaos\", at rho = 24.75", With[{g = LorenzRhoGrid[20.0, 30.0, 0.05]},
-    With[{pl = LorenzAnnouncementPlan[g]}, Length[pl] === 1 && pl[[1, "text"]] === "chaos" && g[[pl[[1, "step"]]]] == 24.75]]];
-  AssertTrue["a grid from 2 to 10 has no word", LorenzAnnouncementPlan[LorenzRhoGrid[2.0, 10.0, 0.5]] === {}];
+  (* lambda1 as the sweep finds it from (1, 1, 1): negative up to 23.7, 0.75 from 23.8 on *)
+  l1[g_] := If[# >= 23.8 - 10^-9, 0.75, -0.03] & /@ g;
+  plan = With[{g = LorenzRhoGrid[0.0, 30.0, 0.1]}, LorenzAnnouncementPlan[g, l1[g]]];
+  AssertTrue["sweep: \"fixed point exchange\" at rho = 1 (step 11), \"chaos\" at the first step with lambda1 > 0.01 (rho = 23.8, step 239), \"fixed points lose stability\" at the first step past 24.7368 (rho = 24.8, step 249)",
+    plan[[All, "text"]] === {"fixed point exchange", "chaos", "fixed points lose stability"} && plan[[All, "step"]] === {11, 239, 249} &&
+    plan[[All, "key"]] === {"fixed_point_exchange", "chaos_onset", "hopf"} && plan[[2, "value"]] == 23.8 && Abs[plan[[3, "value"]] - 24.7368] < 10^-4];
+  AssertTrue["talk: \"chaos\" at rho = 23.8 and \"fixed points lose stability\" at rho = 24.75", With[{g = LorenzRhoGrid[20.0, 30.0, 0.05]},
+    With[{pl = LorenzAnnouncementPlan[g, l1[g]]}, pl[[All, "text"]] === {"chaos", "fixed points lose stability"} && g[[pl[[All, "step"]]]] == {23.8, 24.75}]]];
+  AssertTrue["a grid from 2 to 10 with lambda1 below 0.01 has no word; lambda1 = 0.01 exactly is not chaos",
+    With[{g = LorenzRhoGrid[2.0, 10.0, 0.5]}, LorenzAnnouncementPlan[g, ConstantArray[0.01, Length[g]]] === {}] && MissingQ[LorenzFirstChaosStep[{-1.0, 0.0, 0.01}]] &&
+    LorenzFirstChaosStep[{-1.0, 0.011, 0.5}] === 2];
+  AssertTrue["a grid that starts in chaos says \"chaos\" at its first step and nothing else",
+    With[{g = LorenzRhoGrid[26.0, 30.0, 0.5]}, With[{pl = LorenzAnnouncementPlan[g, ConstantArray[0.8, Length[g]]]}, pl[[All, "text"]] === {"chaos"} && pl[[1, "step"]] === 1]]];
+  AssertTrue["when chaos and rho_H fall on the same step, \"chaos\" comes first; both bifurcations of the fixed points have the 660 Hz marker, chaos 440 Hz",
+    With[{pl = LorenzAnnouncementPlan[{20.0, 25.0, 30.0}, {-0.1, 0.8, 0.9}]}, pl[[All, "key"]] === {"chaos_onset", "hopf"} && pl[[All, "step"]] === {2, 2}] &&
+    $lorenzSweepMarkers[#]["freq"] & /@ {"fixed_point_exchange", "chaos_onset", "hopf"} === {660.0, 440.0, 660.0}];
+  With[{g = LorenzRhoGrid[20.0, 30.0, 0.5]},
+    ly = SonifyLorenzLyapunov[g, l1[g], -0.5, 0.2, 220.0, 1.0, LorenzAnnouncementPlan[g, l1[g]], False, srT];
+    AssertTrue["lyapunov with the plan and no words: the markers change the buffer at the steps of rho = 24 (first above 0.01 on this grid) and 25",
+      ly["plan"][[All, "step"]] === {9, 11} && Length[ly["leftBuf"]] === 20 * 1600 && ly["announcements"] === {}]];
   ly = SonifyLorenzLyapunov[{0.0, 1.0, 2.0}, {-1.0, 0.0, 0.5}, -0.5, 0.2, 220.0, 1.0, {}, False, srT];
   AssertTrue["lyapunov: (n - 1) steps of 0.2 s, both channels equal, tone from the floor (155.6 Hz) to 311.1 Hz",
     Length[ly["leftBuf"]] === 3200 && ly["leftBuf"] === ly["rightBuf"] &&
@@ -252,7 +281,7 @@ Print[""];
 (* -- Narration and console formatting ---------------------------------- *)
 Print["-- Narration --"];
 Module[{an, anS, c1, c2, c, texts, f},
-  an  = <|"tExceed1" -> 21.595, "tTop" -> 26.715, "top" -> 20.0, "maxDistance" -> 46.6, "endDistance" -> 7.0|>;
+  an  = <|"tExceed1" -> 13.51, "tTop" -> 16.61, "top" -> 20.0, "maxDistance" -> 49.2, "endDistance" -> 19.7, "slope" -> 0.8959, "slopeKind" -> "growth"|>;
   anS = <|"tExceed1" -> Missing["Never"], "tTop" -> Missing["Never"], "top" -> 20.0, "maxDistance" -> 3.4 10^-6, "endDistance" -> 2.1 10^-8|>;
   c1 = <|"pass" -> True, "nPairs" -> 20, "mean" -> 0.8747|>; c2 = <|"pass" -> True, "start" -> 10^-6, "end" -> 2.1 10^-8|>;
   c = <|3 -> <|"pass" -> True, "reference" -> -41.0 / 3.0, "worst" -> 6.0 10^-6|>, 4 -> <|"pass" -> True|>,
@@ -263,7 +292,8 @@ Module[{an, anS, c1, c2, c, texts, f},
   f = Join[c, <|3 -> Join[c[3], <|"pass" -> False, "worst" -> 0.02|>], 6 -> Join[c[6], <|"pass" -> False, "firstAbove" -> Missing["Never"]|>]|>];
   texts = Join[
     KeyValueMap[BuildLorenzDivergenceIntroText[#1, #2["rho"], #2["delta"]] &, $lorenzDivergencePresets],
-    {BuildLorenzDivergenceIntroText["custom", 26.5, 2.5 10^-5], BuildLorenzDivergenceOutroText[an, c1, c2],
+    {BuildLorenzDivergenceIntroText["custom", 26.5, 2.5 10^-5], BuildLorenzDivergenceIntroText["classic", 28.0, 10^-6, 0.0],
+     BuildLorenzDivergenceOutroText[an, c1, c2], BuildLorenzDivergenceOutroText[an, c1, c2, 0.9056], BuildLorenzDivergenceOutroText[KeyDrop[an, "slope"], c1, c2],
      BuildLorenzDivergenceOutroText[anS, Join[c1, <|"pass" -> False, "mean" -> Missing[]|>], Join[c2, <|"pass" -> False, "end" -> 1.0|>]],
      BuildLorenzLyapunovIntroText["sweep", 0.0, 30.0], BuildLorenzLyapunovIntroText["talk", 20.0, 30.0], BuildLorenzLyapunovIntroText["custom", 1.5, 2.25],
      BuildLorenzLyapunovOutroText[c[3], c[4], c[5], c[6]], BuildLorenzLyapunovOutroText[f[3], f[4], f[5], f[6]],
@@ -271,7 +301,14 @@ Module[{an, anS, c1, c2, c, texts, f},
   AssertTrue["every intro and outro sentence starts with a capital letter and ends with a full stop",
     AllTrue[texts, StringQ[#] && NarrationConventionIssues[#] === {} &]];
   AssertTrue["the divergence outro is one sentence for the run and one per check",
-    Length[NarrationSentences[BuildLorenzDivergenceOutroText[an, c1, c2]]] === 3];
+    Length[NarrationSentences[BuildLorenzDivergenceOutroText[an, c1, c2]]] === 3 && Length[NarrationSentences[BuildLorenzDivergenceOutroText[an, c1, c2, 0.9056]]] === 3];
+  AssertTrue["the divergence outro gives the heard slope against lambda1 when a reference is passed, and only the slope without one",
+    StringContainsQ[BuildLorenzDivergenceOutroText[an, c1, c2, 0.9056], "grew at 0.9 per time unit, against the largest Lyapunov exponent, 0.91, passed one at time 13.5"] &&
+    StringContainsQ[BuildLorenzDivergenceOutroText[an, c1, c2], "grew at 0.9 per time unit, passed one at time 13.5"] &&
+    StringContainsQ[BuildLorenzDivergenceOutroText[anS, c1, c2, 0.9056], "never reached one"]];
+  AssertTrue["the divergence intro names the transient, and reads as before without one",
+    StringContainsQ[BuildLorenzDivergenceIntroText["classic", 28.0, 10^-6], "run together for 20 time units; then the audio begins, with the right one moved one millionth higher in z"] &&
+    StringContainsQ[BuildLorenzDivergenceIntroText["classic", 28.0, 10^-6, 0.0], "the left one started at one, one, one and the right one one millionth higher in z"]];
   AssertTrue["the lyapunov outro is one sentence for the sweep and one per check (3 to 6)",
     Length[NarrationSentences[BuildLorenzLyapunovOutroText[c[3], c[4], c[5], c[6]]]] === 5];
   AssertTrue["the maxima outro is one sentence for the run and one per check (7 to 10)",
@@ -293,7 +330,8 @@ Module[{c = LoadConfig["lorenz", {}], g},
   g[k_, d_] := GetCfg[c, k, d];
   AssertTrue["simulation.lorenz holds the flat keys of the three modes with their defaults",
     g[{"simulation", "lorenz", "divergence_preset"}, ""] === "classic" && g[{"simulation", "lorenz", "divergence_delta"}, 0] == 10^-6 &&
-    g[{"simulation", "lorenz", "divergence_time"}, 0] == 40 && g[{"simulation", "lorenz", "lyapunov_preset"}, ""] === "sweep" &&
+    g[{"simulation", "lorenz", "divergence_time"}, 0] == 40 && g[{"simulation", "lorenz", "divergence_transient"}, 0] == 20 &&
+    g[{"simulation", "lorenz", "lyapunov_preset"}, ""] === "sweep" &&
     g[{"simulation", "lorenz", "lyapunov_transient"}, 0] == 100 && g[{"simulation", "lorenz", "lyapunov_average"}, 0] == 1000 &&
     g[{"simulation", "lorenz", "lyapunov_renormalise_every"}, 0] == 0.1 && g[{"simulation", "lorenz", "maxima_transient"}, 0] == 50 &&
     g[{"simulation", "lorenz", "maxima_time"}, 0] == 500];

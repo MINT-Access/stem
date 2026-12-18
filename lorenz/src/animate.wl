@@ -214,7 +214,7 @@ LorenzHeaderPane[text_String, width_Integer] :=
 (* ── Divergence mode ─────────────────────────────────────────────── *)
 
 (* Left: the last `trail` time units of both trajectories in the x-z
-   plane (blue: from (1, 1, 1); orange: delta higher in z, drawn first so
+   plane (blue: solution A; orange: B, delta higher in z, drawn first so
    the two look like one until they separate). Right: Log10 of the
    distance against t up to now, with delta and the top (20) as dashed
    lines. *)

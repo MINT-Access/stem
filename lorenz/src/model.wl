@@ -499,7 +499,10 @@ LorenzLocalPeaks[ts_List, ys_List] :=
 
 (* ── Divergence mode ─────────────────────────────────────────────── *)
 
-(* Two solutions from (1, 1, 1) and (1, 1, 1 + delta). *)
+(* Two solutions delta apart in z. Both come from (1, 1, 1): one solution
+   runs for the transient (20 time units) first, and the point it has
+   reached is the start of solution A; solution B starts delta higher in
+   z. t = 0 of the mode is the moment delta is applied. *)
 $lorenzDivergencePresets = <|
   "classic" -> <|"rho" -> 28.0, "delta" -> 10^-6, "spoken" -> "classic",
                  "listen" -> "the two channels moving as one, then drifting apart until they move independently"|>,
@@ -509,9 +512,22 @@ $lorenzDivergencePresets = <|
                  "listen" -> "the two channels staying together while both spiral onto the same fixed point"|>
 |>;
 $lorenzDivergenceTime = 40.0;
+$lorenzDivergenceTransient = 20.0;   (* time units from (1, 1, 1) before delta is applied *)
 $lorenzSeparationTop  = 20.0;   (* the separation at which the voice tops out and the marker sounds *)
 
-(* LorenzPairRuns — the two flows of a preset (or any rho, delta, start). *)
+(* LorenzTransientStart — the state reached from `start` after
+   `transient` time units (LorenzFlow); `start` itself for a transient of
+   0. Why the mode uses it: (1, 1, 1) is not on the attractor, and a z
+   perturbation applied there first shrinks (sixfold growth in the first
+   10 time units), so the pair played from (1, 1, 1) had an envelope
+   slope of 0.54 (classic) and 0.66 (close), not lambda1 = 0.9056. After
+   20 time units the solution is on the attractor (rho = 28) or 0.51
+   from the fixed point C- (rho = 20). *)
+LorenzTransientStart[p_Association, transient_?NumericQ, Optional[start_List, $lorenzChaosStart]] :=
+  If[transient <= 0, N[start], Through[LorenzFlow[p, N[start], N[transient]][N[transient]]]];
+
+(* LorenzPairRuns — the two flows from `start` and from delta higher in
+   z (main.wl passes LorenzTransientStart's point as `start`). *)
 LorenzPairRuns[p_Association, delta_?NumericQ, tEnd_?NumericQ, Optional[start_List, $lorenzChaosStart]] :=
   <|"a" -> LorenzFlow[p, N[start], tEnd], "b" -> LorenzFlow[p, N[start] + {0.0, 0.0, N[delta]}, tEnd],
     "delta" -> N[delta], "params" -> p, "tEnd" -> N[tEnd], "start" -> N[start]|>;
@@ -556,12 +572,11 @@ LorenzPairAnalysis[pair_Association, Optional[top_?NumericQ, $lorenzSeparationTo
 (* Check 1: the growth rate of the separation at rho = 28 against
    Lorenz's largest exponent (0.9056): 0.90 +- 0.1 per time unit. One
    pair is too few: the slope of a single pair scatters by 0.10 (standard
-   deviation over 50 pairs on the attractor), and the pair the classic
-   preset plays, from (1, 1, 1), gives 0.48, because (1, 1, 1) is not on
-   the attractor and its z perturbation first shrinks (it grows only
-   sixfold in the first 10 time units). The check therefore averages the
-   slope over nPairs pairs started delta apart in z from points on the
-   attractor: the trajectory from (1, 1, 1) at t = 50, 60, 70, ... Each
+   deviation over 50 pairs on the attractor), so the slope of the pair
+   the run plays is printed against lambda1 and not judged. The check
+   averages the slope over nPairs pairs started delta apart in z from
+   points on the attractor: the trajectory from (1, 1, 1) at t = 50, 60,
+   70, ... (the played pair starts from the same trajectory at t = 20). Each
    pair runs 40 time units, as in the mode, with the same slope
    (LorenzPairAnalysis, local peaks up to distance 1). *)
 DivergenceRateCheck[Optional[nPairs_Integer, 20], Optional[delta_?NumericQ, 10^-6]] :=
@@ -578,13 +593,15 @@ DivergenceRateCheck[Optional[nPairs_Integer, 20], Optional[delta_?NumericQ, 10^-
       "pass" -> Length[slopes] == nPairs && NumericQ[mean] && Abs[mean - 0.90] <= 0.1|>
   ];
 
-(* Check 2: at rho = 20 the separation decays: from (1, 1, 1) and
-   (1, 1, 1 + 1e-6), the distance after 40 time units is below the
+(* Check 2: at rho = 20 the separation decays: for the pair of the
+   stable preset (the point reached from (1, 1, 1) after the transient,
+   and 1e-6 higher in z), the distance after 40 time units is below the
    starting distance and the window-peak slope is negative. *)
-DivergenceDecayCheck[] :=
-  Module[{an = LorenzPairAnalysis[LorenzPairRuns[LorenzChaosParams[20.0], 10^-6, $lorenzDivergenceTime]]},
+DivergenceDecayCheck[Optional[transient_?NumericQ, $lorenzDivergenceTransient]] :=
+  Module[{p = LorenzChaosParams[20.0], an},
+    an = LorenzPairAnalysis[LorenzPairRuns[p, 10^-6, $lorenzDivergenceTime, LorenzTransientStart[p, transient]]];
     <|"start" -> First[an["d"]], "end" -> an["endDistance"], "max" -> an["maxDistance"], "slope" -> an["slope"],
-      "slopeKind" -> an["slopeKind"],
+      "slopeKind" -> an["slopeKind"], "transient" -> N[transient],
       "pass" -> an["endDistance"] < First[an["d"]] && an["slopeKind"] === "decay" && NumericQ[an["slope"]] && an["slope"] < 0|>
   ];
 
@@ -718,6 +735,12 @@ LorenzClassicCheck[start_List, transient_?NumericQ, checkAverage_?NumericQ,
    judged: the first grid rho at which the sweep's lambda1 exceeds 0.01,
    against the Hopf value rho_H = 24.7368. *)
 $lorenzHomoclinicChaosRho = 24.06;
+$lorenzChaosThreshold = 0.01;   (* lambda1 above this counts as chaos: check 6's report and the spoken "chaos" *)
+
+(* LorenzFirstChaosStep — the first grid index at which lambda1 exceeds
+   the threshold (0.01), or Missing["Never"]. *)
+LorenzFirstChaosStep[lambda1_List, Optional[threshold_?NumericQ, $lorenzChaosThreshold]] :=
+  With[{i = FirstPosition[lambda1, v_ /; v > threshold, {Missing[]}, {1}][[1]]}, If[IntegerQ[i], i, Missing["Never"]]];
 
 LorenzStabilityCheck[sweep_Association] :=
   Module[{rhos = sweep["rhos"], l1 = sweep["lambda1"], idx, bad, reruns, i28, l28, iFirst},
@@ -732,7 +755,7 @@ LorenzStabilityCheck[sweep_Association] :=
     l28 = If[IntegerQ[i28], l1[[i28]],
       LorenzSpectrum[LorenzChaosParams[28.0], sweep["start"], sweep["transient"], sweep["average"],
         sweep["dt"], sweep["nSub"]]["exponents"][[1]]];
-    iFirst = FirstPosition[l1, v_ /; v > 0.01, {Missing[]}, {1}][[1]];
+    iFirst = LorenzFirstChaosStep[l1];
     <|"nPoints" -> Length[idx], "largest" -> If[idx === {}, Missing[], Max[l1[[Complement[idx, bad]]] /. {} -> {Missing[]}]],
       "transientChaos" -> reruns, "lambda28" -> l28, "from28Grid" -> IntegerQ[i28],
       "firstAbove" -> If[IntegerQ[iFirst], rhos[[iFirst]], Missing["Never"]],

@@ -112,6 +112,8 @@ GetArg[key_String, default_:None] := Lookup[$argMap, key, default];
 gifPath   = GetArg["gif"];
 wavPath   = GetArg["wav"];
 title     = GetArg["title"];
+(* a non-ASCII title (a superscript, a Greek letter) arrives as UTF-8 bytes on macOS and Linux *)
+If[StringQ[title], title = DecodeCommandLineText[title]];
 profile   = GetArg["profile"];
 outPath   = GetArg["out"];
 stretchArg    = GetArg["stretch"];

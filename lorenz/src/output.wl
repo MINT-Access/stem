@@ -153,6 +153,17 @@ PrintLorenzDivergenceSummary[pair_Association, an_Association] :=
           " and in the last one ", LorenzSci[w[[-1]]], "."];
   ];
 
+(* PrintLorenzHeardSlope — the played pair's envelope slope against
+   lambda1 (rho = 28 only): reported, not judged. *)
+PrintLorenzHeardSlope[an_Association, lambdaRef_?NumericQ] :=
+  If[an["slopeKind"] === "growth" && NumericQ[an["slope"]],
+    Print["  The slope heard in this run, ", FmtDec[an["slope"], 4], " per time unit, is ",
+          FmtDec[Abs[an["slope"] - lambdaRef], 4], If[an["slope"] >= lambdaRef, " above", " below"],
+          " the largest Lyapunov exponent lambda1 = ", FmtDec[lambdaRef, 4], " (",
+          FmtDec[100 (an["slope"] - lambdaRef) / lambdaRef, 1], " percent)."],
+    Print["  The separation does not grow in this run, so there is no slope to compare with lambda1 = ",
+          FmtDec[lambdaRef, 4], "."]];
+
 PrintLorenzDivergenceChecks[c1_Association, c2_Association, playedSlope_] :=
   Module[{failed = {}},
     Print["  Checks: 1", ChaosPassFail[c1["pass"]], " 2", ChaosPassFail[c2["pass"]]];
@@ -164,8 +175,9 @@ PrintLorenzDivergenceChecks[c1_Association, c2_Association, playedSlope_] :=
             " with a standard deviation of ", FmtDec[c1["sd"], 4], "."]];
     If[NumericQ[playedSlope],
       Print["    1. The pair this run plays has a slope of ", FmtDec[playedSlope, 4],
-            " per time unit; one pair is not judged, since single pairs scatter by about 0.1 and (1, 1, 1) lies off the attractor."]];
-    Print["    2. ", ChaosPassFail[c2["pass"]], " At rho = 20 the distance goes from ", LorenzSci[c2["start"]], " to ", LorenzSci[c2["end"]],
+            " per time unit; one pair is not judged, since single pairs scatter by about 0.1."]];
+    Print["    2. ", ChaosPassFail[c2["pass"]], " At rho = 20, ", If[c2["transient"] > 0, "after a transient of " <> FmtDec[c2["transient"], 1] <> " time units, ", ""],
+          "the distance goes from ", LorenzSci[c2["start"]], " to ", LorenzSci[c2["end"]],
           " in 40 time units (largest ", LorenzSci[c2["max"]], "), with a window-peak slope of ",
           If[NumericQ[c2["slope"]], FmtDec[c2["slope"], 4], "undefined"], " per time unit (must end below its start, slope negative)."];
     If[!TrueQ[c1["pass"]], AppendTo[failed, 1]]; If[!TrueQ[c2["pass"]], AppendTo[failed, 2]];
@@ -216,11 +228,13 @@ PrintLorenzLyapunovChecks[c_Association] :=
 (* PrintLorenzAnnouncements — markers and words, one sentence each. *)
 PrintLorenzAnnouncements[rhos_List, snd_Association, introSec_?NumericQ] :=
   Module[{what = <|"fixed_point_exchange" -> "the pitchfork bifurcation at rho = 1",
-                   "chaos_onset" -> "the Hopf bifurcation at rho_H"|>},
+                   "chaos_onset" -> "chaos where lambda1 first exceeds " <> FmtDec[$lorenzChaosThreshold, 3],
+                   "hopf" -> "the Hopf bifurcation at rho_H"|>},
     Scan[Print["  The ", FmtDec[$lorenzSweepMarkers[#["key"]]["freq"]], " Hz marker for ", what[#["key"]], " (", FmtDec[#["value"], 4],
                ") sounds at the grid step rho = ", FmtDec[rhos[[#["step"]]], 2], ", ", FmtDec[introSec + snd["stepTimes"][[#["step"]]], 2],
                " s into the audio."] &, snd["plan"]];
-    If[snd["plan"] === {}, Print["  Neither rho = 1 nor rho_H lies inside this range, so there is no marker and no word."]];
+    If[snd["plan"] === {}, Print["  Neither rho = 1 nor rho_H lies inside this range and lambda1 never exceeds ",
+                                 FmtDec[$lorenzChaosThreshold, 3], ", so there is no marker and no word."]];
     Scan[Print["  At rho = ", FmtDec[rhos[[#["step"]]], 2], " the sweep says \"", #["text"], "\", ", FmtDec[introSec + #["time"], 2],
                " s into the audio."] &, snd["announcements"]];
     Scan[Print["  The announcement \"", #, "\" was left out (no speech, or it would have run past the end)."] &, snd["dropped"]];

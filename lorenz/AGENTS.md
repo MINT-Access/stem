@@ -22,8 +22,10 @@ butterfly-shaped attractor, and a WAV sonification.
 - `src/speech.wl`         — Narration text of the chaos modes
 - `experiments.wl`        — The six chaos runs (`STEMRunExperiments`)
 - `tests/test_model.wl`   — Unit tests (lorenz and rossler modes, 34)
-- `tests/test_chaos.wl`   — Unit tests (chaos modes, 80)
-- `VERIFICATION_chaos_modes.md` — measured values of the chaos modes
+- `tests/test_chaos.wl`   — Unit tests (chaos modes, 91)
+- `VERIFICATION_chaos_modes.md` — measured values of the chaos modes (task 1)
+- `VERIFICATION_chaos_modes_2.md` — task 2: divergence transient, spoken words of the sweep,
+                            apex markers and limiter rule of lorenz mode, presentation videos
 
 Modes: `lorenz` (default) and `rossler` are the original pipeline and are
 described first; `divergence`, `lyapunov` and `maxima` are described under
@@ -36,10 +38,10 @@ described first; `divergence`, `lyapunov` and `maxima` are described under
 wolframscript -file main.wl          # full run
 wolframscript -file main.wl -- --simulation.lorenz.preset=stable   # a named preset
 wolframscript -file experiment.wl    # the preset on its ACTIVE PRESET line
-wolframscript -file main.wl -- --simulation.mode=divergence   # classic; --simulation.lorenz.divergence_preset=close|stable (40 s each)
+wolframscript -file main.wl -- --simulation.mode=divergence   # classic; --simulation.lorenz.divergence_preset=close|stable (42 to 50 s each)
 wolframscript -file main.wl -- --simulation.mode=lyapunov     # sweep (2.6 min); --simulation.lorenz.lyapunov_preset=talk (2 min)
 wolframscript -file main.wl -- --simulation.mode=maxima       # the Lorenz map (1 min)
-wolframscript -file experiments.wl   # the six chaos runs, 7.4 min
+wolframscript -file experiments.wl   # the six chaos runs, about 8 min
 wolframscript -file tests/test_model.wl
 wolframscript -file tests/test_chaos.wl
 afplay output/lorenz_audio.wav         # play audio on macOS
@@ -134,6 +136,13 @@ near-origin starting point, not a stale table entry.
   below -17 LUFS because the fast swings at the top of the pitch range
   and the apex clicks on them are kept. `--audio.limiter.enabled=true`
   turns it back on. Rossler was never limited (-17.00 LUFS).
+  Re-measured on 2026-12-18 (chaos modes task 2,
+  `VERIFICATION_chaos_modes_2.md`): reductions 10.13, 12.17, 6.67, 2.89,
+  12.02, 13.74, 16.59 dB and the same contrast changes within 0.03 dB, so
+  six of seven still fail and off stays right. Apex clicks marked
+  (no cap in lorenz): 48, 48, 41, 41, 41, 86, 228; none runs past the end,
+  none is moved back, and in every run the sample that sets the WAV's
+  peak lies inside an apex click.
 - Console: every mode ends with the stem-core loudness line
   (`STEMLoudnessLine`) and Timing line (`STEMTimingLine`; lorenz has no
   narration, so intro, pauses and outro are 0 s).
@@ -328,13 +337,14 @@ Three modes in the chaos language `dynamical/` and `oscillator/` share
 (stem-core `tones.wl`, `bifurcation.wl`, `notes.wl`, `narration.wl`).
 References: Lorenz 1963; Strogatz, *Nonlinear Dynamics and Chaos*, ch. 9.
 All three use σ = 10, b = 8/3 exactly (`LorenzChaosParams`) and start from
-(1, 1, 1); ρ comes from the preset. `oscillator/` is the template for the
+(1, 1, 1); ρ comes from the preset. In divergence mode δ is applied after
+a transient of 20 time units (C1). `oscillator/` is the template for the
 layout. Measured values: `VERIFICATION_chaos_modes.md`.
 
 | Mode | Presets | Time axis | Output |
 |------|---------|-----------|--------|
 | `divergence` | `classic` (ρ 28, δ 1e-6), `close` (ρ 28, δ 1e-9), `stable` (ρ 20, δ 1e-6) | 40 time units, 0.5 s each | Narrated stereo WAV (solution A left, B right, separation voice centre, 1320 Hz saturation marker); x-z trajectories + Log10 distance GIF; CSV every 0.05 |
-| `lyapunov` | `sweep` (ρ 0..30, step 0.1), `talk` (ρ 20..30, step 0.05) | one ρ step per 0.2 s | Narrated WAV (λ1 tone against 220 Hz, markers and words at ρ = 1 and ρ_H); exponent-curve GIF; CSV of λ1, λ2, λ3 per ρ |
+| `lyapunov` | `sweep` (ρ 0..30, step 0.1), `talk` (ρ 20..30, step 0.05) | one ρ step per 0.2 s | Narrated WAV (λ1 tone against 220 Hz, markers and words at ρ = 1, at the first step with λ1 > 0.01 and at ρ_H); exponent-curve GIF; CSV of λ1, λ2, λ3 per ρ |
 | `maxima` | none (ρ 28) | 4 notes per second | Narrated WAV (one note per maximum of z, click at each change of branch); z_{n+1} against z_n GIF; CSV per maximum |
 
 Config keys are flat: `simulation.lorenz.divergence_*`, `lyapunov_*`,
@@ -368,6 +378,19 @@ The distance is Euclidean, on a grid of 0.005 (`LorenzPairAnalysis`).
   the attractor, and a z perturbation there first shrinks: the distance
   is only 6 times δ at t = 10. Its envelope slope is 0.54 (classic) and
   0.66 (close) per time unit, not 0.9.
+- **So δ is applied after a transient (task 2).** One solution runs from
+  (1, 1, 1) for `simulation.lorenz.divergence_transient` (20) time units
+  (`LorenzTransientStart`); the point it reaches, (13.7975, 12.958,
+  34.9057) at ρ = 28, is solution A's start and t = 0, and B starts δ
+  higher in z. The heard slope is then 0.8959 (classic, 0.0097 below
+  λ1 = 0.9056) and 0.973 (close, 0.0674 above); the distance passes 1 at
+  t = 13.51 and 19.8 instead of 21.6 and 31.2. `PrintLorenzHeardSlope`
+  prints the comparison (ρ = 28 only: the reference is that ρ's
+  exponent), and the outro's first sentence speaks it. It is reported,
+  not judged (next item). At ρ = 20 the start is 0.51 from C−, the
+  distance never exceeds its start, and the slope is −0.1551, the fixed
+  point's −0.155. Check 2 uses the same pair as the stable preset.
+  A transient of 0 gives the task-1 behaviour and the old intro wording.
 - **Check 1 is therefore an average over 20 pairs on the attractor**
   (`DivergenceRateCheck`: the solution from (1, 1, 1) at t = 50, 60, …,
   each with a partner 1e-6 higher in z, 40 time units, the same slope
@@ -388,7 +411,9 @@ The distance is Euclidean, on a grid of 0.005 (`LorenzPairAnalysis`).
   −24..0 dB, with the y range and speed range shared by both solutions,
   so the channels are identical while the solutions are.
 - The narration is not padded across presets (oscillator's is): the WAVs
-  are 60.7, 60.5 and 57.9 s.
+  are 70.7, 71.0 and 61.5 s (the intro names the transient and the outro
+  the heard slope: 21.9 s and 28.1 s of speech around 20 s of notes in
+  classic).
 
 ### C2. Lyapunov: a compiled Runge-Kutta step, and stem-core's new "Frame"
 
@@ -424,13 +449,19 @@ machine (no C compiler; 24 µs per 0.1 time units, 0.43 s per ρ for 100 +
   talk), check 6 judges a second run started 0.01 above C+ (−0.029 to
   −0.021): its claim is about the fixed points. The first grid ρ with
   λ1 > 0.01 (23.8) and ρ_H are printed and spoken, not judged.
-- **Words and markers sit at the exact bifurcation values** (as
-  dynamical's markers): "fixed point exchange" and 660 Hz at ρ = 1,
-  "chaos" and 440 Hz at the first grid step at or past ρ_H (24.8 in
-  sweep, 24.75 in talk). **The λ1 tone has already jumped at 23.8**, 2 s
-  (sweep) or 3.8 s (talk) before the word. That is the specification
-  (word at the Hopf value) meeting the transient chaos above; an open
-  question for the author, not a bug.
+- **Three words (task 2).** `LorenzAnnouncementPlan[rhos, lambda1]`:
+  "fixed point exchange" and 660 Hz at ρ = 1; "chaos" and 440 Hz at the
+  first grid step where the sweep's λ1 exceeds 0.01
+  (`LorenzFirstChaosStep`, `$lorenzChaosThreshold`; ρ = 23.8 in both
+  presets, where the tone jumps); "fixed points lose stability" and
+  660 Hz at the first grid step at or past ρ_H (24.8 in sweep, 24.75 in
+  talk). The two bifurcations of the fixed points sit at their exact
+  values (as dynamical's markers) and share the 660 Hz marker; "chaos" is
+  data-dependent. In task 1 "chaos" sat at ρ_H, 2 s (sweep) or 3.8 s
+  (talk) after the tone had jumped. The 660 Hz marker at ρ_H is a choice
+  the task did not specify. A grid that starts in chaos says "chaos" at
+  its first step; on a shared step "chaos" is spoken first and the other
+  word is moved after it (`STEMMixAnnouncements`).
 - Sound: dynamical's (`STEMLyapunovTones`), 220 Hz at λ1 = 0, an octave
   per unit, floor −0.5; 0.2 s per ρ step (60 s for sweep, 40 s for talk).
 

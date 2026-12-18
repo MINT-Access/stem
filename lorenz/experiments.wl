@@ -4,10 +4,10 @@
    demo.wl does) and followed by one sentence saying what it wrote.
    Run: wolframscript -file lorenz/experiments.wl
 
-   6 runs, 7.4 min in all (measured 443 s), each writing one file set to
+   6 runs, about 8 min in all (483 s as six separate runs), each writing one file set to
    lorenz/output/ (<mode>_<preset>_audio.wav, <mode>_<preset>.gif,
    <mode>_<preset>_data.csv; maxima has no preset in its names):
-     divergence: classic, close, stable, 35 to 42 s each;
+     divergence: classic, close, stable, 42 to 50 s each;
      lyapunov:   sweep (rho 0..30, 301 values), 2.6 min,
                  and talk (rho 20..30, 201 values), 2 min;
      maxima:     the Lorenz map, 53 s.
@@ -24,8 +24,8 @@ $experimentsRoot = DirectoryName[$InputFileName];
 Get[FileNameJoin[{$experimentsRoot, "..", "stem-core", "init.wl"}]];
 
 $experimentRuns = {
-  (* divergence: two solutions delta apart in z, one per channel, the
-     separation voice in the centre. *)
+  (* divergence: two solutions delta apart in z (applied after a transient
+     of 20 time units), one per channel, the separation voice in the centre. *)
   {"divergence classic", {"--simulation.mode=divergence", "--simulation.lorenz.divergence_preset=classic"}},
   {"divergence close",   {"--simulation.mode=divergence", "--simulation.lorenz.divergence_preset=close"}},
   {"divergence stable",  {"--simulation.mode=divergence", "--simulation.lorenz.divergence_preset=stable"}},

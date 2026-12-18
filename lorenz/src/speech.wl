@@ -36,18 +36,29 @@ SpokenOrMissing[x_, d_Integer: 2] := If[NumericQ[x], SpokenDec[x, d], "no value"
 
 (* ── Divergence mode ─────────────────────────────────────────────── *)
 
-BuildLorenzDivergenceIntroText[presetName_String, rho_?NumericQ, delta_?NumericQ] :=
+(* With a transient the two solutions are one until t = 0 of the audio:
+   the intro says so, and that the right one is then moved. *)
+BuildLorenzDivergenceIntroText[presetName_String, rho_?NumericQ, delta_?NumericQ,
+                               Optional[transient_?NumericQ, $lorenzDivergenceTransient]] :=
   "The " <> If[KeyExistsQ[$lorenzDivergencePresets, presetName], $lorenzDivergencePresets[presetName]["spoken"] <> " ", ""] <>
   "divergence run follows two solutions of the Lorenz equations at rho " <> SpokenDec[rho] <>
-  ", the left one started at one, one, one and the right one " <> SpokenSmall[delta] <> " higher in z. Listen for " <>
+  If[transient > 0,
+    ". Both start at one, one, one and run together for " <> SpokenDec[transient, 1] <>
+      " time units; then the audio begins, with the right one moved " <> SpokenSmall[delta] <> " higher in z. Listen for ",
+    ", the left one started at one, one, one and the right one " <> SpokenSmall[delta] <> " higher in z. Listen for "] <>
   If[KeyExistsQ[$lorenzDivergencePresets, presetName], $lorenzDivergencePresets[presetName]["listen"],
      "whether the two channels drift apart or stay together"] <>
   ", and for the centre tone, which rises as they separate.";
 
-BuildLorenzDivergenceOutroText[an_Association, c1_Association, c2_Association] :=
+(* lambdaRef: the largest exponent the heard slope is compared with
+   (0.9056 at rho = 28; main.wl passes Missing[] at any other rho). *)
+BuildLorenzDivergenceOutroText[an_Association, c1_Association, c2_Association, Optional[lambdaRef_, Missing[]]] :=
   "End of the run: " <> Which[
     NumericQ[an["tExceed1"]],
-      "the separation passed one at time " <> SpokenDec[an["tExceed1"], 1] <>
+      If[NumericQ[an["slope"]],
+        "the separation grew at " <> SpokenDec[an["slope"]] <> " per time unit" <>
+          If[NumericQ[lambdaRef], ", against the largest Lyapunov exponent, " <> SpokenDec[lambdaRef] <> ",", ","] <> " ", ""] <>
+      If[NumericQ[an["slope"]], "passed one at time ", "the separation passed one at time "] <> SpokenDec[an["tExceed1"], 1] <>
       If[NumericQ[an["tTop"]], " and reached " <> SpokenDec[an["top"], 0] <> ", about the attractor's size, at time " <> SpokenDec[an["tTop"], 1], ""] <> ".",
     True,
       "the separation never reached one, and shrank by " <>

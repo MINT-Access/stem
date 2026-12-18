@@ -13,8 +13,9 @@
    Modes (simulation.mode):
      lorenz (default) -- the attractor: CSV, GIF, WAV (SonifyTrajectory)
      rossler          -- the Rossler attractor, same pipeline
-     divergence       -- two solutions from (1, 1, 1) and (1, 1, 1 + delta):
-                         one per channel, the separation voice in the centre
+     divergence       -- two solutions delta apart in z, applied after a
+                         transient of 20 time units from (1, 1, 1): one per
+                         channel, the separation voice in the centre
                          (presets classic, close, stable; checks 1-2)
        wolframscript -file main.wl -- --simulation.mode=divergence --simulation.lorenz.divergence_preset=close
      lyapunov         -- the three Lyapunov exponents over rho, lambda1 as a
@@ -279,6 +280,7 @@ Which[
       {N @ lzCfg["divergence_rho", 28.0], N @ lzCfg["divergence_delta", 10^-6]},
       N @ Lookup[$lorenzDivergencePresets[dvPreset], {"rho", "delta"}]];
     dvTime  = N @ lzCfg["divergence_time", $lorenzDivergenceTime];
+    dvTransient = Max[0.0, N @ lzCfg["divergence_transient", $lorenzDivergenceTransient]];
     dvTop   = N @ lzSon["separation_top", $lorenzSeparationTop];
     dvPairs = Round @ lzCfg["divergence_check_pairs", 20];
     dvSPU   = N @ lzSon["seconds_per_time_unit", 0.5];
@@ -291,7 +293,15 @@ Which[
     Print["  Mode: divergence", If[dvPreset =!= "custom", " (preset " <> dvPreset <> ")", ""]];
     Print["  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10, rho = ",
           FmtDec[dvRho, 4], " and b = 8/3."];
-    Print["  Two solutions start at (1, 1, 1) and (1, 1, 1 + ", LorenzSci[dvDelta], ") and run for ", FmtDec[dvTime, 1], " time units."];
+    dvParams = LorenzChaosParams[dvRho];
+    dvStart  = LorenzTransientStart[dvParams, dvTransient];
+    If[dvTransient > 0,
+      Print["  One solution runs from (1, 1, 1) for a transient of ", FmtDec[dvTransient, 1], " time units and reaches (",
+            StringRiffle[FmtDec[#, 4] & /@ dvStart, ", "], "); that is t = 0."];
+      Print["  From there two solutions run for ", FmtDec[dvTime, 1], " time units: A from that point and B from ",
+            LorenzSci[dvDelta], " higher in z."],
+      Print["  Two solutions start at (1, 1, 1) and (1, 1, 1 + ", LorenzSci[dvDelta], ") and run for ", FmtDec[dvTime, 1],
+            " time units; there is no transient."]];
     Print["  The integrator is lorenz mode's: NDSolve's automatic method with a largest step of ", FmtDec[$lorenzChaosMaxStep, 3], "."];
     Print["  The left channel follows the first solution, the right channel the second, and the centre tone their distance; one time unit lasts ",
           FmtDec[dvSPU, 3], " s."];
@@ -299,15 +309,18 @@ Which[
 
     Print["[1/5] Integrating the two solutions..."];
     STEMSay["Integrating the two solutions."];
-    dvPair = LorenzPairRuns[LorenzChaosParams[dvRho], dvDelta, dvTime];
+    dvPair = LorenzPairRuns[dvParams, dvDelta, dvTime, dvStart];
     dvAn   = LorenzPairAnalysis[dvPair, dvTop];
     PrintLorenzDivergenceSummary[dvPair, dvAn];
+    (* the heard slope against lambda1: the reference value is rho = 28's *)
+    dvLambdaRef = If[dvRho == 28.0, $lorenzLambda1Reference, Missing["NoReference"]];
+    If[NumericQ[dvLambdaRef], PrintLorenzHeardSlope[dvAn, dvLambdaRef]];
     Print[""];
 
     Print["[2/5] Correctness checks..."];
     STEMSay["Running correctness checks"];
     dvC1 = DivergenceRateCheck[dvPairs];
-    dvC2 = DivergenceDecayCheck[];
+    dvC2 = DivergenceDecayCheck[dvTransient];
     $failedChecks = PrintLorenzDivergenceChecks[dvC1, dvC2,
       If[dvAn["slopeKind"] === "growth" && dvRho == 28.0, dvAn["slope"], Missing[]]];
     Print[""];
@@ -320,8 +333,8 @@ Which[
     Print["  The separation tone runs from ", FmtDec[dvSound["separationHz"][[1]], 1], " to ", FmtDec[dvSound["separationHz"][[2]], 1],
           " Hz: ", LorenzSci[dvDelta], " sounds at 220 Hz, ", FmtDec[dvTop, 1], " two octaves higher at 880 Hz, and ",
           LorenzSci[dvSound["floor"]], " or less two octaves lower at 55 Hz."];
-    introText = BuildLorenzDivergenceIntroText[dvPreset, dvRho, dvDelta];
-    outroText = BuildLorenzDivergenceOutroText[dvAn, dvC1, dvC2];
+    introText = BuildLorenzDivergenceIntroText[dvPreset, dvRho, dvDelta, dvTransient];
+    outroText = BuildLorenzDivergenceOutroText[dvAn, dvC1, dvC2, dvLambdaRef];
     introBuffer = SpeakNarration[introText, sr];
     outroBuffer = SpeakNarration[outroText, sr];
     LorenzPrintNarration[introText, outroText];
@@ -409,7 +422,7 @@ Which[
 
     Print["[3/5] Sonifying the largest exponent..."];
     STEMSay["Sonifying the exponents."];
-    lyPlan  = LorenzAnnouncementPlan[lyRhos];
+    lyPlan  = LorenzAnnouncementPlan[lyRhos, lySweep["lambda1"]];
     lySound = SonifyLorenzLyapunov[lyRhos, lySweep["lambda1"], lyFloor, lySPS, lyRefHz, lyOPU, lyPlan, lyAnnounce, sr];
     Print["  The lambda tone runs from ", FmtDec[lySound["toneHzRange"][[1]], 1], " to ", FmtDec[lySound["toneHzRange"][[2]], 1],
           " Hz, with an A-weighted level correction of ", FmtDec[lySound["gainRangeDB"][[1]], 1], " to ", FmtDec[lySound["gainRangeDB"][[2]], 1], " dB."];
