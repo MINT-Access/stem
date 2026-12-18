@@ -45,10 +45,9 @@ RunExperiment[name_String, overrides_Association] :=
     noteDuration = N @ GetCfg[cfg, {"simulation", "henon", "note_duration"},   0.08];
     sr           =     GetCfg[cfg, {"sonification", "sample_rate"},           44100];
 
-    outWAV = FileNameJoin[{$outDir, name <> "_audio.wav"}];
-    outGIF = FileNameJoin[{$outDir, name <> ".gif"}];
-    outPNG = FileNameJoin[{$outDir, name <> ".png"}];
-    outCSV = FileNameJoin[{$outDir, name <> "_data.csv"}];
+    (* same names as main.wl: HenonOutputPaths in src/output.wl *)
+    With[{paths = HenonOutputPaths[$outDir, name]},
+      outWAV = paths["wav"]; outGIF = paths["gif"]; outPNG = paths["png"]; outCSV = paths["csv"]];
 
     Which[
 

@@ -4,7 +4,8 @@
 
 1. **`scatter`, backscatter preset** (`b=0`, `theta=180 deg`) — the
    simplest possible scattering event. The particle approaches head-on,
-   hits maximum pitch and volume, then retreats along the exact same
+   reaches its highest pitch and loudest moment where it stops (the
+   loudness follows the repelling force), then retreats along the exact same
    line. A clean approach-peak-retreat shape.
 
    ```sh

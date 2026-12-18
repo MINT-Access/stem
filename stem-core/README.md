@@ -3,7 +3,7 @@
 Shared Wolfram Language library for the STEM sonification projects.
 Provides configuration loading, musical pitch mapping, PCM synthesis,
 sonification pipeline, Hilbert curve traversal, file export helpers,
-and screen-reader-friendly console output used by all thirty-three apps
+and screen-reader-friendly console output used by all thirty-four apps
 in this repository (see the root `README.md` for the full list).
 
 ---

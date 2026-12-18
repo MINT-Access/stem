@@ -8,7 +8,7 @@ nucleus — across three modes:
 
 | Mode | Physics | Output |
 |------|---------|--------|
-| `scatter` (default) | Single alpha particle, NDSolve trajectory in polar coordinates | Rising/peaking/falling pitch and volume, accent at closest approach |
+| `scatter` (default) | Single alpha particle, NDSolve trajectory in polar coordinates | Pitch (1/r) and loudness (force 1/r^2) rising to closest approach and falling after it, click at closest approach |
 | `distribution` | Beam of particles, realistic impact-parameter sampling | Dense quiet stream, rare loud backscatter accents |
 | `discovery` | Thomson vs Rutherford, same beam geometry, different nuclear model | Binaural: quiet-only Thomson left, Rutherford (with outliers) right |
 
@@ -58,6 +58,34 @@ express), `scatter` mode's trajectory maps onto the pipeline cleanly:
   instead, and the resulting stereo buffer is prepended with speech
   audio before export — the same thing every app with a spoken intro
   in this codebase has to do by hand (see decision 2).
+
+- **Loudness** follows the repelling force, not the speed (backlog #50,
+  2026-12-18). `SpatialLayer` takes the volume from the trajectory's
+  fifth column, and `MotionLayer` multiplies by an envelope that is the
+  same column rescaled to 0..1. With the real speed there, closest
+  approach, where a repelled particle is slowest, got the lowest volume
+  (-24 dB) times an envelope of 0: silence (-78.6 dBFS measured on
+  2026-12-15), the opposite of what the intro promised. Now:
+  - `ScatterStereoBuffer` gives `SpatialLayer` a copy of the trajectory
+    whose fifth column is `ScatterLoudnessColumn[r] = 2 Log[rMax/r]`,
+    the logarithm of the force `1/r^2` shifted to start at 0. The layer
+    rescales it linearly onto -24..-3 dB, so the level in dB is linear in
+    `Log[F]`. Pitch and pan columns are the same in both copies; the
+    pitch and pan arrays are identical to before (checked with `===`).
+  - `MotionLayer` still gets the real speed (tremolo, roughness and its
+    random draws as before), and its `"envelope"` is replaced by 1, as
+    trajectory/ and pendulum replace layer outputs.
+  - The force itself spans `20 Log10[(rMax/rMin)^2]` dB as an amplitude
+    ratio, 36.7 dB at b = 1. Amplitude strictly proportional to the force
+    would put the first seconds 37 dB below closest approach, close to
+    inaudible next to the narration; the 21 dB range the mode already
+    had keeps the whole path audible. To change that, edit
+    `$ScatterVolumeRangeDb`.
+  - The CSV's `volume` column uses the same function and range.
+  - Measured (`docs/VERIFICATION_open_items_dec.md`): the quarter second
+    at closest approach -39.3 dBFS before (click included; -85.7 dBFS
+    beside the click), -14.1 dBFS after; the first quarter second of the
+    path -15.3 dBFS before, -35.1 dBFS after.
 
 The one accepted deviation from the build spec's literal text: the
 periapsis accent comes out as stem-core's fixed `"apex"` marker (40 ms;
@@ -235,8 +263,9 @@ scattering/
     animate.wl         — GIF rendering for all three modes
     output.wl          — CSV export (one row per sample/particle)
   tests/
-    test_model.wl      — 5 unit tests (90 deg, 180 deg, small-angle,
-                         angular momentum, energy)
+    test_model.wl      — 6 tests, 16 assertions (90 deg, 180 deg,
+                         small-angle, angular momentum, energy, scatter
+                         loudness following the force)
   output/              — generated files (gitignored)
 ```
 

@@ -1,6 +1,6 @@
 # STEM Apps — Quick Reference
 
-All thirty-three apps share the same invocation pattern and config system. This
+All thirty-four apps share the same invocation pattern and config system. This
 document covers CLI options, modes, config keys, and output files for each.
 
 ---
@@ -42,6 +42,7 @@ document covers CLI options, modes, config keys, and output files for each.
 | `quantum_statistics` | Bose-Einstein/Fermi-Dirac/Maxwell-Boltzmann | `spectrum`, `temperature`, `fermi_sea` | `output/` | No |
 | `mandelbrot` | Mandelbrot/Julia sets | `mandelbrot`, `julia`, `zoom` | `output/` | No |
 | `oscillator` | Driven damped pendulum / route to chaos | `iterate`, `sweep`, `divergence`, `lyapunov` | `output/` | No |
+| `trajectory` | A point's motion from a file (CSV, Abaqus XY report) | `voices`, `point` | `output/` | No (reads your file) |
 
 ---
 
@@ -54,7 +55,7 @@ $HardcodedDefaults → config/config.json → <app>/config.json → CLI --key=va
 ```
 
 Keys use dot notation for nesting. CLI overrides accept both
-`--key.subkey=value` and `--key.subkey value` (space form) — all 33 apps
+`--key.subkey=value` and `--key.subkey value` (space form) — all 34 apps
 support both conventions.
 Dump the active config without running the simulation:
 
@@ -1297,9 +1298,9 @@ Presets (`--simulation.scattering.preset`, scatter mode): `glancing`
 
 | File | Description |
 |------|--------------|
-| `output/scatter_audio.wav` | Approach/periapsis/departure trajectory sonification |
+| `output/scatter_audio.wav` | Approach/periapsis/departure: pitch follows 1/r, loudness the repelling force 1/r² (both highest at closest approach, marked by a click) |
 | `output/scatter.gif` | 2D hyperbolic trajectory around the nucleus |
-| `output/scatter_data.csv` | Time series: position, speed, phi, pitch/pan/volume |
+| `output/scatter_data.csv` | Time series: position, speed, phi, pitch/pan/volume (volume from the force) |
 | `output/distribution_audio.wav` | Dense small-angle event stream with rare backscatter accents |
 | `output/distribution.gif` | Impact parameter vs. scattering angle scatter plot + histogram |
 | `output/distribution_data.csv` | One row per particle: b, theta, cross-section weight, pitch/pan/volume |
@@ -1718,15 +1719,20 @@ wolframscript -file henon/main.wl -- --simulation.henon.a=1.2
 
 | File | Description |
 |------|-------------|
-| `output/henon_attractor.wav` | Narrated continuous-trajectory sonification |
-| `output/henon_attractor.gif` / `.png` | Growing point-cloud animation / full static attractor |
-| `output/henon_attractor.csv` | Per-iterate: n, x, y, pitch, pan, volume |
-| `output/henon_sweep.wav` | Discrete-note sweep with 3 landmark events |
-| `output/henon_sweep.gif` / `.png` | Animated / static bifurcation diagram |
-| `output/henon_sweep.csv` | Per-note: a, iteration index, x_n, y_n, pitch, pan, volume, event label |
-| `output/henon_reverse.wav` | Forward / reversed / inverse-demo three-phase audio |
-| `output/henon_reverse.png` | Overlay: forward path, highlighted subsequence, recovered inverse points |
-| `output/henon_reverse.csv` | Per-point: n, x, y, direction |
+| `output/attractor_audio.wav` | Narrated continuous-trajectory sonification |
+| `output/attractor.gif` / `.png` | Growing point-cloud animation / full static attractor |
+| `output/attractor_data.csv` | Per-iterate: n, x, y, pitch, pan, volume |
+| `output/sweep_audio.wav` | Discrete-note sweep with 3 landmark events |
+| `output/sweep.gif` / `.png` | Animated / static bifurcation diagram |
+| `output/sweep_data.csv` | Per-note: a, iteration index, x_n, y_n, pitch, pan, volume, event label |
+| `output/reverse_audio.wav` | Forward / reversed / inverse-demo three-phase audio |
+| `output/reverse.png` | Overlay: forward path, highlighted subsequence, recovered inverse points |
+| `output/reverse_data.csv` | Per-point: n, x, y, direction |
+
+The names are `<mode>_audio.wav`, `<mode>.gif`, `<mode>.png` and
+`<mode>_data.csv`, as in `dynamical` and `oscillator`;
+`henon/experiments.wl` writes `<mode>_<preset>_…` in the same form. Until
+v1.8.0 `main.wl` wrote `henon_<mode>.wav`, `.gif`, `.png` and `.csv`.
 
 **Notes:**
 - Attractor mode reuses `lorenz/`'s continuous-trajectory sonification
@@ -2182,3 +2188,84 @@ one deprecation line.
 - See [`oscillator/README.md`](../oscillator/README.md) for the
   listening guide and [`oscillator/AGENTS.md`](../oscillator/AGENTS.md)
   for the design and every check's measured value.
+
+---
+
+## trajectory
+
+Plays a measured or simulated time series of a point moving in up to
+three directions, read from a file: a CSV with a header, or an Abaqus XY
+report (`.rpt`). It is the one app whose data comes from a file you
+supply. Without a file it plays a built-in test signal: three damped
+oscillations, a quarter period apart, that resemble an earthquake
+response (33 s). The audio is as long as the data
+(`sonification.seconds_per_second`).
+
+**Run:**
+```sh
+wolframscript -file trajectory/main.wl                                     # voices, built-in test signal (default)
+wolframscript -file trajectory/main.wl -- --simulation.mode=point           # one tone that is the point
+wolframscript -file trajectory/main.wl -- --simulation.trajectory.file=/path/to/run.csv --simulation.trajectory.columns=t,ux,uy
+wolframscript -file trajectory/main.wl -- --simulation.trajectory.file=/path/to/run.rpt '--simulation.trajectory.columns=["X","U1","U2","U3"]'
+wolframscript -file trajectory/main.wl -- --simulation.trajectory.units=mm --simulation.trajectory.time_units=ms
+wolframscript -file trajectory/main.wl -- --sonification.seconds_per_second=2   # half speed
+wolframscript -file trajectory/main.wl -- --simulation.speech.language=de       # German narration
+wolframscript -file trajectory/experiments.wl                                   # five runs
+```
+
+**Modes:**
+
+| Mode | What you hear |
+|------|---------------|
+| `voices` (default) | One tone per direction: direction 1 on the left around 220 Hz, direction 2 in the centre around 330 Hz, direction 3 on the right around 440 Hz. Pitch follows displacement: the largest displacement in the file is one octave up, the same the other way one octave down |
+| `point` | One tone that is the point: direction 1 is left and right, direction 2 the pitch (around 330 Hz), direction 3 the loudness. A click marks every extreme larger than half a direction's largest displacement; a soft steady 330 Hz tone in the centre is the rest position. With two directions the loudness is constant and the tone is brighter on the right |
+
+**Key config keys (`trajectory/config.json`):**
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `simulation.mode` | `"voices"` | `"voices"` or `"point"` |
+| `simulation.trajectory.file` | `"synthetic"` | `"synthetic"` (the test signal) or a path; `.rpt` is read as an Abaqus XY report, anything else as a delimited table with a header |
+| `simulation.trajectory.columns` | `["t", "x", "y", "z"]` | The time column, then one to three value columns: names from the file's header or positions from 1. On the command line also `t,ux,uy` |
+| `simulation.trajectory.units` / `time_units` | `"m"` / `"s"` | Units spoken and shown; no value is converted |
+| `simulation.trajectory.free_from` | `null` | Time from which the motion is free (for the damping ratio of a file) |
+| `simulation.trajectory.interpolation_order` | `3` | Resampling onto the audio grid, 1 to 3 |
+| `simulation.speech.language` | `"en"` | `"en"` or `"de"` (German narration, see the notes) |
+| `sonification.seconds_per_second` | `1.0` | Seconds of sound per unit of data time (2 = half speed) |
+| `sonification.trajectory.scale` | `"common"` | `"common"`: one largest displacement sets the octave for all directions; `"each"`: every direction its own |
+| `sonification.trajectory.equal_loudness` | `true` | `voices`: the three tones equally loud |
+| `sonification.trajectory.voices.centres_hz` / `pans` | `[220, 330, 440]` / `[-0.8, 0.0, 0.8]` | `voices`: rest pitch and stereo position of each direction |
+| `sonification.trajectory.point.reference_db` | `-20` | `point`: level of the rest-position tone |
+| `sonification.events.max_events` / `min_spacing_seconds` | `0` / `0.25` | `point`: cap on the clicks (0 = every extreme) |
+| `animation.fps` | `5` | GIF frame rate |
+
+**Output files** (`<name>` is the input file's name without its
+extension, `synthetic` for the test signal):
+
+| File | Description |
+|------|-------------|
+| `output/<mode>_<name>_audio.wav` | Spoken introduction (file, directions, duration, units, largest displacement), the tones, a spoken sentence at the end (dominant period, how fast the motion decays) |
+| `output/<mode>_<name>.gif` | The curves as an XY plot with a cursor that moves with the sound |
+| `output/<mode>_<name>_data.csv` | One row per sample of the file: the time, the directions, `audio_time_s` (seconds into the WAV), then `pitch_hz_<direction>` per direction (`voices`) or `pan`, `pitch_hz`, `amplitude` (`point`) |
+
+A default run writes `output/voices_synthetic_audio.wav`,
+`voices_synthetic.gif` and `voices_synthetic_data.csv`.
+
+**Notes:**
+- **German narration:** `--simulation.speech.language=de` speaks German
+  sentences with a German `say` voice chosen by name (Anna) on macOS. On
+  Windows and Linux the narration stays English, with one console
+  sentence saying so. This is the only app with a second narration
+  language.
+- If a column name is not in the file, the run stops with exit code 1
+  and lists the file's columns. Time steps need not be uniform; an
+  Abaqus report may hold several blocks, which are merged on time.
+- Six correctness checks on every run: largest displacement, dominant
+  period, damping ratio and the lag between directions (with reference
+  values for the test signal), the resampling, and a round trip through
+  the Abaqus report format.
+- The output does not depend on random draws, so there is no
+  `simulation.seed`.
+- See [`trajectory/README.md`](../trajectory/README.md) for the
+  listening guide and [`trajectory/AGENTS.md`](../trajectory/AGENTS.md)
+  for the design.

@@ -1,6 +1,6 @@
 # stem-core — Agent & API Reference
 
-stem-core is a shared Wolfram Language library for all thirty-three STEM
+stem-core is a shared Wolfram Language library for all thirty-four STEM
 sonification projects in this repository (see the root `README.md` for the
 full list). It consolidates shared helpers into eight modules loaded through a
 single entry point.

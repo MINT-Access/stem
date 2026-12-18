@@ -19,6 +19,7 @@
 #   Windows has no signals; a crashed process ends with an NTSTATUS code,
 #   named here for the common ones. If the report already ends with its
 #   Summary line, only the end time is appended.
+# - A full run should be the only Wolfram kernel running on the machine: two full runs ended with exit code 139 (SIGSEGV) on macOS on 2026-12-16 while a second kernel ran (noted, not reproduced).
 # - The system ID in the file names is Wolfram's $SystemID, asked with one
 #   short wolframscript call before the run (not made when --out is given).
 #   The host's PROCESSOR_ARCHITECTURE is not used: it says ARM64 on Windows

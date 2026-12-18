@@ -6,6 +6,8 @@
           wolframscript -file main.wl -- --config-dump
           wolframscript -file main.wl -- --simulation.mode=sweep
           wolframscript -file main.wl -- --simulation.mode reverse
+   Outputs (henon/output/): <mode>_audio.wav, <mode>.gif (not reverse),
+          <mode>.png, <mode>_data.csv
           Note: --key value (space) also accepted in addition to --key=value.
    ======================================================== *)
 
@@ -48,6 +50,12 @@ runSeed = STEMRunSeed[cfg, 1];   (* simulation.seed; prints the seed line *)
 SeedRandom[runSeed];
 Print["  mode: ", mode];
 Print[""];
+
+(* Output files: <mode>_audio.wav, <mode>.gif, <mode>.png, <mode>_data.csv
+   (HenonOutputPaths in src/output.wl, shared with experiments.wl). *)
+$outDir = FileNameJoin[{$projectRoot, "output"}];
+With[{paths = HenonOutputPaths[$outDir, mode]},
+  outWAV = paths["wav"]; outGIF = paths["gif"]; outPNG = paths["png"]; outCSV = paths["csv"]];
 
 (* ── Correctness checks — always at the canonical (a,b)=(1.4,0.3),
    independent of the active mode's own configured parameters, the
@@ -104,13 +112,11 @@ Which[
     Print[""];
 
     Print["[3/5] Exporting trajectory data..."];
-    outCSV = FileNameJoin[{$projectRoot, "output", "henon_attractor.csv"}];
     ExportAttractorCSV[BuildAttractorTrajectory[attractorModel], cfg, outCSV];
     Print[""];
 
     Print["[4/5] Synthesising audio..."];
     STEMSay["Synthesising audio"];
-    outWAV = FileNameJoin[{$projectRoot, "output", "henon_attractor.wav"}];
     {rawLeft, rawRight} = AttractorStereoBuffer[attractorModel, cfg];
     timing = ExportHenonNarratedWAV[outWAV, BuildAttractorIntroText[a, b], BuildAttractorOutroText[],
                                     rawLeft, rawRight, sr];
@@ -123,8 +129,6 @@ Which[
        duration sync". *)
     Print["[5/5] Rendering animation..."];
     STEMSay["Rendering animation"];
-    outGIF = FileNameJoin[{$projectRoot, "output", "henon_attractor.gif"}];
-    outPNG = FileNameJoin[{$projectRoot, "output", "henon_attractor.png"}];
     {$gifFrames, $gifFps} = ExportAttractorAnimation[attractorModel["trajectory"], outGIF,
       <|"intro" -> timing["notesStart"], "notes" -> timing["notes"], "total" -> $audioDur|>];
     ExportAttractorPNG[attractorModel["trajectory"], outPNG];
@@ -162,7 +166,6 @@ Which[
     Print["[3/5] Synthesising audio..."];
     STEMSay["Synthesising audio"];
     sweepResult = SonifySweep[sweepModel, landmarks, noteDuration, sr];
-    outWAV = FileNameJoin[{$projectRoot, "output", "henon_sweep.wav"}];
     timing = ExportHenonNarratedWAV[outWAV, BuildSweepIntroText[aMin, aMax, landmarks],
                                     BuildSweepOutroText[aMin, aMax],
                                     sweepResult["leftBuf"], sweepResult["rightBuf"], sr];
@@ -171,14 +174,11 @@ Which[
     Print[""];
 
     Print["[4/5] Exporting sweep data..."];
-    outCSV = FileNameJoin[{$projectRoot, "output", "henon_sweep.csv"}];
     ExportSweepCSV[sweepResult, sweepModel["aValues"], outCSV];
     Print[""];
 
     Print["[5/5] Rendering animation..."];
     STEMSay["Rendering animation"];
-    outGIF = FileNameJoin[{$projectRoot, "output", "henon_sweep.gif"}];
-    outPNG = FileNameJoin[{$projectRoot, "output", "henon_sweep.png"}];
     {$gifFrames, $gifFps} = AnimateSweepBifurcation[sweepModel, landmarks, outGIF,
       <|"intro" -> timing["notesStart"], "notes" -> timing["notes"],
         "total" -> $audioDur|>];
@@ -221,7 +221,6 @@ Which[
     Print["[3/5] Synthesising audio..."];
     STEMSay["Synthesising audio"];
     reverseResult = SonifyReverse[reverseModel, noteDuration, sr];
-    outWAV = FileNameJoin[{$projectRoot, "output", "henon_reverse.wav"}];
     timing = ExportHenonNarratedWAV[outWAV, BuildReverseIntroText[reverseSteps], BuildReverseOutroText[],
                                     reverseResult["leftBuf"], reverseResult["rightBuf"], sr];
     STEMDescribeWAV[outWAV, timing["total"]];
@@ -230,13 +229,11 @@ Which[
     Print[""];
 
     Print["[4/5] Exporting reverse-demo data..."];
-    outCSV = FileNameJoin[{$projectRoot, "output", "henon_reverse.csv"}];
     ExportReverseCSV[reverseResult, outCSV];
     Print[""];
 
     Print["[5/5] Rendering visualisation..."];
     STEMSay["Rendering visualisation"];
-    outPNG = FileNameJoin[{$projectRoot, "output", "henon_reverse.png"}];
     ExportReversePNG[reverseModel, outPNG];
     Print["  PNG written: ", outPNG];
     Print[""],

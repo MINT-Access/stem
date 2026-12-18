@@ -200,17 +200,25 @@ similarly informational.
 
 | File | Description |
 |------|-------------|
-| `output/henon_attractor.wav` | Narrated continuous-trajectory sonification |
-| `output/henon_attractor.gif` | Growing point-cloud animation on the native (x,y) plane |
-| `output/henon_attractor.png` | Full static attractor, fractal structure visible |
-| `output/henon_attractor.csv` | Per-iterate: n, x, y, pitch (Hz), pan, volume (dB) |
-| `output/henon_sweep.wav` | Discrete-note sweep audio with 3 landmark events |
-| `output/henon_sweep.gif` | Animated bifurcation diagram with moving cursor |
-| `output/henon_sweep.png` | Static full bifurcation diagram |
-| `output/henon_sweep.csv` | Per-note: a, iteration index, x_n, y_n, pitch, pan, volume, event label |
-| `output/henon_reverse.wav` | Forward / reversed / inverse-demo three-phase audio |
-| `output/henon_reverse.png` | Overlay: full forward path, highlighted subsequence, recovered inverse points |
-| `output/henon_reverse.csv` | Per-point: n, x, y, direction (forward/reversed/inverse_demo) |
+| `output/attractor_audio.wav` | Narrated continuous-trajectory sonification |
+| `output/attractor.gif` | Growing point-cloud animation on the native (x,y) plane |
+| `output/attractor.png` | Full static attractor, fractal structure visible |
+| `output/attractor_data.csv` | Per-iterate: n, x, y, pitch (Hz), pan, volume (dB) |
+| `output/sweep_audio.wav` | Discrete-note sweep audio with 3 landmark events |
+| `output/sweep.gif` | Animated bifurcation diagram with moving cursor |
+| `output/sweep.png` | Static full bifurcation diagram |
+| `output/sweep_data.csv` | Per-note: a, iteration index, x_n, y_n, pitch, pan, volume, event label |
+| `output/reverse_audio.wav` | Forward / reversed / inverse-demo three-phase audio |
+| `output/reverse.png` | Overlay: full forward path, highlighted subsequence, recovered inverse points |
+| `output/reverse_data.csv` | Per-point: n, x, y, direction (forward/reversed/inverse_demo) |
+
+The names follow the project's form, as in `dynamical/` and
+`oscillator/`: `<mode>_audio.wav`, `<mode>.gif`, `<mode>.png`,
+`<mode>_data.csv`. `experiments.wl` writes `<mode>_<preset>_audio.wav`
+and so on (`sweep_cascade_zoom_audio.wav`). Until v1.8.0 `main.wl` wrote
+`henon_<mode>.wav`, `henon_<mode>.gif`, `henon_<mode>.png` and
+`henon_<mode>.csv`; `demo_html.wl` still shows a `demo/` folder that
+holds those.
 
 ## Configuration parameters (`henon/config.json`)
 

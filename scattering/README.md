@@ -85,10 +85,14 @@ Geiger and Marsden detected and Thomson's model could not produce.
 A single alpha particle's trajectory, integrated numerically in polar
 coordinates (`NDSolve`) from a large starting distance, through
 closest approach, back out to the same distance on the other side of
-the nucleus. **What you hear:** pitch and volume rise as the particle
-approaches, peak sharply (with an accent tone) at closest approach,
-then fall away as it departs — a three-part approach/periapsis/
-departure narrative.
+the nucleus. **What you hear:** pitch and loudness rise as the particle
+approaches, are highest at closest approach (marked by a click), then
+fall away as it departs — a three-part approach/periapsis/departure
+narrative. The pitch follows `1/r`; the loudness follows the repelling
+force `1/r^2`, its level in dB linear in the logarithm of the force over
+a 21 dB range. (Until v1.8.0 the loudness followed the speed, and a
+repelled particle is slowest at closest approach, so that moment was
+silent.)
 
 Presets (`--simulation.scattering.preset`): `glancing` (`b=5`, gentle),
 `moderate` (`b=1`, `theta=90 deg`, default), `headon` (`b=0.1`,
@@ -196,7 +200,7 @@ Printed on every run:
 |------|-------------|
 | `output/scatter_audio.wav` | Approach/periapsis/departure trajectory sonification |
 | `output/scatter.gif` | 2D hyperbolic trajectory around the nucleus |
-| `output/scatter_data.csv` | Time series: position, speed, phi, pitch/pan/volume |
+| `output/scatter_data.csv` | Time series: position, speed, phi, pitch/pan/volume (volume from the force `1/r^2`) |
 | `output/distribution_audio.wav` | Dense event stream with backscatter accents |
 | `output/distribution.gif` | Impact parameter vs scattering angle scatter plot + histogram |
 | `output/distribution_data.csv` | One row per particle: b, theta, weight, pitch/pan/volume |

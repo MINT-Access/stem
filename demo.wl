@@ -66,6 +66,10 @@ TruncPad[s_String, n_Integer] :=
 (* cliArgs    — $ScriptCommandLine value while loading the app's main.wl
                 (first element is the script name; remaining are the CLI args)
    expected   — output paths relative to <app>/ checked for existence
+   legacy     — optional: expected path -> the name the same file had in
+                earlier releases. A full run checks the expected names only;
+                --check-only also accepts the earlier name in demo/<app>/
+                and says so (henon, renamed 2026-12-18)
    listenFor  — one-line audio guide for the report *)
 
 $demoApps = {
@@ -114,10 +118,16 @@ $demoApps = {
     "name"      -> "henon",
     "preset"    -> "attractor mode, canonical a=1.4, b=0.3",
     "cliArgs"   -> {"main.wl"},
-    "expected"  -> {"output/henon_attractor.wav",
-                    "output/henon_attractor.gif",
-                    "output/henon_attractor.png",
-                    "output/henon_attractor.csv"},
+    "expected"  -> {"output/attractor_audio.wav",
+                    "output/attractor.gif",
+                    "output/attractor.png",
+                    "output/attractor_data.csv"},
+    (* names main.wl wrote until 2026-12-18 (backlog #48); --check-only
+       accepts them in a demo/ folder from an earlier run *)
+    "legacy"    -> <|"output/attractor_audio.wav" -> "output/henon_attractor.wav",
+                     "output/attractor.gif"       -> "output/henon_attractor.gif",
+                     "output/attractor.png"       -> "output/henon_attractor.png",
+                     "output/attractor_data.csv"  -> "output/henon_attractor.csv"|>,
     "listenFor" -> "The H\[EAcute]non map's strange attractor \[LongDash] Michel H\[EAcute]non's simplified " <>
                    "model of a Poincar\[EAcute] section through the Lorenz attractor. Pan " <>
                    "tracks x, pitch tracks y, and accent tones mark each turning point where " <>
@@ -565,11 +575,29 @@ Scan[
           {}
         ];
         With[{allOk = Length[demoFiles] > 0 &&
-                      AllTrue[demoFiles, FileByteCount[#] > 0 &]},
-          status = If[allOk, "PASS", "FAIL"];
-          note   = If[allOk,
-            ToString[Length[demoFiles]] <> " file(s) in demo/" <> appName <> "/output/",
-            "demo/" <> appName <> "/output/ is missing or empty"
+                      AllTrue[demoFiles, FileByteCount[#] > 0 &],
+              (* apps with renamed outputs: each expected file under its
+                 current name, else under its earlier one, else missing *)
+              found = If[KeyExistsQ[app, "legacy"],
+                Map[Function[e,
+                  Which[
+                    FileExistsQ[FileNameJoin[{demoAppDir, e}]], "current",
+                    KeyExistsQ[app["legacy"], e] &&
+                      FileExistsQ[FileNameJoin[{demoAppDir, app["legacy"][e]}]], "earlier",
+                    True, "missing"]], expected],
+                {}]},
+          status = If[allOk && !MemberQ[found, "missing"], "PASS", "FAIL"];
+          note   = Which[
+            !allOk, "demo/" <> appName <> "/output/ is missing or empty",
+            MemberQ[found, "missing"],
+              "missing: " <> StringRiffle[FileNameTake /@ Pick[expected, found, "missing"], ", "],
+            True,
+              ToString[Length[demoFiles]] <> " file(s) in demo/" <> appName <> "/output/" <>
+              If[MemberQ[found, "earlier"],
+                "; " <> StringRiffle[FileNameTake /@ Pick[expected, found, "earlier"], ", "] <>
+                " found under the earlier name" <> If[Count[found, "earlier"] > 1, "s ", " "] <>
+                StringRiffle[FileNameTake[app["legacy"][#]] & /@ Pick[expected, found, "earlier"], ", "],
+                ""]
           ];
           Print["  ", status, "  ", appName, " \[LongDash] ", note];
           AppendTo[$demoResults,
@@ -991,7 +1019,7 @@ If[!$checkOnly,
   dl["   The logistic map's period-doubling route to chaos. Hear the rhythm double"];
   dl["   at r=3, double again, dissolve into chaos near r=3.57, then snap back into"];
   dl["   a clean three-note rhythm at the period-3 window near r=3.83."]; dl[""];
-  dl["25. **henon** \[LongDash] `henon_attractor.wav`"];
+  dl["25. **henon** \[LongDash] `attractor_audio.wav`"];
   dl["   From a 1D map to a genuinely 2D, invertible one: the H\[EAcute]non attractor,"];
   dl["   Michel H\[EAcute]non's simplified model of a Poincar\[EAcute] section through the"];
   dl["   Lorenz attractor heard a few entries up. Pan tracks x, pitch tracks y, and"];
@@ -1067,7 +1095,7 @@ If[!$checkOnly,
   dl[DemoPlayLine["demo/magnetic/output/mirror_audio.wav"]];
   dl[DemoPlayLine["demo/lorenz/output/rossler_audio.wav"]];
   dl[DemoPlayLine["demo/dynamical/output/sweep_audio.wav"]];
-  dl[DemoPlayLine["demo/henon/output/henon_attractor.wav"]];
+  dl[DemoPlayLine["demo/henon/output/attractor_audio.wav"]];
   dl[DemoPlayLine["demo/oscillator/output/iterate_period4_audio.wav"]];
   dl[DemoPlayLine["demo/oscillator/output/sweep_talk_audio.wav"]];
   dl[DemoPlayLine["demo/asteroids/output/*.wav"]];

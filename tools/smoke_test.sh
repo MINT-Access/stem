@@ -5,7 +5,7 @@
 #
 # Usage (macOS, Linux; any smoke_test.wl option is passed through):
 #   tools/smoke_test.sh                     all apps + demo.wl
-#   tools/smoke_test.sh --quick             6 apps + demo.wl --quick
+#   tools/smoke_test.sh --quick             8 apps + demo.wl --quick
 #   tools/smoke_test.sh --resume            continue an interrupted run
 #
 # What it adds to a plain `wolframscript -file tools/smoke_test.wl`:
@@ -25,6 +25,7 @@
 #   signal number, which is how the signal is named. If the report already
 #   ends with its Summary line, only the end time is appended.
 # The wrapper exits with wolframscript's exit code.
+# A full run should be the only Wolfram kernel running on the machine: two full runs ended with exit code 139 (SIGSEGV) on 2026-12-16 while a second kernel ran (noted, not reproduced).
 # This is the way to run the smoke test on a machine nobody is watching
 # (see the README, Supported platforms, Linux).
 # ================================================================

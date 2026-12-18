@@ -142,11 +142,16 @@ $stemVersion = Module[{versions},
    "oscillator" follows immediately after "henon", before "asteroids" --
    from the two maps to a real physical system, the driven damped
    pendulum, whose period-doubling cascade the logistic map's sweep has
-   already played, as in demo.wl's order; a pure insertion again. *)
+   already played, as in demo.wl's order; a pure insertion again.
+
+   "trajectory" comes last, after "cosmology", as in demo.wl's order: it
+   is the one app that plays a file the listener supplies rather than a
+   model, so it closes the page as "and now your own data". *)
 $appOrder = {
   "signal", "waves", "fluid", "pendulum", "cellular", "primes", "bayes", "quantum",
   "qubit", "bell", "grover", "hydrogen", "blackbody", "compton", "quantum_tunnelling", "clt", "brownian", "thermo", "quantum_statistics", "montecarlo", "magnetic", "scattering",
-  "lorenz", "dynamical", "henon", "oscillator", "asteroids", "lagrange", "resonance", "images", "mandelbrot", "relativity", "cosmology"
+  "lorenz", "dynamical", "henon", "oscillator", "asteroids", "lagrange", "resonance", "images", "mandelbrot", "relativity", "cosmology",
+  "trajectory"
 };
 
 (* Spelled-out app count for the intro prose, derived from $appOrder
@@ -1029,9 +1034,9 @@ appMeta = <|
       "high-pitched events). Those sudden events in the right channel " <>
       "are the backscatter that Rutherford called as surprising as " <>
       "artillery shells bouncing off tissue paper. In scatter mode, " <>
-      "listen for the rising pitch and volume as the particle approaches " <>
-      "the nucleus, the accent tone at closest approach, and the " <>
-      "departure at the scattering angle.",
+      "listen for pitch and loudness rising as the particle approaches " <>
+      "the nucleus (the loudness follows the repelling force), the click " <>
+      "at closest approach, and the departure at the scattering angle.",
     "primary_wav" -> "discovery_audio.wav",
     "primary_wav_label" ->
       "Listen \[LongDash] Thomson vs Rutherford: the experiment that discovered the nucleus (stereo)",
@@ -1143,10 +1148,14 @@ appMeta = <|
       "into the attractor's characteristic banded, folded shape \[LongDash] " <>
       "that banding is the fractal structure a cross-section through it " <>
       "would reveal.",
-    "primary_wav" -> "henon_attractor.wav",
+    "primary_wav" -> "attractor_audio.wav",
     "primary_wav_label" -> "Listen \[LongDash] H\[EAcute]non attractor, a=1.4, b=0.3",
     "secondary_wavs" -> {},
-    "gif" -> "henon_attractor.gif",
+    "gif" -> "attractor.gif",
+    (* names until 2026-12-18 (backlog #48): used when demo/ comes from an
+       earlier demo.wl run and holds only these *)
+    "legacy_names" -> <|"attractor_audio.wav" -> "henon_attractor.wav",
+                        "attractor.gif"       -> "henon_attractor.gif"|>,
     "gif_static" -> False,
     "gif_alt" ->
       "A growing point cloud on the map's native x-y plane, colour-graded " <>
@@ -1451,6 +1460,42 @@ appMeta = <|
       "wolframscript -file cosmology/main.wl -- --simulation.mode=spectrum " <>
       "--simulation.cosmology.source=simulated",
     "github_path" -> "cosmology"
+  |>,
+
+  "trajectory" -> <|
+    "title" -> "Trajectory \[LongDash] A Point's Motion, Read from a File",
+    "description" ->
+      "Every other app on this page plays a model. This one plays a file: " <>
+      "a table of time and one to three displacements, as a CSV or an " <>
+      "Abaqus XY report \[LongDash] a measured vibration, a node of a " <>
+      "finite-element model, an earthquake record. Without a file it plays " <>
+      "a built-in test signal, three damped oscillations that resemble an " <>
+      "earthquake response: the point rests for eight seconds, is shaken " <>
+      "for five, swings furthest just after, and comes to rest over the " <>
+      "next twenty. Two " <>
+      "modes: one tone per direction (voices), or one tone that is the " <>
+      "point (point). The spoken introduction and closing sentence can be " <>
+      "given in German on macOS (--simulation.speech.language=de).",
+    "listening_guide" ->
+      "Three steady tones: direction 1 on the left at 220 Hz, direction 2 " <>
+      "in the centre at 330 Hz, direction 3 on the right at 440 Hz. Pitch " <>
+      "follows displacement, one octave up or down for the largest " <>
+      "displacement in the file. The left tone starts to swing first; the " <>
+      "centre tone follows a quarter period later and swings furthest; the " <>
+      "right tone half a period later and least. Then all three die away " <>
+      "to their steady pitches.",
+    "primary_wav" -> "voices_synthetic_audio.wav",
+    "primary_wav_label" -> "Listen \[LongDash] three directions as three tones, built-in test signal",
+    "secondary_wavs" -> {},
+    "gif" -> "voices_synthetic.gif",
+    "gif_static" -> False,
+    "gif_alt" ->
+      "An XY plot of three curves over 33 seconds, one per direction: each " <>
+      "is flat, grows to a few large swings around 13 to 15 seconds and " <>
+      "decays back to zero, the second curve the largest and the third the " <>
+      "smallest. A vertical cursor moves from left to right with the sound.",
+    "cli" -> "wolframscript -file trajectory/main.wl",
+    "github_path" -> "trajectory"
   |>
 |>;
 
@@ -1495,6 +1540,22 @@ $asteroidsPrimary = Module[{wavs, newestWav, base, gifName},
     |>
   ]
 ];
+
+(* CurrentOrLegacyName -- the file name to show for an app: the current
+   name when that file is in demo/<app>/output/; otherwise the name the
+   same file had in an earlier release ("legacy_names" in appMeta), when
+   that one is there; otherwise the current name, which is then reported
+   as missing. So a demo/ folder written before a rename still gives a
+   complete page. *)
+CurrentOrLegacyName[appName_String, fileName_String] :=
+  Module[{legacy = Lookup[Lookup[appMeta[appName], "legacy_names", <||>], fileName, None]},
+    If[!FileExistsQ[OutputPath[appName, fileName]] && StringQ[legacy] &&
+       FileExistsQ[OutputPath[appName, legacy]],
+      Print["  ", appName, ": ", fileName, " not found, using the earlier name ", legacy];
+      legacy,
+      fileName]
+  ];
+CurrentOrLegacyName[_, other_] := other;   (* Missing[...] for asteroids *)
 
 (* ── HTML fragment builders ───────────────────────────────────── *)
 
@@ -1552,6 +1613,8 @@ BuildAppSection[appName_String, index_Integer] := Module[{
   meta          = appMeta[appName];
   primaryWav    = If[appName === "asteroids", $asteroidsPrimary["wav"], meta["primary_wav"]];
   gifFile       = If[appName === "asteroids", $asteroidsPrimary["gif"], meta["gif"]];
+  primaryWav    = CurrentOrLegacyName[appName, primaryWav];
+  gifFile       = CurrentOrLegacyName[appName, gifFile];
   secondaryWavs = meta["secondary_wavs"];
 
   {primaryFig, primaryOk} = AudioFigure[appName, meta["primary_wav_label"], primaryWav];
@@ -1854,7 +1917,8 @@ Export[$demoHtmlOut, $html, "Text", CharacterEncoding -> "UTF8"];
 Print[""];
 STEMHeading["Summary"];
 STEMPrintN["Apps with complete outputs", $nComplete, "", 2];
-Print["  (demo.wl runs 35 passes in all for 33 apps \[LongDash] dynamical and oscillator run twice)"];
+Print["  (demo.wl runs ", Length[$appOrder] + 2, " passes in all for ", Length[$appOrder],
+      " apps \[LongDash] dynamical and oscillator run twice)"];
 If[$nIncomplete > 0,
   STEMPrintN["Apps with missing outputs", $nIncomplete, "", 2];
   Print["  (see [WARNING] lines above for which files were missing per app)"]

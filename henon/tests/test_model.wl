@@ -12,6 +12,7 @@ $stemCoreRoot = FileNameJoin[{$projectRoot, "..", "stem-core"}];
 Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "model.wl"}]];
 Get[FileNameJoin[{$projectRoot, "src", "speech.wl"}]];
+Get[FileNameJoin[{$projectRoot, "src", "output.wl"}]];
 
 passed = 0; failed = 0;
 AssertTrue[label_String, condition_] :=
@@ -166,6 +167,25 @@ Module[{lm = HenonSweepLandmarks[0.3], full, chaosZoom, cascadeZoom},
   AssertTrue["each mode has an outro ending in a full stop",
     AllTrue[{BuildAttractorOutroText[], BuildSweepOutroText[0.2, 1.4], BuildReverseOutroText[]},
       StringStartsQ[#, "This is the end of the"] && StringEndsQ[#, "."] &]];
+];
+Print[""];
+
+(* ── Output file names (backlog #48) ─────────────────────────────── *)
+Print["-- Output file names --"];
+Module[{p = HenonOutputPaths["out", "sweep"], q = HenonOutputPaths["out", "sweep_cascade_zoom"], sources},
+  AssertTrue["a mode's files are <mode>_audio.wav, <mode>.gif, <mode>.png, <mode>_data.csv",
+    FileNameTake /@ Lookup[p, {"wav", "gif", "png", "csv"}] ===
+      {"sweep_audio.wav", "sweep.gif", "sweep.png", "sweep_data.csv"}];
+  AssertTrue["a preset's files are <mode>_<preset>_audio.wav and so on",
+    FileNameTake /@ Lookup[q, {"wav", "gif", "png", "csv"}] ===
+      {"sweep_cascade_zoom_audio.wav", "sweep_cascade_zoom.gif", "sweep_cascade_zoom.png",
+       "sweep_cascade_zoom_data.csv"}];
+  AssertTrue["the files are in the given directory", DirectoryName[p["wav"]] === DirectoryName[FileNameJoin[{"out", "x"}]]];
+  sources = Import[FileNameJoin[{$projectRoot, #}], "Text"] & /@ {"main.wl", "experiments.wl"};
+  AssertTrue["main.wl and experiments.wl both take their names from HenonOutputPaths",
+    AllTrue[sources, StringContainsQ[#, "HenonOutputPaths["] &]];
+  AssertTrue["neither builds a file name of its own (no henon_<mode> or _audio.wav literal)",
+    NoneTrue[sources, StringContainsQ[#, "\"henon_" | "_audio.wav\"" | "_data.csv\""] &]];
 ];
 Print[""];
 

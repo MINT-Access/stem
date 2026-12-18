@@ -3,8 +3,8 @@
 
    scatter mode's pitch_hz/pan/volume columns re-derive the same
    Rescale mapping law src/sonify.wl's SonifyScatter feeds through
-   stem-core's SpatialLayer (Log[1/r] -> pitch, x -> pan, speed ->
-   volume) so the CSV documents the physical-to-audio mapping without
+   stem-core's SpatialLayer (Log[1/r] -> pitch, x -> pan, Log of the
+   force 1/r^2 -> volume in dB; speed -> volume until 2026-12-18) so the CSV documents the physical-to-audio mapping without
    reproducing the full per-audio-sample render (tremolo/roughness/
    envelope from MotionLayer are audio-signal shaping, not properties
    of the underlying 500-row trajectory this CSV exports).
@@ -33,9 +33,9 @@ ExportScatterCSV[model_Association, outCSV_String] :=
     r = model["r"]; speed = model["speed"]; phi = model["phi"];
 
     logInvR = Log[1.0 / r];
-    pitchHz = RescaleOrConstant[logInvR, {220.0, 1760.0}];
+    pitchHz = RescaleOrConstant[logInvR, $ScatterPitchRangeHz];
     pan     = RescaleOrConstant[x, {-1.0, 1.0}];
-    volDb   = RescaleOrConstant[speed, {-24.0, -3.0}];
+    volDb   = RescaleOrConstant[ScatterLoudnessColumn[r], $ScatterVolumeRangeDb];
     volume  = 10.0^(volDb / 20.0);
 
     step = ScatSubsampleStep[Length[t]];

@@ -5,7 +5,7 @@
 
    Standalone generator for small, audience-specific outreach pages —
    a curated handful of apps with hand-written prose, not the full
-   33-app demo.html. Distinct from demo.wl (runs all 33 apps) and
+   34-app demo.html. Distinct from demo.wl (runs all 34 apps) and
    demo_html.wl (builds demo.html from a completed demo.wl run): this
    script runs no simulations and does NOT depend on demo.wl having
    been run first. For each curated app it reads directly from that
@@ -340,7 +340,7 @@ $DefaultClosingParagraphs = {
   "script \[LongDash] is available at " <>
   "<a href=\"https://github.com/MINT-Access/stem\">github.com/MINT-Access/stem</a>.",
 
-  "The simulations presented here represent five of the thirty-three " <>
+  "The simulations presented here represent five of the thirty-four " <>
   "scientific domains currently covered, chosen to illustrate the " <>
   "range of figure types that benefit from audio supplements: " <>
   "time-series waveforms (gravitational waves), spectral data " <>
@@ -736,7 +736,7 @@ EscapeHTML[date] <> " \[LongDash] regenerate via wolframscript, do not " <>
 "<p class=\"audience-badge\">" <> EscapeHTML[badge] <> "</p>\n" <>
 "<h1>" <> EscapeHTML[pageTitle] <> "</h1>\n" <>
 "<p class=\"subtitle\">" <> EscapeHTML[subtitle] <> "</p>\n" <>
-"<p>Thirty-three physics and mathematics simulations, each producing an " <>
+"<p>Thirty-four physics and mathematics simulations, each producing an " <>
 "audio file that conveys the same scientific content as the " <>
 "corresponding visual figure \[LongDash] for blind and low-vision " <>
 "researchers, students, and readers.</p>\n" <>

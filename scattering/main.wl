@@ -118,8 +118,8 @@ Which[
     Print[""];
 
     Print["[4/4] Sonifying..."];
-    STEMSay["Sonifying: pitch is one over r, volume is speed, " <>
-      "accent tone marks closest approach"];
+    STEMSay["Sonifying: pitch is one over r, loudness is the force, " <>
+      "a click marks closest approach"];
     spoken = SonifyScatter[model, cfg, outWAV];
     SyncWAVToGIF[outGIF, outWAV, "IntroSeconds" -> spoken["IntroSeconds"],
                  "OutroSeconds" -> spoken["OutroSeconds"]];

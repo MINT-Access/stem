@@ -94,12 +94,28 @@ DiscoveryMainDuration[cfg_Association] :=
    SCATTER MODE
    ======================================================== *)
 
-SonifyScatter[model_Association, cfg_Association, outWav_String] :=
+(* ScatterLoudnessColumn -- the quantity the loudness follows: the
+   logarithm of the repelling Coulomb force F = 1/r^2 (scaled units),
+   shifted to be >= 0: Log[F/Fmin] = 2 Log[rMax/r]. Largest at closest
+   approach, 0 at the largest distance. SpatialLayer rescales the column
+   linearly onto the volume range in dB, so the level in dB is linear in
+   Log[F]: the loudness follows the force as the pitch follows 1/r.
+   The force itself spans 20 Log10[(rMax/rMin)^2] dB (36.7 dB at b = 1);
+   the volume range below (21 dB) compresses that, so the far ends of the
+   path stay audible. *)
+ScatterLoudnessColumn[rArr_List] := 2.0 * Log[Max[rArr] / rArr]
+
+$ScatterPitchRangeHz  = {220.0, 1760.0};
+$ScatterVolumeRangeDb = {-24.0, -3.0};
+
+(* ScatterStereoBuffer -- the sonified section alone (no speech), an
+   nSamples x 2 matrix {left, right}. Separate from SonifyScatter so that
+   tests can measure the level along the path. *)
+ScatterStereoBuffer[model_Association, cfg_Association] :=
   Module[{
-    sr, tArr, xArr, rArr, speedArr, nPts, yPitchCol, traj, cfgSon,
-    sp, mo, ev, stereo, introText
+    tArr, xArr, rArr, speedArr, nPts, yPitchCol, traj, trajLoud, cfgSon,
+    sp, mo, ev
   },
-    sr = Round @ GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
     tArr = model["t"]; xArr = model["x"]; rArr = model["r"];
     speedArr = model["speed"]; nPts = model["nPts"];
 
@@ -115,26 +131,48 @@ SonifyScatter[model_Association, cfg_Association, outWav_String] :=
 
     traj = N @ Transpose[{tArr, xArr, yPitchCol, ConstantArray[0.0, nPts], speedArr}];
 
+    (* Loudness: SpatialLayer takes the volume from the trajectory's fifth
+       column ("speed"). Until 2026-12-18 that column was the real speed,
+       and a repelled particle is slowest at closest approach, so the
+       moment the mode is about was silent (-78.6 dBFS, backlog #50). The
+       copy given to SpatialLayer now holds ScatterLoudnessColumn there:
+       loudest at closest approach. Pitch and pan columns are the same in
+       both, so the pitch mapping is unchanged. *)
+    trajLoud = N @ Transpose[{tArr, xArr, yPitchCol, ConstantArray[0.0, nPts],
+                              ScatterLoudnessColumn[rArr]}];
+
     cfgSon = DeepMerge[cfg, <|"sonification" -> <|
       "duration" -> ScatterMainDuration[model],
-      "pitch"    -> <| "min_hz" -> 220.0, "max_hz" -> 1760.0 |>,
-      "volume"   -> <| "min_db" -> -24.0, "max_db" -> -3.0 |>
+      "pitch"    -> <| "min_hz" -> $ScatterPitchRangeHz[[1]], "max_hz" -> $ScatterPitchRangeHz[[2]] |>,
+      "volume"   -> <| "min_db" -> $ScatterVolumeRangeDb[[1]], "max_db" -> $ScatterVolumeRangeDb[[2]] |>
     |>|>];
 
-    sp     = SpatialLayer[traj, cfgSon];
-    mo     = MotionLayer[traj, cfgSon];
-    ev     = EventLayer[traj, cfgSon, {"apex"}];   (* periapsis only -- no "crossing" *)
-    stereo = MixLayers[sp, mo, ev, cfgSon];
+    sp = SpatialLayer[trajLoud, cfgSon];
+    (* MotionLayer keeps the real speed (tremolo, roughness and its draws
+       from the run's random stream are as before), but its amplitude
+       envelope is the speed rescaled to 0..1, which is 0 at closest
+       approach whatever the volume says. It is set to 1 here: the level
+       comes from the volume alone. *)
+    mo = MotionLayer[traj, cfgSon];
+    mo = Append[mo, "envelope" -> ConstantArray[1.0, Length[mo["envelope"]]]];
+    ev = EventLayer[traj, cfgSon, {"apex"}];   (* periapsis only -- no "crossing" *)
+    MixLayers[sp, mo, ev, cfgSon]
+  ]
 
-    introText =
-      "Rutherford scattering: single alpha particle, impact parameter b equals " <>
-      ToString[NumberForm[model["b"], {5, 3}]] <> " in scaled units. Predicted scattering angle: " <>
-      ToString[NumberForm[model["thetaAnalyticDeg"], {5, 1}]] <>
-      " degrees. Listen for the rising pitch and volume as the particle approaches the nucleus, " <>
-      "the accent tone at closest approach, then the departure at " <>
-      ToString[NumberForm[model["thetaAnalyticDeg"], {5, 1}]] <> " degrees.";
+ScatterIntroText[model_Association] :=
+  "Rutherford scattering: single alpha particle, impact parameter b equals " <>
+  ToString[NumberForm[model["b"], {5, 3}]] <> " in scaled units. Predicted scattering angle: " <>
+  ToString[NumberForm[model["thetaAnalyticDeg"], {5, 1}]] <>
+  " degrees. Listen for pitch and loudness rising as the particle approaches the nucleus: " <>
+  "the loudness follows the repelling force. A click marks closest approach, then both fall " <>
+  "as the particle departs at " <>
+  ToString[NumberForm[model["thetaAnalyticDeg"], {5, 1}]] <> " degrees."
 
-    PrependIntroAndExport[introText, stereo[[All, 1]], stereo[[All, 2]], sr, outWav]
+SonifyScatter[model_Association, cfg_Association, outWav_String] :=
+  Module[{sr, stereo},
+    sr     = Round @ GetCfg[cfg, {"sonification", "sample_rate"}, 44100];
+    stereo = ScatterStereoBuffer[model, cfg];
+    PrependIntroAndExport[ScatterIntroText[model], stereo[[All, 1]], stereo[[All, 2]], sr, outWav]
   ]
 
 

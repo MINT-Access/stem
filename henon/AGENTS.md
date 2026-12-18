@@ -287,13 +287,33 @@ henon/
     animate.wl                   — attractor point-cloud GIF/PNG, sweep bifurcation-diagram
                           GIF/PNG, reverse three-phase overlay PNG
     output.wl                     — Export*CSV per mode, Print*Summary per mode,
-                          ExportHenonNarratedWAV (intro + notes + outro WAV)
+                          ExportHenonNarratedWAV (intro + notes + outro WAV),
+                          HenonOutputPaths (the output file names)
   tests/
     test_model.wl               — unit tests (map/inverse, Jacobian, fixed point,
                           bifurcation landmarks, Lyapunov exponents, all four checks,
                           mode data-assembly shapes, dimension estimate sanity range)
   output/                      — generated files (gitignored)
 ```
+
+## Output file names
+
+`HenonOutputPaths[outDir, name]` (`src/output.wl`) gives the four paths
+`<name>_audio.wav`, `<name>.gif`, `<name>.png`, `<name>_data.csv`, the
+project's `<mode>_<preset>_<kind>` form (dynamical, oscillator). `main.wl`
+calls it with the mode (`attractor`, `sweep`, `reverse`), `experiments.wl`
+with `<mode>_<preset>` (`sweep_cascade_zoom`), so the two cannot name
+their files differently again (backlog #48; tested in
+`tests/test_model.wl`). `reverse` writes no GIF.
+
+Until 2026-12-18 `main.wl` wrote `henon_<mode>.wav`, `.gif`, `.png` and
+`.csv`. The renames, old to new, for each of the three modes:
+`henon_<mode>.wav` to `<mode>_audio.wav`, `henon_<mode>.csv` to
+`<mode>_data.csv`, `henon_<mode>.gif` to `<mode>.gif` (not reverse),
+`henon_<mode>.png` to `<mode>.png`; 11 files. `demo.wl --check-only` and
+`demo_html.wl` accept the old attractor names in a `demo/` folder from an
+earlier run. The section "GIF/WAV duration sync" below and the
+verification files written before that date use the old names.
 
 ## How to run
 

@@ -265,13 +265,22 @@ mistaken for them and they share no pitch with dynamical's, henon's or
 oscillator's markers, which stay as they were. See
 docs/VERIFICATION_polish_markers.md.
 
-### 48. henon/ — main.wl and experiments.wl name their files differently
+### 48. henon/ — main.wl and experiments.wl name their files differently — DONE 2026-12-18
 
 main.wl writes `henon_<mode>.wav` and `henon_<mode>.csv` (attractor, sweep,
 reverse); experiments.wl writes `<name>_audio.wav` and `<name>_data.csv`, the
 form dynamical/ and oscillator/ use. If main.wl changes, demo.wl,
 demo_html.wl, README.md, docs/APPS.md, henon/README.md and henon/AGENTS.md
 name the old files.
+
+**Done:** both files take their names from `HenonOutputPaths`
+(henon/src/output.wl). main.wl now writes `<mode>_audio.wav`, `<mode>.gif`,
+`<mode>.png` and `<mode>_data.csv`; experiments.wl's names are unchanged.
+11 files renamed (list in docs/VERIFICATION_open_items_dec.md); their
+contents are the same. demo.wl, demo_html.wl, README.md, docs/APPS.md,
+henon/README.md and henon/AGENTS.md use the new names; `demo.wl
+--check-only` and demo_html.wl accept the old attractor names in a `demo/`
+folder from an earlier run.
 
 ### 49. stem-core EventLayer — event times in trajectory units, audio in seconds — DONE 2026-12-16
 
@@ -313,13 +322,26 @@ before), qubit all 4 (0). The other EventLayer apps' WAVs are
 byte-identical to the uncapped timing fix. Measurements:
 `docs/VERIFICATION_event_timing.md`.
 
-### 50. scattering/ scatter — the intro promises rising volume; periapsis is silent
+### 50. scattering/ scatter — the intro promises rising volume; periapsis is silent — DONE 2026-12-18
 
 The intro says "rising pitch and volume" as the particle nears the nucleus, but the volume follows speed, so periapsis is silent (-78.6 dBFS) apart from its click (docs/VERIFICATION_polish_task4.md, section 2).
 
-### 51. Full smoke runs — no second kernel during the run
+**Done:** the loudness follows the repelling force 1/r² (level in dB
+linear in the logarithm of the force, over the mode's 21 dB range), so
+closest approach is the loudest moment; the pitch and pan arrays are
+identical to before. The intro now says so and calls the marker a click.
+Closest approach, quarter second: −39.3 dBFS before (click included;
+−85.7 dBFS beside the click), −14.1 dBFS after. See
+docs/VERIFICATION_open_items_dec.md and scattering/AGENTS.md, decision 1.
+
+### 51. Full smoke runs — no second kernel during the run — CLOSED 2026-12-18, noted, not reproduced
 
 Full smoke runs: no second kernel during the run; two SIGSEGVs (exit 139) on 2026-12-16 with one, none without (docs/VERIFICATION_release_v1.8.0.md, section 7).
+
+**Closed:** one line in tools/README.md and in the headers of
+tools/smoke_test.sh and tools/smoke_test.ps1 says that a full smoke run
+should be the only kernel. The crash was not reproduced and its cause is
+not known.
 
 ## v1.8.0 polish tasks — DONE 2026-12-15 to 2026-12-16
 

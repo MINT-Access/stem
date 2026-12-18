@@ -203,3 +203,20 @@ ExportHenonNarratedWAV[outWAV_String, introText_String, outroText_String,
       "outro" -> N[Length[outroBuf]] / sr, "notesStart" -> N[Length[introPart]] / sr,
       "total" -> N[Length[finalLeft]] / sr|>
   ];
+
+
+(* ── Output file names ───────────────────────────────────────────────
+   One place for main.wl and experiments.wl (backlog #48: until
+   2026-12-18 main.wl wrote henon_<mode>.wav / .csv / .gif / .png while
+   experiments.wl wrote <name>_audio.wav / <name>_data.csv). The form is
+   the project's <mode>_<preset>_<kind>, as in dynamical and oscillator:
+   <name>_audio.wav, <name>.gif, <name>.png, <name>_data.csv, where
+   <name> is the mode (main.wl: attractor, sweep, reverse) or
+   <mode>_<preset> (experiments.wl: sweep_cascade_zoom, ...). reverse
+   mode writes no GIF. *)
+HenonOutputPaths[outDir_String, name_String] := <|
+  "wav" -> FileNameJoin[{outDir, name <> "_audio.wav"}],
+  "gif" -> FileNameJoin[{outDir, name <> ".gif"}],
+  "png" -> FileNameJoin[{outDir, name <> ".png"}],
+  "csv" -> FileNameJoin[{outDir, name <> "_data.csv"}]
+|>

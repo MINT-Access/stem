@@ -96,6 +96,7 @@ stem/
   dynamical/        Logistic map and period-doubling route to chaos
   henon/            Hénon map: 2D invertible chaotic attractor, Lorenz Poincaré-section link
   oscillator/       Driven damped pendulum: period doubling, bifurcation diagram, divergence, Lyapunov exponents (Taylor ch. 12)
+  trajectory/       A point moving in up to three directions, read from a file (CSV or Abaqus XY report)
   asteroids/        NASA near-Earth asteroid tracker (live API data)
   cellular/         Conway's Game of Life and Wolfram Rule 110
   signal/           Fourier analysis demonstration (chord, sweep, AM)
@@ -309,6 +310,12 @@ wolframscript -file oscillator/main.wl -- --simulation.mode=sweep           # bi
 wolframscript -file oscillator/main.wl -- --simulation.mode=divergence      # two pendulums 1e-4 apart, chaos
 wolframscript -file oscillator/main.wl -- --simulation.mode=lyapunov        # lambda1 over gamma against a 220 Hz reference
 
+# A point's motion from a file (CSV or Abaqus XY report)
+wolframscript -file trajectory/main.wl                                     # voices, built-in test signal
+wolframscript -file trajectory/main.wl -- --simulation.mode=point           # one tone: left-right, pitch, loudness
+wolframscript -file trajectory/main.wl -- --simulation.trajectory.file=run.rpt --simulation.trajectory.columns=X,U1,U2,U3   # your own file
+wolframscript -file trajectory/main.wl -- --simulation.speech.language=de   # German narration (macOS; English elsewhere)
+
 # Live NASA asteroid data
 wolframscript -file asteroids/main.wl                                    # last 7 days
 wolframscript -file asteroids/main.wl -- 2026-01-01 2026-12-31           # full year
@@ -492,6 +499,12 @@ wolframscript -file oscillator\main.wl '--' --simulation.oscillator.preset=perio
 wolframscript -file oscillator\main.wl '--' --simulation.mode=sweep   # bifurcation diagram, gamma 1.060→1.087
 wolframscript -file oscillator\main.wl '--' --simulation.mode=divergence   # two pendulums 1e-4 apart, chaos
 wolframscript -file oscillator\main.wl '--' --simulation.mode=lyapunov   # lambda1 over gamma against a 220 Hz reference
+
+# A point's motion from a file (CSV or Abaqus XY report)
+wolframscript -file trajectory\main.wl   # voices, built-in test signal
+wolframscript -file trajectory\main.wl '--' --simulation.mode=point   # one tone: left-right, pitch, loudness
+wolframscript -file trajectory\main.wl '--' --simulation.trajectory.file=run.rpt '--simulation.trajectory.columns=X,U1,U2,U3'   # your own file
+wolframscript -file trajectory\main.wl '--' --simulation.speech.language=de   # German narration (macOS; English elsewhere)
 
 # Live NASA asteroid data
 wolframscript -file asteroids\main.wl   # last 7 days
@@ -679,6 +692,12 @@ wolframscript -file oscillator\main.wl -- --simulation.mode=sweep
 wolframscript -file oscillator\main.wl -- --simulation.mode=divergence
 wolframscript -file oscillator\main.wl -- --simulation.mode=lyapunov
 
+REM A point's motion from a file (CSV or Abaqus XY report)
+wolframscript -file trajectory\main.wl
+wolframscript -file trajectory\main.wl -- --simulation.mode=point
+wolframscript -file trajectory\main.wl -- --simulation.trajectory.file=run.rpt --simulation.trajectory.columns=X,U1,U2,U3
+wolframscript -file trajectory\main.wl -- --simulation.speech.language=de
+
 REM Live NASA asteroid data
 wolframscript -file asteroids\main.wl
 wolframscript -file asteroids\main.wl -- 2026-01-01 2026-12-31
@@ -845,7 +864,7 @@ Each project writes outputs into its own directory:
 
 | Project | Output dir | File types |
 |---------|-----------|------------|
-| all thirty-three apps | `output/` | CSV, GIF, WAV (+ PNG for signal, quantum, primes, relativity, images, cosmology, waves, lagrange, hydrogen, blackbody, compton, quantum_tunnelling, clt, henon, brownian, qubit, bell, grover, quantum_statistics, mandelbrot) |
+| all thirty-four apps | `output/` | CSV, GIF, WAV (+ PNG for signal, quantum, primes, relativity, images, cosmology, waves, lagrange, hydrogen, blackbody, compton, quantum_tunnelling, clt, henon, brownian, qubit, bell, grover, quantum_statistics, mandelbrot) |
 
 Play audio. `afplay` is built into macOS; on Linux `aplay` comes with
 alsa-utils (see Prerequisites); in Windows PowerShell `Media.SoundPlayer`
@@ -861,13 +880,15 @@ afplay pendulum/output/double_audio.wav
 afplay lorenz/output/lorenz_audio.wav
 afplay dynamical/output/sweep_audio.wav
 afplay dynamical/output/iterate_audio.wav
-afplay henon/output/henon_attractor.wav
-afplay henon/output/henon_sweep.wav
-afplay henon/output/henon_reverse.wav
+afplay henon/output/attractor_audio.wav
+afplay henon/output/sweep_audio.wav
+afplay henon/output/reverse_audio.wav
 afplay oscillator/output/iterate_period2_audio.wav
 afplay oscillator/output/sweep_cascade_audio.wav
 afplay oscillator/output/divergence_chaos_audio.wav
 afplay oscillator/output/lyapunov_cascade_audio.wav
+afplay trajectory/output/voices_synthetic_audio.wav
+afplay trajectory/output/point_synthetic_audio.wav
 afplay asteroids/output/asteroids_*.wav
 afplay cellular/output/life_rpentomino_audio.wav
 afplay quantum/output/qho_audio.wav
@@ -940,13 +961,15 @@ aplay pendulum/output/double_audio.wav
 aplay lorenz/output/lorenz_audio.wav
 aplay dynamical/output/sweep_audio.wav
 aplay dynamical/output/iterate_audio.wav
-aplay henon/output/henon_attractor.wav
-aplay henon/output/henon_sweep.wav
-aplay henon/output/henon_reverse.wav
+aplay henon/output/attractor_audio.wav
+aplay henon/output/sweep_audio.wav
+aplay henon/output/reverse_audio.wav
 aplay oscillator/output/iterate_period2_audio.wav
 aplay oscillator/output/sweep_cascade_audio.wav
 aplay oscillator/output/divergence_chaos_audio.wav
 aplay oscillator/output/lyapunov_cascade_audio.wav
+aplay trajectory/output/voices_synthetic_audio.wav
+aplay trajectory/output/point_synthetic_audio.wav
 aplay asteroids/output/asteroids_*.wav
 aplay cellular/output/life_rpentomino_audio.wav
 aplay quantum/output/qho_audio.wav
@@ -1019,13 +1042,15 @@ aplay brownian/output/brownian_temperature.wav
 (New-Object Media.SoundPlayer "$PWD\lorenz\output\lorenz_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\dynamical\output\sweep_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\dynamical\output\iterate_audio.wav").PlaySync()
-(New-Object Media.SoundPlayer "$PWD\henon\output\henon_attractor.wav").PlaySync()
-(New-Object Media.SoundPlayer "$PWD\henon\output\henon_sweep.wav").PlaySync()
-(New-Object Media.SoundPlayer "$PWD\henon\output\henon_reverse.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\henon\output\attractor_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\henon\output\sweep_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\henon\output\reverse_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\oscillator\output\iterate_period2_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\oscillator\output\sweep_cascade_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\oscillator\output\divergence_chaos_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\oscillator\output\lyapunov_cascade_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\trajectory\output\voices_synthetic_audio.wav").PlaySync()
+(New-Object Media.SoundPlayer "$PWD\trajectory\output\point_synthetic_audio.wav").PlaySync()
 Get-ChildItem asteroids\output\asteroids_*.wav | ForEach-Object { (New-Object Media.SoundPlayer $_.FullName).PlaySync() }
 (New-Object Media.SoundPlayer "$PWD\cellular\output\life_rpentomino_audio.wav").PlaySync()
 (New-Object Media.SoundPlayer "$PWD\quantum\output\qho_audio.wav").PlaySync()
@@ -1098,13 +1123,15 @@ start "" "pendulum\output\double_audio.wav"
 start "" "lorenz\output\lorenz_audio.wav"
 start "" "dynamical\output\sweep_audio.wav"
 start "" "dynamical\output\iterate_audio.wav"
-start "" "henon\output\henon_attractor.wav"
-start "" "henon\output\henon_sweep.wav"
-start "" "henon\output\henon_reverse.wav"
+start "" "henon\output\attractor_audio.wav"
+start "" "henon\output\sweep_audio.wav"
+start "" "henon\output\reverse_audio.wav"
 start "" "oscillator\output\iterate_period2_audio.wav"
 start "" "oscillator\output\sweep_cascade_audio.wav"
 start "" "oscillator\output\divergence_chaos_audio.wav"
 start "" "oscillator\output\lyapunov_cascade_audio.wav"
+start "" "trajectory\output\voices_synthetic_audio.wav"
+start "" "trajectory\output\point_synthetic_audio.wav"
 for %f in (asteroids\output\asteroids_*.wav) do start "" "%f"
 start "" "cellular\output\life_rpentomino_audio.wav"
 start "" "quantum\output\qho_audio.wav"
@@ -1175,7 +1202,7 @@ See [RELEASE_NOTES_v1.8.0.md](RELEASE_NOTES_v1.8.0.md) for this release, [docs/a
 
 ## Demo
 
-Run all thirty-three apps with their most interesting presets and collect outputs into `demo/`:
+Run all thirty-four apps with their most interesting presets and collect outputs into `demo/`:
 
 ```sh
 wolframscript -file demo.wl
@@ -1223,7 +1250,7 @@ wolframscript -file demo.wl -- --check-only
 wolframscript -file demo.wl -- --quick
 ```
 
-Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes about eleven minutes on an Apple silicon Mac (35/35 runs — 33 unique apps, `dynamical` and `oscillator` run twice — including live asteroid data).
+Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes about eleven and a half minutes on an Apple silicon Mac (36/36 runs — 34 unique apps, `dynamical` and `oscillator` run twice — including live asteroid data).
 
 
 ### Checking an installation
@@ -1381,6 +1408,31 @@ modes), among them the cascade's thresholds γ1..γ4 = 1.066376, 1.079315,
 1.082084, 1.082680 (Taylor: 1.0663, 1.0793, 1.0821, 1.0827) and the
 Feigenbaum ratio between them (4.6729).
 See [`oscillator/README.md`](oscillator/README.md).
+
+### trajectory
+
+Plays a time series of a point moving in up to three directions, read from a
+file: a CSV with a header, or an Abaqus XY report (`.rpt`). A measured
+vibration, a node of a finite-element model, an earthquake record. It is the
+one app whose data comes from a file you supply rather than from a model;
+without a file it plays a built-in test signal, three damped oscillations that
+resemble an earthquake response. `voices` mode (default) gives each direction
+its own tone, on the left, in the centre and on the right, around 220, 330 and
+440 Hz; pitch follows displacement, one octave up or down for the largest
+displacement in the file. `point` mode is one tone that is the point: direction
+1 is left and right, direction 2 the pitch, direction 3 the loudness, and a
+click marks each large extreme. `--simulation.trajectory.file` names the file
+and `--simulation.trajectory.columns` the time column and one to three value
+columns. A spoken introduction says the file, the directions, the duration, the
+units and the largest displacement; a spoken sentence at the end says the
+dominant period and how fast the motion decays.
+`--simulation.speech.language=de` gives the narration in German (voice Anna on
+macOS; English on Windows and Linux). Outputs are
+`output/<mode>_<name>_audio.wav`, `<mode>_<name>.gif` (the curves with a cursor
+that moves with the sound) and `<mode>_<name>_data.csv`, where `<name>` is the
+input file's name (`synthetic` for the test signal). Six correctness checks run
+on every invocation.
+See [`trajectory/README.md`](trajectory/README.md).
 
 ### asteroids
 
@@ -1688,7 +1740,8 @@ described the observed result as "almost as incredible as if you fired a
 15-inch shell at a piece of tissue paper and it came back and hit you." The
 only explanation was a tiny, dense, positively charged nucleus. Three
 modes: `scatter` integrates a single alpha particle's hyperbolic trajectory
-around the nucleus, pitch and volume rising through closest approach;
+around the nucleus, pitch (1/r) and loudness (the repelling force, 1/r²)
+both highest at closest approach;
 `distribution` sonifies a realistic beam of particles as a dense, quiet
 stream of small-angle events punctuated by rare, loud backscatter accents —
 the Rutherford cross-section `1/sin^4(theta/2)` played directly rather than
@@ -1991,7 +2044,7 @@ See [`docs/APPS.md`](docs/APPS.md) for a full listing of each app's config keys.
 
 ## stem-core
 
-All thirty-three projects load `stem-core` as a shared library. It provides:
+All thirty-four projects load `stem-core` as a shared library. It provides:
 
 - **Config** — `LoadConfig`, `GetCfg`, `DeepMerge` — four-layer config merging and safe key lookup
 - **Sonification pipeline** — `SonifyTrajectory`, `SpatialLayer`, `MotionLayer`, `EventLayer`, `MixLayers`, `RenderAudio`
