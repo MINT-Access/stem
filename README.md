@@ -1344,7 +1344,12 @@ See [`pendulum/README.md`](pendulum/README.md).
 Simulates the Lorenz and Rössler strange attractors. Apex events on the
 trajectory trigger pitched notes; spatial position controls the stereo pan. The
 GIF renders the growing trajectory in x-z projection with a
-blue→cyan→orange→red colour gradient.
+blue→cyan→orange→red colour gradient. Three further modes use the chaos
+language of `dynamical` and `oscillator`: `divergence` (two solutions a
+millionth apart, one per channel, a centre tone for their distance),
+`lyapunov` (the three Lyapunov exponents over ρ, the largest as a tone against
+220 Hz) and `maxima` (the Lorenz map, one note per maximum of z), each with a
+spoken intro and outro.
 See [`lorenz/README.md`](lorenz/README.md).
 
 ### dynamical

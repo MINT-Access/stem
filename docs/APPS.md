@@ -10,7 +10,7 @@ document covers CLI options, modes, config keys, and output files for each.
 | App | Domain | Modes | Output dir | Has live data? |
 |-----|--------|-------|-----------|---------------|
 | `pendulum` | Physics ODE | `simple`, `double` | `output/` | No |
-| `lorenz` | Strange attractor | `lorenz`, `rossler` | `output/` | No |
+| `lorenz` | Strange attractor | `lorenz`, `rossler`, `divergence`, `lyapunov`, `maxima` | `output/` | No |
 | `dynamical` | Logistic map / route to chaos | `sweep`, `iterate`, `lyapunov`, `divergence` | `output/` | No |
 | `asteroids` | NASA NeoWs API | — | `output/` | Yes |
 | `cellular` | Cellular automata | `life`, `rule110` | `output/` | No |
@@ -129,13 +129,23 @@ frame.
 wolframscript -file lorenz/main.wl
 wolframscript -file lorenz/main.wl -- --simulation.mode=rossler
 wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
+wolframscript -file lorenz/main.wl -- --simulation.mode=divergence                                             # classic (also close, stable)
+wolframscript -file lorenz/main.wl -- --simulation.mode=divergence --simulation.lorenz.divergence_preset=close
+wolframscript -file lorenz/main.wl -- --simulation.mode=lyapunov                                               # sweep, rho 0..30
+wolframscript -file lorenz/main.wl -- --simulation.mode=lyapunov --simulation.lorenz.lyapunov_preset=talk      # rho 20..30
+wolframscript -file lorenz/main.wl -- --simulation.mode=maxima                                                 # the Lorenz map
 ```
+
+The three chaos modes (`divergence`, `lyapunov`, `maxima`) share the sound
+of `dynamical` and `oscillator`, speak an intro and an outro (the outro gives
+each check result in one sentence), and exit with code 1 if one of their
+ten checks fails. They use σ = 10, b = 8/3 and start from (1, 1, 1).
 
 **Key config keys (`lorenz/config.json`):**
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `simulation.mode` | `"lorenz"` | `"lorenz"` or `"rossler"` |
+| `simulation.mode` | `"lorenz"` | `"lorenz"`, `"rossler"`, `"divergence"`, `"lyapunov"` or `"maxima"` |
 | `simulation.seed` | `1` | Random seed for the motion layer's roughness noise in the WAV (stem-core `MotionLayer`); `0` draws a new seed and prints it, so the run can be repeated |
 | `simulation.duration` | `40.0` | Integration time |
 | `simulation.timestep` | `0.005` | ODE step size |
@@ -147,6 +157,21 @@ wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
 | `simulation.rossler.c` | `5.7` | Rössler c parameter |
 | `sonification.pitch.min_hz` | `80` | Lowest note frequency |
 | `sonification.pitch.max_hz` | `1200` | Highest note frequency |
+| `simulation.lorenz.divergence_preset` | `"classic"` | `classic` (ρ 28, δ 1e-6), `close` (ρ 28, δ 1e-9), `stable` (ρ 20, δ 1e-6); `custom` reads `divergence_rho` and `divergence_delta` |
+| `simulation.lorenz.divergence_time` | `40.0` | Time units integrated in divergence mode |
+| `simulation.lorenz.divergence_check_pairs` | `20` | Pairs on the attractor averaged by check 1 |
+| `simulation.lorenz.lyapunov_preset` | `"sweep"` | `sweep` (ρ 0 to 30, step 0.1), `talk` (ρ 20 to 30, step 0.05); `custom` reads `lyapunov_rho_start`, `lyapunov_rho_end`, `lyapunov_rho_step` |
+| `simulation.lorenz.lyapunov_transient` / `lyapunov_average` | `100.0` / `1000.0` | Time units discarded and averaged at each ρ |
+| `simulation.lorenz.lyapunov_renormalise_every` / `lyapunov_substeps` | `0.1` / `20` | QR interval in time units, and Runge-Kutta steps per interval |
+| `simulation.lorenz.lyapunov_check_average` | `10000.0` | Time units averaged for check 5 (λ1 at ρ = 28) |
+| `simulation.lorenz.maxima_rho` / `maxima_transient` / `maxima_time` / `maxima_bins` | `28.0` / `50.0` / `500.0` / `50` | The Lorenz map's run and the bins of its checks |
+| `sonification.lorenz.seconds_per_time_unit` | `0.5` | Divergence mode: seconds of audio per time unit |
+| `sonification.lorenz.separation_top` | `20.0` | Distance at which the separation voice reaches 880 Hz and the 1320 Hz marker sounds |
+| `sonification.lorenz.lyapunov_seconds_per_step` | `0.2` | Lyapunov mode: seconds per step of ρ |
+| `sonification.lorenz.lyapunov_reference_hz` / `lyapunov_octaves_per_unit` / `lyapunov_floor` | `220` / `1.0` / `-0.5` | The λ1 tone: reference at λ1 = 0, octaves per unit, lowest λ1 sounded |
+| `sonification.lorenz.lyapunov_announcements` | `true` | Speak "fixed point exchange" (ρ = 1) and "chaos" (ρ_H = 24.74) |
+| `sonification.lorenz.notes_per_second` / `maxima_low_hz` / `maxima_max_notes` | `4` / `220` / `0` | Maxima mode: note rate, pitch of the smallest maximum (the largest is two octaves higher), number of maxima played (0 = all) |
+| `animation.fps` | `10` | Frame rate of the divergence GIF |
 | `audio.limiter` | `{"enabled": false, "modes": ["lorenz"], "ceiling_dbfs": -1.0, "attack_ms": 5, "release_ms": 50}` | Look-ahead peak limiter, off: on the default run it took 10.1 dB of reduction and 6.7 dB of contrast (rule: 3 dB / 1 dB), so lorenz mode stays near -21.9 LUFS and says why; `--audio.limiter.enabled=true` turns it on for lorenz mode |
 
 **Output files:**
@@ -156,6 +181,9 @@ wolframscript -file lorenz/main.wl -- --simulation.lorenz.rho=35
 | `output/lorenz_audio.wav` | Sonification of x(t) extrema events |
 | `output/lorenz_animation.gif` | Growing trajectory animation |
 | `output/lorenz_trajectory.csv` | x, y, z time series |
+| `output/divergence_<preset>_audio.wav` / `.gif` / `_data.csv` | Divergence mode: narrated WAV, the two trajectories with Log10 distance, and t, both solutions, distance every 0.05 |
+| `output/lyapunov_<preset>_audio.wav` / `.gif` / `_data.csv` | Lyapunov mode: narrated WAV, the exponent curves, and ρ, λ1, λ2, λ3, their sum |
+| `output/maxima_audio.wav` / `maxima.gif` / `maxima_data.csv` | Maxima mode: narrated WAV, the Lorenz map accumulating, and one row per maximum |
 
 ---
 

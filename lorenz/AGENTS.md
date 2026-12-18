@@ -19,7 +19,15 @@ butterfly-shaped attractor, and a WAV sonification.
                             `PrintSummary`, `PrintCorrectnessChecks`)
 - `src/animate.wl`        — GIF export (`ExportAnimation`, `ExportDualAnimation`)
 - `src/sonify.wl`         — WAV export (`ExportSonification`)
-- `tests/test_model.wl`   — Unit tests
+- `src/speech.wl`         — Narration text of the chaos modes
+- `experiments.wl`        — The six chaos runs (`STEMRunExperiments`)
+- `tests/test_model.wl`   — Unit tests (lorenz and rossler modes, 34)
+- `tests/test_chaos.wl`   — Unit tests (chaos modes, 80)
+- `VERIFICATION_chaos_modes.md` — measured values of the chaos modes
+
+Modes: `lorenz` (default) and `rossler` are the original pipeline and are
+described first; `divergence`, `lyapunov` and `maxima` are described under
+"Chaos modes" near the end.
 - `output/`                 — All output files (not committed)
 
 ## How to run
@@ -28,7 +36,12 @@ butterfly-shaped attractor, and a WAV sonification.
 wolframscript -file main.wl          # full run
 wolframscript -file main.wl -- --simulation.lorenz.preset=stable   # a named preset
 wolframscript -file experiment.wl    # the preset on its ACTIVE PRESET line
+wolframscript -file main.wl -- --simulation.mode=divergence   # classic; --simulation.lorenz.divergence_preset=close|stable (40 s each)
+wolframscript -file main.wl -- --simulation.mode=lyapunov     # sweep (2.6 min); --simulation.lorenz.lyapunov_preset=talk (2 min)
+wolframscript -file main.wl -- --simulation.mode=maxima       # the Lorenz map (1 min)
+wolframscript -file experiments.wl   # the six chaos runs, 7.4 min
 wolframscript -file tests/test_model.wl
+wolframscript -file tests/test_chaos.wl
 afplay output/lorenz_audio.wav         # play audio on macOS
 ```
 
@@ -308,6 +321,161 @@ header) — not assumed:
 All within the ~3% GIF-format centisecond frame-delay quantization floor
 (the same tolerance established across the rest of the 31-app duration-sync
 fix); nothing regressed.
+
+## Chaos modes: divergence, lyapunov, maxima
+
+Three modes in the chaos language `dynamical/` and `oscillator/` share
+(stem-core `tones.wl`, `bifurcation.wl`, `notes.wl`, `narration.wl`).
+References: Lorenz 1963; Strogatz, *Nonlinear Dynamics and Chaos*, ch. 9.
+All three use σ = 10, b = 8/3 exactly (`LorenzChaosParams`) and start from
+(1, 1, 1); ρ comes from the preset. `oscillator/` is the template for the
+layout. Measured values: `VERIFICATION_chaos_modes.md`.
+
+| Mode | Presets | Time axis | Output |
+|------|---------|-----------|--------|
+| `divergence` | `classic` (ρ 28, δ 1e-6), `close` (ρ 28, δ 1e-9), `stable` (ρ 20, δ 1e-6) | 40 time units, 0.5 s each | Narrated stereo WAV (solution A left, B right, separation voice centre, 1320 Hz saturation marker); x-z trajectories + Log10 distance GIF; CSV every 0.05 |
+| `lyapunov` | `sweep` (ρ 0..30, step 0.1), `talk` (ρ 20..30, step 0.05) | one ρ step per 0.2 s | Narrated WAV (λ1 tone against 220 Hz, markers and words at ρ = 1 and ρ_H); exponent-curve GIF; CSV of λ1, λ2, λ3 per ρ |
+| `maxima` | none (ρ 28) | 4 notes per second | Narrated WAV (one note per maximum of z, click at each change of branch); z_{n+1} against z_n GIF; CSV per maximum |
+
+Config keys are flat: `simulation.lorenz.divergence_*`, `lyapunov_*`,
+`maxima_*` and `sonification.lorenz.*` (config.json; table in
+`docs/APPS.md`). A preset name of `custom` reads the `divergence_rho` /
+`divergence_delta` or `lyapunov_rho_start` / `_end` / `_step` keys. Files:
+`<mode>_<preset>_audio.wav`, `<mode>_<preset>.gif`,
+`<mode>_<preset>_data.csv`; maxima writes `maxima_audio.wav`, `maxima.gif`,
+`maxima_data.csv`.
+
+**The checks are numbered 1-10 across the three modes** (1-2 divergence,
+3-6 lyapunov, 7-10 maxima) and are not lorenz mode's four diagnostic
+checks. A failed one prints `[FAIL]`, the outputs are still written and
+the run exits with code 1 (as oscillator); lorenz and rossler modes are
+unchanged.
+
+### C1. Divergence: lorenz mode's integrator, and why check 1 averages pairs
+
+`LorenzFlow` is `SolveLorenz`'s NDSolve call (automatic method and
+tolerances, `MaxStepSize` 0.005) returning the interpolating functions.
+The distance is Euclidean, on a grid of 0.005 (`LorenzPairAnalysis`).
+
+- **δ = 1e-9 is above the integrator's noise.** With the default
+  tolerances the two solutions of `close` separate as with
+  PrecisionGoal/AccuracyGoal 13: 5.95e-9 against 5.30e-9 at t = 10,
+  1.67e-7 against 1.76e-7 at t = 15. (The same initial condition
+  integrated with the two settings differs by 8e-7 at t = 1: the
+  tolerance error is common to both solutions of a pair and cancels in
+  their difference.)
+- **The pair from (1, 1, 1) grows slowly at first.** (1, 1, 1) is not on
+  the attractor, and a z perturbation there first shrinks: the distance
+  is only 6 times δ at t = 10. Its envelope slope is 0.54 (classic) and
+  0.66 (close) per time unit, not 0.9.
+- **Check 1 is therefore an average over 20 pairs on the attractor**
+  (`DivergenceRateCheck`: the solution from (1, 1, 1) at t = 50, 60, …,
+  each with a partner 1e-6 higher in z, 40 time units, the same slope
+  routine): 0.8747, single pairs 0.65 to 0.99 with standard deviation
+  0.088. The task asked for "the slope at ρ = 28 is 0.90 ± 0.1"; a single
+  pair cannot meet ± 0.1 reliably (over 50 pairs: sd 0.10, 33 within
+  0.8..1.0), so the run's own slope is printed and not judged. Do not
+  replace the average by the played pair.
+- Slope: growth = least squares of ln(distance) at its local peaks up to
+  the first time it exceeds 1 (oscillator's check 7 method); decay =
+  at the per-time-unit peaks from the largest on.
+- Separation voice (stem-core `STEMSeparationTone`): δ at 220 Hz, 20 at
+  880 Hz (`sonification.lorenz.separation_top`; the marker's threshold
+  and about the attractor's size — the plateau of the per-unit peaks is
+  39, the largest distance 47), floor δ²/20 at 55 Hz.
+- The two voices are lorenz mode's mapping without its pan and motion
+  layer: pitch linear in y over 80–1200 Hz, volume from speed over
+  −24..0 dB, with the y range and speed range shared by both solutions,
+  so the channels are identical while the solutions are.
+- The narration is not padded across presets (oscillator's is): the WAVs
+  are 60.7, 60.5 and 57.9 s.
+
+### C2. Lyapunov: a compiled Runge-Kutta step, and stem-core's new "Frame"
+
+`STEMLyapunovSpectrum` was already model- and dimension-agnostic
+(`step[x]` → `{xNext, J}`); it needed one generalisation. `LorenzSpectrum`
+gives it `LorenzTangentStep`: 20 classical Runge-Kutta steps of 0.005 for
+the state and the 3×3 variational matrix, compiled to the Wolfram virtual
+machine (no C compiler; 24 µs per 0.1 time units, 0.43 s per ρ for 100 +
+1000 time units). NDSolve per step would take minutes per ρ.
+
+- **Warm-up frame (the generalisation).** From the identity, the
+  exponents for ρ < 1 were wrong by 0.012 (ρ = 0.9) to 0.2 (ρ = 0): at the
+  origin the z axis and the x-y plane are invariant, so the second vector
+  stays in the plane until rounding lets it fall onto the z axis, and the
+  averages mix −10.9 and −2.67. `STEMLyapunovSpectrum` now returns
+  `"frame"` and takes `"Frame"`; `LorenzSpectrum` runs the transient with
+  the tangent vectors and starts the average from that frame. Error at
+  ρ = 0.9 after that: 8.4e-7. The default path is unchanged (oscillator's
+  108 tests pass).
+- **Underflow.** For ρ < 1 the state decays past 1e-308 within the run;
+  the compiled step has `"CatchMachineUnderflow" -> False` (tested at
+  ρ = 0 over 850 time units).
+- **Check 5 averages 10000 time units**, not the sweep's 1000: over 1000,
+  λ1(28) scatters by 0.007 between starting points (0.895 to 0.916 over
+  eight), so ± 0.01 would fail about one time in six by chance. 10000
+  give 0.9046 (3.9 s).
+- **Check 6 and transient chaos.** From (1, 1, 1) with a transient of
+  100, λ1 is positive from ρ = 23.8, not from 24.06 or ρ_H = 24.74: just
+  below 24.06 the trajectory wanders chaotically far longer than the run
+  (last change of wing at t = 6873 for ρ = 23.8; still changing at
+  t = 20000 for 23.9, 24.0, 24.05; none after t = 0.6 up to 23.7). For
+  the grid points in 1 < ρ < 24.06 with positive λ1 (3 in sweep, 6 in
+  talk), check 6 judges a second run started 0.01 above C+ (−0.029 to
+  −0.021): its claim is about the fixed points. The first grid ρ with
+  λ1 > 0.01 (23.8) and ρ_H are printed and spoken, not judged.
+- **Words and markers sit at the exact bifurcation values** (as
+  dynamical's markers): "fixed point exchange" and 660 Hz at ρ = 1,
+  "chaos" and 440 Hz at the first grid step at or past ρ_H (24.8 in
+  sweep, 24.75 in talk). **The λ1 tone has already jumped at 23.8**, 2 s
+  (sweep) or 3.8 s (talk) before the word. That is the specification
+  (word at the Hopf value) meeting the transient chaos above; an open
+  question for the author, not a bug.
+- Sound: dynamical's (`STEMLyapunovTones`), 220 Hz at λ1 = 0, an octave
+  per unit, floor −0.5; 0.2 s per ρ step (60 s for sweep, 40 s for talk).
+
+### C3. Maxima: the Lorenz map
+
+`LorenzMaxima` samples z every 0.005 over 500 time units after a
+transient of 50 and refines each local maximum with a parabola through
+three samples (`LocalMaximaParabolic`; exact to 1e-6 on Gaussian test
+peaks). 666 maxima, 1.332 per time unit.
+
+- **Check 8 uses the spread about the curve, and leaves out the cusp's
+  bin.** The raw spread of z_{n+1} in a bin of width 0.34 includes the
+  curve's own rise (slope 1.1 to 12): 12 of 48 bins exceed 0.5 although
+  every point lies on the curve. `LorenzMapAnalysis` measures each point's
+  distance from the chord through its two neighbours in z_n (on its own
+  side of the cusp): at most 0.051 away from the cusp, median 0.0014. In
+  the cusp's bin the slope grows without bound, and the value depends on
+  how close the nearest points fall (0.80, 0.14, 0.51, 0.15 for 100, 200,
+  500, 1000 time units), so it is printed and not judged. A two-valued
+  map (every second maximum moved by 1) gives 6.4 and fails (tested).
+- Check 9 counts occupied bins (48 of 50); the slope is a least-squares
+  line through the 5 pairs nearest the bin centre.
+- Sound: one note per maximum, dynamical's note (harmonics 1, 0.25;
+  decay 0.35; pan from the value), but **pitch continuous over two
+  octaves** (220 Hz at the smallest maximum, 880 Hz at the largest)
+  instead of `SynthesizeDiscreteNotes`' three-octave pentatonic scale,
+  and **volume over 0.35..0.80** instead of 0.25..0.95 (with the wider
+  range the WAV stopped at −17.8 LUFS on its peak). A 2.5 kHz, 6 ms click
+  starts each note whose z_n lies on the other side of the cusp from the
+  previous one (307 of 666).
+- All 666 maxima are played (166.5 s);
+  `sonification.lorenz.maxima_max_notes` shortens the audio and the GIF
+  without changing the checks.
+
+### Chaos-mode pitfalls
+
+1. `main.wl`, `experiments.wl` and `tests/*.wl` are run with `-file`:
+   ASCII string literals only. `src/` may hold UTF-8.
+2. Small numbers in console lines go through `LorenzSci` ("1e-6"); `FmtN`
+   prints them as `1.*^-6`.
+3. `PrintTiming`/`PrintNarration` exist as `LorenzPrintTiming` and
+   `LorenzPrintNarration` here and under their plain names in
+   oscillator/src/output.wl: a candidate for stem-core.
+4. Chaotic end states differ between integrator setups and platforms
+   (oscillator decision 2); compare rates and counts, not trajectories.
 
 ## Conventions
 

@@ -24,7 +24,7 @@
          the doubling words moved to known thresholds
      STEMMixAnnouncements[left, right, plan, stepTimes, sr, opts]
          those words spoken into the sweep's buffers
-     STEMLyapunovSpectrum[step, x0, n, dt]
+     STEMLyapunovSpectrum[step, x0, n, dt, "Frame" -> Q0]
          Lyapunov exponents by Benettin's method (QR renormalisation)
 
    Requires: narration.wl (SpeakNarration)
@@ -222,13 +222,30 @@ STEMMixAnnouncements[left_List, right_List, plan_List, stepTimes_List, sr_Intege
    variational matrix integrated over dt). The tangent vectors start as
    the identity; after each step they are mapped by J and orthonormalised
    (QR, i.e. Gram-Schmidt), the logs of |R_ii| are accumulated, and the
-   sums divided by n dt. Model-agnostic: the tests run it on a constant
-   2x2 matrix. Returns <|"exponents" (largest first), "state" (the final
-   x), "sumLogDet" (the accumulated Log|det J|, so exponents summing to
-   sumLogDet / (n dt) is the Gram-Schmidt bookkeeping)|>. *)
-STEMLyapunovSpectrum[step_, x0_List, n_Integer, dt_?NumericQ] :=
-  Module[{x = N[x0], d, Q, s, sd = 0.0, xj, q, r, sg},
-    d = Length[x0]; Q = IdentityMatrix[d, WorkingPrecision -> MachinePrecision]; s = ConstantArray[0.0, d];
+   sums divided by n dt. Model-agnostic and for any dimension: the tests
+   run it on constant 2x2 (oscillator) and 3x3 (lorenz) matrices. Returns
+   <|"exponents" (largest first), "state" (the final x), "sumLogDet" (the
+   accumulated Log|det J|, so exponents summing to sumLogDet / (n dt) is
+   the Gram-Schmidt bookkeeping), "frame" (the final orthonormal tangent
+   vectors, as columns)|>.
+
+   Option "Frame" (default Automatic, the identity): the tangent vectors
+   to start from, as the columns of an orthogonal matrix. Pass the
+   "frame" of a first call over the transient, so the averaging starts
+   from vectors that have already turned into the expanding directions.
+   This matters where the identity is special: at the origin of the
+   Lorenz system (rho < 1) the z axis and the x-y plane are both
+   invariant, so the second vector stays in the plane (rate -10.9 at rho
+   = 0.9) until rounding error lets it fall onto the z axis (-2.67), and
+   the averages mix the two rates (measured: 0.012 off after 1000 time
+   units at rho = 0.9, 0.2 off at rho = 0). With the default the result
+   is what it was before the option existed. *)
+Options[STEMLyapunovSpectrum] = {"Frame" -> Automatic};
+STEMLyapunovSpectrum[step_, x0_List, n_Integer, dt_?NumericQ, OptionsPattern[]] :=
+  Module[{x = N[x0], d, Q, s, sd = 0.0, xj, q, r, sg, frame = OptionValue["Frame"]},
+    d = Length[x0]; s = ConstantArray[0.0, d];
+    Q = If[MatrixQ[frame, NumericQ] && Dimensions[frame] === {d, d}, N[frame],
+      IdentityMatrix[d, WorkingPrecision -> MachinePrecision]];
     Do[
       xj = step[x];
       {q, r} = QRDecomposition[xj[[2]] . Q];   (* q holds the orthonormal vectors as rows *)
@@ -238,5 +255,5 @@ STEMLyapunovSpectrum[step_, x0_List, n_Integer, dt_?NumericQ] :=
       Q = Transpose[q] . DiagonalMatrix[sg];
       x = xj[[1]],
       {n}];
-    <|"exponents" -> Reverse[Sort[s / (n dt)]], "state" -> x, "sumLogDet" -> sd / (n dt)|>
+    <|"exponents" -> Reverse[Sort[s / (n dt)]], "state" -> x, "sumLogDet" -> sd / (n dt), "frame" -> Q|>
   ];

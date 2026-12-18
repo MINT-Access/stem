@@ -40,8 +40,17 @@ wolframscript -file experiment.wl          # the preset on its ACTIVE PRESET lin
 # Hear the start-up transient too (default: the first 5 s are discarded)
 wolframscript -file main.wl -- --simulation.lorenz.transient_seconds=0
 
+# Chaos modes (see "Chaos modes" below)
+wolframscript -file main.wl -- --simulation.mode=divergence                                             # classic
+wolframscript -file main.wl -- --simulation.mode=divergence --simulation.lorenz.divergence_preset=close   # or stable
+wolframscript -file main.wl -- --simulation.mode=lyapunov                                               # sweep, rho 0..30
+wolframscript -file main.wl -- --simulation.mode=lyapunov --simulation.lorenz.lyapunov_preset=talk      # rho 20..30
+wolframscript -file main.wl -- --simulation.mode=maxima                                                 # the Lorenz map
+wolframscript -file experiments.wl         # all six chaos runs, 7.4 min
+
 # Tests
 wolframscript -file tests/test_model.wl
+wolframscript -file tests/test_chaos.wl
 
 # Play sonification
 # macOS
@@ -67,6 +76,9 @@ aplay output/rossler_audio.wav
 | output/rossler_trajectory.csv       | t, x, y, z, speed at each step (`--simulation.mode=rossler`) |
 | output/rossler_animation.gif        | Animated Rössler attractor (x-z)     |
 | output/rossler_audio.wav            | Sonification of x(t) (Rössler)       |
+| output/divergence_<preset>_audio.wav, .gif, _data.csv | Divergence mode: narrated WAV; the two trajectories (x-z) beside Log10 of their distance; t, both solutions, distance and audio time every 0.05 time units |
+| output/lyapunov_<preset>_audio.wav, .gif, _data.csv   | Lyapunov mode: narrated WAV; the three exponents against rho, drawn as the sweep advances; rho, lambda1, lambda2, lambda3, their sum and audio time |
+| output/maxima_audio.wav, maxima.gif, maxima_data.csv  | Maxima mode: narrated WAV; z_{n+1} against z_n accumulating; one row per maximum (n, t, z_n, z_next, above_cusp, pitch_hz, crossed_cusp, audio_time_s) |
 
 ## Correctness checks
 
@@ -178,19 +190,77 @@ of contrast change. Of the presets only `stable` stays inside both (2.9 dB,
 version, add `--audio.limiter.enabled=true`. Rossler is unchanged at
 -17.0 LUFS. See AGENTS.md "Transient and presets".
 
+## Chaos modes
+
+Three further modes sound like the modes of the same names in `dynamical/`
+and `oscillator/`. Each speaks an intro (what is heard) and an outro (what
+happened, then each check result in one sentence), uses σ = 10, b = 8/3 and
+starts from (1, 1, 1).
+
+**`divergence`** — two solutions from (1, 1, 1) and (1, 1, 1 + δ), 40 time
+units at 0.5 s each. Left channel: the first solution; right channel: the
+second, each with lorenz mode's pitch (y over 80–1200 Hz). Centre: a tone
+for the logarithm of their distance, 220 Hz at δ and 880 Hz at 20, with a
+1320 Hz marker when the distance first exceeds 20.
+
+| Preset | ρ | δ | Distance exceeds 1 at | exceeds 20 at | Envelope slope |
+|---|---|---|---|---|---|
+| `classic` | 28 | 1e-6 | t = 21.595 | t = 26.715 | 0.5408 |
+| `close` | 28 | 1e-9 | t = 31.215 | t = 34.385 | 0.6595 |
+| `stable` | 20 | 1e-6 | never | never | −0.1485 |
+
+**`lyapunov`** — the three Lyapunov exponents over ρ (Benettin's method,
+three tangent vectors, QR every 0.1 time units, transient 100, average
+1000). A steady 220 Hz tone is λ = 0; the gliding tone is λ1, an octave per
+unit. Presets `sweep` (ρ 0 to 30, step 0.1, 60 s) and `talk` (ρ 20 to 30,
+step 0.05, 40 s). The sweep says "fixed point exchange" at ρ = 1 and
+"chaos" at the Hopf value ρ_H = 24.74. From (1, 1, 1) the tone already
+jumps at ρ = 23.8: below 24.06 the fixed points are the only attractors,
+but the chaotic transient outlasts the run.
+
+**`maxima`** — the Lorenz map. The 666 successive maxima of z over 500 time
+units at ρ = 28, one note each at 4 notes per second, 220 Hz for the
+smallest maximum (30.1) to 880 Hz for the largest (47.2); a click marks a
+note on the other side of the cusp (z = 38.55) from the one before. The GIF
+draws z_{n+1} against z_n as the notes play.
+
+Ten checks, printed `[PASS]`/`[FAIL]`; a failure exits with code 1:
+
+| # | Mode | What | Measured |
+|---|---|---|---|
+| 1 | divergence | growth rate of ln(distance), mean over 20 pairs on the attractor, 0.90 ± 0.1 | 0.8747 |
+| 2 | divergence | at ρ = 20 the distance decays | 1e-6 → 2.12e-8 |
+| 3 | lyapunov | λ1 + λ2 + λ3 = −13.6667 within 1e-3 at every ρ | 6.4e-6 |
+| 4 | lyapunov | ρ < 1: the exponents are the origin's eigenvalues within 1e-3 | 8.4e-7 |
+| 5 | lyapunov | λ1(28) = 0.9056 ± 0.01, λ2(28) = 0 ± 0.01 (10000 time units) | 0.9046, 0.0000 |
+| 6 | lyapunov | λ1 ≤ 0 at the stable fixed points (1 < ρ < 24.06), λ1 > 0 at 28 | ≤ −0.021; 0.9116 |
+| 7 | maxima | maxima per time unit within 10 % of 1.3 | 1.332 |
+| 8 | maxima | spread about the curve below 0.5 in every bin away from the cusp | 0.0513 |
+| 9 | maxima | \|slope\| > 1 in at least 95 % of the bins | 48 of 48 |
+| 10 | maxima | cusp at z_n = 38.5 ± 1.0 | 38.552 |
+
+Design decisions and the three places where a check differs from its
+one-line description (1, 6, 8): `AGENTS.md`, "Chaos modes"; all measured
+values: `VERIFICATION_chaos_modes.md`.
+
 ## Project structure
 
     lorenz/
-    ├── main.wl              Entry point
-    ├── experiment.wl        Named parameter presets
+    ├── main.wl              Entry point (modes lorenz, rossler, divergence, lyapunov, maxima)
+    ├── experiment.wl        One named preset of lorenz mode
+    ├── experiments.wl       The six chaos runs (STEMRunExperiments)
     ├── src/
     │   ├── model.wl         Lorenz/Rossler ODEs, pair solver, divergence,
-    │   │                    four correctness checks (per system where they differ)
-    │   ├── output.wl        CSV export, console summary, PrintCorrectnessChecks
-    │   ├── animate.wl       GIF animation (single + dual)
-    │   └── sonify.wl        WAV sonification
+    │   │                    four correctness checks (per system where they differ);
+    │   │                    chaos modes: pairs, Lyapunov spectrum, maxima, checks 1-10
+    │   ├── output.wl        CSV export, console summary, PrintCorrectnessChecks;
+    │   │                    chaos modes: console sentences, check lines, CSVs
+    │   ├── animate.wl       GIF animation (single + dual; the chaos modes' three)
+    │   ├── sonify.wl        WAV sonification (SonifyTrajectory; the chaos modes' three)
+    │   └── speech.wl        Narration text of the chaos modes
     ├── tests/
-    │   └── test_model.wl    Unit tests
+    │   ├── test_model.wl    Unit tests (lorenz and rossler modes)
+    │   └── test_chaos.wl    Unit tests (chaos modes)
     ├── output/                Output directory (not committed)
     ├── AGENTS.md            Guidance for Claude Code
     └── README.md

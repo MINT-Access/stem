@@ -37,7 +37,7 @@ Per-project AGENTS files:
 stem/
   stem-core/        Shared library — loaded by every project
   pendulum/         Physics simulation (pendulum ODE)
-  lorenz/           Physics simulation (Lorenz attractor)
+  lorenz/           Lorenz and Rossler attractors; chaos modes divergence, lyapunov, maxima (two solutions delta apart, the three Lyapunov exponents over rho, the Lorenz map; Lorenz 1963, Strogatz ch. 9)
   dynamical/        Logistic map and period-doubling route to chaos (sweep, iterate, Lyapunov exponent, divergence)
   asteroids/        Data project (NASA NeoWs API)
   cellular/         Cellular automata (Game of Life, Rule 110)
@@ -80,6 +80,9 @@ Get[FileNameJoin[{$stemCoreRoot, "init.wl"}]];
 wolframscript -file pendulum/main.wl
 wolframscript -file lorenz/main.wl
 wolframscript -file lorenz/main.wl -- --simulation.lorenz.preset=stable   # presets: classic butterfly stable wild slow rho9996
+wolframscript -file lorenz/main.wl -- --simulation.mode=divergence       # two solutions 1e-6 apart, classic (presets: classic close stable)
+wolframscript -file lorenz/main.wl -- --simulation.mode=lyapunov         # the three exponents over rho, sweep (presets: sweep talk)
+wolframscript -file lorenz/main.wl -- --simulation.mode=maxima           # the Lorenz map: one note per maximum of z
 wolframscript -file asteroids/main.wl                                    # last 7 days, MinorPentatonic
 wolframscript -file asteroids/main.wl -- 2026-01-01 2026-12-31           # full year
 wolframscript -file asteroids/main.wl -- 2026-01-01 2026-06-25 Phrygian  # date range + scale
@@ -181,6 +184,7 @@ Tests (run from the `stem/` root or from within the project directory):
 ```sh
 wolframscript -file pendulum/tests/test_model.wl
 wolframscript -file lorenz/tests/test_model.wl
+wolframscript -file lorenz/tests/test_chaos.wl
 wolframscript -file asteroids/tests/test_analyse.wl
 wolframscript -file images/tests/test_model.wl
 wolframscript -file cosmology/tests/test_model.wl
@@ -269,8 +273,8 @@ After `Get[".../stem-core/init.wl"]` all of the following are available:
 | `STEMSay[text]` | accessibility | Print text + optionally speak via `say` |
 | `SpeakNarration[text, sr]` / `ExportNarratedWAV[outWAV, intro, left, right, outro, sr, introSlot, outroSlot]` | narration | Narration one cached sentence at a time; the narrated WAV (intro, 0.4 s, notes, 0.4 s, outro, −17 LUFS, optional speech slots); also `NarrationSentences`, `NarrationConventionIssues`, `SpeakSentence` |
 | `SynthesizeDiscreteNotes[...]` / `OverlayEvent[...]` | notes | Discrete note bursts (one note per attractor point) and accent tones, shared by dynamical and oscillator |
-| `STEMSequencePeriod` / `STEMBisectThreshold` / `STEMPeriodAnnouncementPlan` / `STEMAnchorAnnouncements` / `STEMMixAnnouncements` / `STEMLyapunovSpectrum` | bifurcation | Period of a sample sequence, model-agnostic threshold bisection, spoken period changes ("period two", "chaos", "window, period six") in a sweep, doubling words moved to known thresholds, Lyapunov exponents by Benettin's method |
-| `STEMLyapunovTones` / `STEMSeparationTone` | tones | The Lyapunov tone against its reference, and the separation voice of divergence modes (dynamical and oscillator) |
+| `STEMSequencePeriod` / `STEMBisectThreshold` / `STEMPeriodAnnouncementPlan` / `STEMAnchorAnnouncements` / `STEMMixAnnouncements` / `STEMLyapunovSpectrum` | bifurcation | Period of a sample sequence, model-agnostic threshold bisection, spoken period changes ("period two", "chaos", "window, period six") in a sweep, doubling words moved to known thresholds, Lyapunov exponents by Benettin's method (any dimension; option `"Frame"` starts from a warmed-up set of tangent vectors) |
+| `STEMLyapunovTones` / `STEMSeparationTone` | tones | The Lyapunov tone against its reference, and the separation voice of divergence modes (dynamical, oscillator and lorenz) |
 | `STEMSpeakToBuffer[text, sr]` | speech | Narration PCM: SpeechSynthesize[] -> platform tool (UTF-8 text file) -> `{}` with one warning sentence |
 | `STEMRunApp[appDir, args, opts]` / `STEMRunExperiments[appDir, runs]` | runapp | Run a main.wl in this kernel (demo.wl's Block + Get pattern), record status, messages and new files; used by experiments.wl files and tools/smoke_test.wl |
 | `STEMSpeechAvailable[]` | speech | `True` when a speech tier can produce audio (`False` under `STEM_SPEECH_OFF=1`) |

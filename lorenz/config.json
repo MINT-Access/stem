@@ -8,7 +8,13 @@
     "mode": "lorenz",
     "duration": 40.0,
     "timestep": 0.005,
-    "lorenz":   { "sigma": 10.0, "rho": 28.0, "beta": 2.6667, "preset": "", "transient_seconds": 5.0 },
+    "lorenz":   { "sigma": 10.0, "rho": 28.0, "beta": 2.6667, "preset": "", "transient_seconds": 5.0,
+      "divergence_preset": "classic", "divergence_rho": 28.0, "divergence_delta": 0.000001,
+      "divergence_time": 40.0, "divergence_check_pairs": 20,
+      "lyapunov_preset": "sweep", "lyapunov_rho_start": 0.0, "lyapunov_rho_end": 30.0, "lyapunov_rho_step": 0.1,
+      "lyapunov_transient": 100.0, "lyapunov_average": 1000.0, "lyapunov_renormalise_every": 0.1,
+      "lyapunov_substeps": 20, "lyapunov_check_average": 10000.0,
+      "maxima_rho": 28.0, "maxima_transient": 50.0, "maxima_time": 500.0, "maxima_bins": 50 },
     "rossler":  { "a": 0.2,  "b": 0.2,  "c": 5.7, "transient_seconds": 50.0 },
     "initial_conditions": [0.1, 0.0, 0.0]
   },
@@ -19,6 +25,14 @@
 
   "sonification": {
     "pitch": { "min_hz": 80, "max_hz": 1200 },
-    "spatial": { "pan_axis": "x" }
-  }
+    "spatial": { "pan_axis": "x" },
+    "lorenz": {
+      "seconds_per_time_unit": 0.5, "separation_top": 20.0,
+      "lyapunov_seconds_per_step": 0.2, "lyapunov_reference_hz": 220, "lyapunov_octaves_per_unit": 1.0,
+      "lyapunov_floor": -0.5, "lyapunov_announcements": true,
+      "notes_per_second": 4, "maxima_low_hz": 220, "maxima_max_notes": 0
+    }
+  },
+
+  "animation": { "fps": 10 }
 }

@@ -431,3 +431,429 @@ TrajectoryBoundedCheck[solution_List, limit_:1000] :=
       FreeQ[allCoords, Overflow[] | Underflow[] | Indeterminate | ComplexInfinity | DirectedInfinity[___]] &&
       Max[Abs[allCoords]] < limit |>
   ];
+
+
+(* ════════════════════════════════════════════════════════════════
+   Chaos modes: divergence, lyapunov, maxima
+   (Lorenz 1963; Strogatz, Nonlinear Dynamics and Chaos, chapter 9)
+
+   The three modes use sigma = 10, beta = 8/3 and start from (1, 1, 1),
+   with rho from the preset. They number their own correctness checks
+   1-10 (1-2 divergence, 3-6 lyapunov, 7-10 maxima); these are not the
+   four checks of lorenz mode above.
+   ════════════════════════════════════════════════════════════════ *)
+
+$lorenzChaosStart   = {1.0, 1.0, 1.0};
+$lorenzChaosMaxStep = 0.005;     (* lorenz mode's simulation.timestep *)
+$lorenzLambda1Reference = 0.9056;  (* the largest exponent at rho = 28 *)
+
+(* LorenzChaosParams — sigma = 10, beta = 8/3 exactly, the given rho. *)
+LorenzChaosParams[rho_?NumericQ] := <|"sigma" -> 10.0, "rho" -> N[rho], "beta" -> 8.0 / 3.0|>;
+
+(* LorenzFlow — {x, y, z} as interpolating functions over 0..tEnd, with
+   the integrator settings of lorenz mode (SolveLorenz): NDSolve's
+   automatic method and tolerances, MaxStepSize 0.005. MaxSteps Infinity
+   only lifts the step limit for the long runs. *)
+LorenzFlow[p_Association, start_List, tEnd_?NumericQ] :=
+  Module[{x, y, z, t, s = p["sigma"], r = p["rho"], b = p["beta"]},
+    NDSolveValue[{
+        x'[t] == s (y[t] - x[t]),
+        y'[t] == x[t] (r - z[t]) - y[t],
+        z'[t] == x[t] y[t] - b z[t],
+        x[0] == start[[1]], y[0] == start[[2]], z[0] == start[[3]]},
+      {x, y, z}, {t, 0, tEnd}, MaxStepSize -> $lorenzChaosMaxStep, MaxSteps -> Infinity]
+  ];
+
+(* LorenzSpeedAt — |velocity| from the right-hand side at lists x, y, z. *)
+LorenzSpeedAt[p_Association, x_, y_, z_] :=
+  Sqrt[(p["sigma"] (y - x))^2 + (x (p["rho"] - z) - y)^2 + (x y - p["beta"] z)^2];
+
+(* LorenzFixedPoint — C+ = (Sqrt[b (rho - 1)], Sqrt[b (rho - 1)], rho - 1), for rho > 1. *)
+LorenzFixedPoint[p_Association] :=
+  With[{c = Sqrt[p["beta"] (p["rho"] - 1.0)]}, {c, c, p["rho"] - 1.0}];
+
+(* LorenzHopfRho — rho_H = sigma (sigma + b + 3) / (sigma - b - 1), where
+   C+ and C- lose stability (24.7368 for sigma = 10, b = 8/3). *)
+LorenzHopfRho[p_Association] :=
+  p["sigma"] (p["sigma"] + p["beta"] + 3.0) / (p["sigma"] - p["beta"] - 1.0);
+
+(* LorenzOriginExponents — the eigenvalues at the origin, largest first:
+   -b and the two roots of s^2 + (sigma + 1) s + sigma (1 - rho) = 0
+   (real for rho >= 0). *)
+LorenzOriginExponents[p_Association] :=
+  Module[{s = p["sigma"], disc},
+    disc = (s + 1.0)^2 - 4.0 s (1.0 - p["rho"]);
+    Reverse[Sort[Re[{-p["beta"], (-(s + 1.0) + Sqrt[disc + 0.0 I]) / 2.0, (-(s + 1.0) - Sqrt[disc + 0.0 I]) / 2.0}]]]
+  ];
+
+(* LorenzLogSlope — least-squares slope of Log[y] against t for {t, y} pairs. *)
+LorenzLogSlope[pts_List] :=
+  LeastSquares[Transpose[{ConstantArray[1.0, Length[pts]], pts[[All, 1]]}], Log[pts[[All, 2]]]][[2]];
+
+(* LorenzLocalPeaks — the {t, y} local maxima of y on a grid (grid values, no refinement). *)
+LorenzLocalPeaks[ts_List, ys_List] :=
+  Module[{i = Flatten[Position[Sign[Differences[ys]], 1, {1}]]},
+    Transpose[{ts, ys}][[Select[i + 1, # < Length[ys] && ys[[#]] >= ys[[# + 1]] &]]]
+  ];
+
+
+(* ── Divergence mode ─────────────────────────────────────────────── *)
+
+(* Two solutions from (1, 1, 1) and (1, 1, 1 + delta). *)
+$lorenzDivergencePresets = <|
+  "classic" -> <|"rho" -> 28.0, "delta" -> 10^-6, "spoken" -> "classic",
+                 "listen" -> "the two channels moving as one, then drifting apart until they move independently"|>,
+  "close"   -> <|"rho" -> 28.0, "delta" -> 10^-9, "spoken" -> "close",
+                 "listen" -> "how little longer the two channels stay together when they start a thousand times closer"|>,
+  "stable"  -> <|"rho" -> 20.0, "delta" -> 10^-6, "spoken" -> "stable",
+                 "listen" -> "the two channels staying together while both spiral onto the same fixed point"|>
+|>;
+$lorenzDivergenceTime = 40.0;
+$lorenzSeparationTop  = 20.0;   (* the separation at which the voice tops out and the marker sounds *)
+
+(* LorenzPairRuns — the two flows of a preset (or any rho, delta, start). *)
+LorenzPairRuns[p_Association, delta_?NumericQ, tEnd_?NumericQ, Optional[start_List, $lorenzChaosStart]] :=
+  <|"a" -> LorenzFlow[p, N[start], tEnd], "b" -> LorenzFlow[p, N[start] + {0.0, 0.0, N[delta]}, tEnd],
+    "delta" -> N[delta], "params" -> p, "tEnd" -> N[tEnd], "start" -> N[start]|>;
+
+(* LorenzPairDistance — the Euclidean distance of the two solutions at times ts. *)
+LorenzPairDistance[pair_Association, ts_List] :=
+  Sqrt[Total[(Through[pair["a"][ts]] - Through[pair["b"][ts]])^2]];
+
+(* LorenzPairAnalysis — the distance d on a grid of 0.005; the first time
+   it exceeds 1 ("tExceed1") and `top` ("tTop", the saturation marker);
+   the window peaks W_k (largest d in time unit k); the least-squares
+   slope of ln d ("slope", per time unit): if d exceeds 1, at its local
+   peaks from t = 0 to that time ("growth"); otherwise at the window peaks
+   from the largest one to the last one above 1e-12 ("decay"); the plateau
+   (median of the last 10 window peaks) and the levelling unit (the first
+   window whose peak reaches half the plateau), the latter only when the
+   plateau is at least 10 times the first window's peak. *)
+LorenzPairAnalysis[pair_Association, Optional[top_?NumericQ, $lorenzSeparationTop]] :=
+  Module[{tEnd = pair["tEnd"], h = $lorenzChaosMaxStep, ts, d, first, tEx, tTop, nU, perU, win, peaks, kind,
+          slope, plateau, lev, im, il},
+    ts = Range[0.0, tEnd, h];
+    d  = LorenzPairDistance[pair, ts];
+    first[c_] := With[{i = FirstPosition[d, v_ /; v > c, {Missing[]}, {1}][[1]]}, If[IntegerQ[i], ts[[i]], Missing["Never"]]];
+    tEx = first[1.0]; tTop = first[N[top]];
+    perU = Round[1.0 / h]; nU = Floor[(Length[ts] - 1) / perU];
+    win = Table[Max[d[[perU (k - 1) + 1 ;; perU k + 1]]], {k, nU}];
+    If[NumericQ[tEx],
+      kind = "growth";
+      peaks = Select[LorenzLocalPeaks[ts, d], #[[1]] <= tEx && #[[2]] > 0 &],
+      kind = "decay";
+      im = First[Ordering[win, -1]];
+      il = Max[Append[Flatten[Position[win, v_ /; v > 10^-12]], im]];
+      peaks = Select[Table[{k - 0.5, win[[k]]}, {k, im, il}], #[[2]] > 0 &]];
+    slope = If[Length[peaks] >= 2, LorenzLogSlope[peaks], Missing["TooFewPeaks"]];
+    plateau = Median[Take[win, -Min[10, nU]]];
+    lev = If[plateau >= 10 win[[1]], FirstPosition[win, v_ /; v >= plateau / 2, {Missing[]}, {1}][[1]], Missing["NoLevelling"]];
+    <|"ts" -> ts, "d" -> d, "tExceed1" -> tEx, "tTop" -> tTop, "top" -> N[top], "slopeKind" -> kind, "slope" -> slope,
+      "nPeaks" -> Length[peaks], "windowPeaks" -> win, "plateau" -> plateau, "levelUnit" -> lev,
+      "maxDistance" -> Max[d], "endDistance" -> Last[d]|>
+  ];
+
+(* Check 1: the growth rate of the separation at rho = 28 against
+   Lorenz's largest exponent (0.9056): 0.90 +- 0.1 per time unit. One
+   pair is too few: the slope of a single pair scatters by 0.10 (standard
+   deviation over 50 pairs on the attractor), and the pair the classic
+   preset plays, from (1, 1, 1), gives 0.48, because (1, 1, 1) is not on
+   the attractor and its z perturbation first shrinks (it grows only
+   sixfold in the first 10 time units). The check therefore averages the
+   slope over nPairs pairs started delta apart in z from points on the
+   attractor: the trajectory from (1, 1, 1) at t = 50, 60, 70, ... Each
+   pair runs 40 time units, as in the mode, with the same slope
+   (LorenzPairAnalysis, local peaks up to distance 1). *)
+DivergenceRateCheck[Optional[nPairs_Integer, 20], Optional[delta_?NumericQ, 10^-6]] :=
+  Module[{p = LorenzChaosParams[28.0], long, starts, an, slopes, mean},
+    long   = LorenzFlow[p, $lorenzChaosStart, 50.0 + 10.0 (nPairs - 1)];
+    starts = Table[Through[long[50.0 + 10.0 k]], {k, 0, nPairs - 1}];
+    an     = LorenzPairAnalysis[LorenzPairRuns[p, delta, $lorenzDivergenceTime, #]] & /@ starts;
+    slopes = Select[#["slope"] & /@ Select[an, #["slopeKind"] === "growth" &], NumericQ];
+    mean   = If[slopes === {}, Missing["NoGrowth"], Mean[slopes]];
+    <|"mean" -> mean, "sd" -> If[Length[slopes] > 1, StandardDeviation[slopes], Missing[]],
+      "min" -> If[slopes === {}, Missing[], Min[slopes]], "max" -> If[slopes === {}, Missing[], Max[slopes]],
+      "n" -> Length[slopes], "nPairs" -> nPairs, "delta" -> N[delta], "target" -> 0.90, "tolerance" -> 0.1,
+      "reference" -> $lorenzLambda1Reference,
+      "pass" -> Length[slopes] == nPairs && NumericQ[mean] && Abs[mean - 0.90] <= 0.1|>
+  ];
+
+(* Check 2: at rho = 20 the separation decays: from (1, 1, 1) and
+   (1, 1, 1 + 1e-6), the distance after 40 time units is below the
+   starting distance and the window-peak slope is negative. *)
+DivergenceDecayCheck[] :=
+  Module[{an = LorenzPairAnalysis[LorenzPairRuns[LorenzChaosParams[20.0], 10^-6, $lorenzDivergenceTime]]},
+    <|"start" -> First[an["d"]], "end" -> an["endDistance"], "max" -> an["maxDistance"], "slope" -> an["slope"],
+      "slopeKind" -> an["slopeKind"],
+      "pass" -> an["endDistance"] < First[an["d"]] && an["slopeKind"] === "decay" && NumericQ[an["slope"]] && an["slope"] < 0|>
+  ];
+
+
+(* ── Lyapunov mode ───────────────────────────────────────────────── *)
+
+$lorenzLyapunovPresets = <|
+  "sweep" -> <|"start" -> 0.0,  "end" -> 30.0, "step" -> 0.1,  "spoken" -> "full"|>,
+  "talk"  -> <|"start" -> 20.0, "end" -> 30.0, "step" -> 0.05, "spoken" -> "talk"|>
+|>;
+
+(* LorenzRhoGrid — start, start + step, ..., end as exact decimals (as oscillator's SweepGrid). *)
+LorenzRhoGrid[start_?NumericQ, end_?NumericQ, step_?NumericQ] :=
+  N[Round[10^8 (start + step Range[0, Round[(end - start) / step]])] / 10^8];
+
+(* $lorenzTangentStep — nSub classical Runge-Kutta steps of length h for
+   the state p and the 3x3 variational matrix m (m' = A(p) m, A the
+   Jacobian of the Lorenz equations). Returns {p, m[[1]], m[[2]], m[[3]]}.
+   Compiled to the Wolfram virtual machine (no C compiler needed): 24
+   microseconds for 20 substeps. A state that decays to the origin (rho <
+   1) underflows to 0 without a message. *)
+$lorenzTangentStep = Compile[{{s, _Real, 1}, {m0, _Real, 2}, {sigma, _Real}, {rho, _Real}, {beta, _Real},
+                              {h, _Real}, {nSub, _Integer}},
+  Module[{p = s, m = m0, k1, k2, k3, k4, l1, l2, l3, l4, q},
+    Do[
+      k1 = {sigma (p[[2]] - p[[1]]), p[[1]] (rho - p[[3]]) - p[[2]], p[[1]] p[[2]] - beta p[[3]]};
+      l1 = {{-sigma, sigma, 0.}, {rho - p[[3]], -1., -p[[1]]}, {p[[2]], p[[1]], -beta}} . m;
+      q  = p + 0.5 h k1;
+      k2 = {sigma (q[[2]] - q[[1]]), q[[1]] (rho - q[[3]]) - q[[2]], q[[1]] q[[2]] - beta q[[3]]};
+      l2 = {{-sigma, sigma, 0.}, {rho - q[[3]], -1., -q[[1]]}, {q[[2]], q[[1]], -beta}} . (m + 0.5 h l1);
+      q  = p + 0.5 h k2;
+      k3 = {sigma (q[[2]] - q[[1]]), q[[1]] (rho - q[[3]]) - q[[2]], q[[1]] q[[2]] - beta q[[3]]};
+      l3 = {{-sigma, sigma, 0.}, {rho - q[[3]], -1., -q[[1]]}, {q[[2]], q[[1]], -beta}} . (m + 0.5 h l2);
+      q  = p + h k3;
+      k4 = {sigma (q[[2]] - q[[1]]), q[[1]] (rho - q[[3]]) - q[[2]], q[[1]] q[[2]] - beta q[[3]]};
+      l4 = {{-sigma, sigma, 0.}, {rho - q[[3]], -1., -q[[1]]}, {q[[2]], q[[1]], -beta}} . (m + h l3);
+      p = p + h / 6. (k1 + 2. k2 + 2. k3 + k4);
+      m = m + h / 6. (l1 + 2. l2 + 2. l3 + l4),
+      {nSub}];
+    Join[{p}, m]],
+  RuntimeOptions -> {"CatchMachineUnderflow" -> False}];
+
+$lorenzIdentity3 = N[IdentityMatrix[3]];
+
+(* LorenzTangentStep — the step function STEMLyapunovSpectrum takes:
+   state -> {state after dt, variational matrix over dt}. *)
+LorenzTangentStep[p_Association, dt_?NumericQ, nSub_Integer] :=
+  With[{s = p["sigma"], r = p["rho"], b = p["beta"], h = N[dt / nSub]},
+    Function[x, With[{u = $lorenzTangentStep[x, $lorenzIdentity3, s, r, b, h, nSub]}, {u[[1]], Rest[u]}]]];
+
+(* LorenzSpectrum — the three Lyapunov exponents (largest first) by
+   stem-core STEMLyapunovSpectrum: Benettin's method with three tangent
+   vectors, QR every dt (0.1) time units. The transient is run with the
+   tangent vectors too, and the averaging starts from their frame (option
+   "Frame"), so the vectors have already turned into the expanding
+   directions; from the identity the exponents at the origin (rho < 1)
+   come out wrong (see STEMLyapunovSpectrum). *)
+LorenzSpectrum[p_Association, start_List, transient_?NumericQ, average_?NumericQ,
+               Optional[dt_?NumericQ, 0.1], Optional[nSub_Integer, 20]] :=
+  Module[{st = LorenzTangentStep[p, dt, nSub], nT = Round[transient / dt], nA = Max[1, Round[average / dt]], warm, r},
+    warm = If[nT > 0, STEMLyapunovSpectrum[st, N[start], nT, dt], <|"state" -> N[start], "frame" -> Automatic|>];
+    r = STEMLyapunovSpectrum[st, warm["state"], nA, dt, "Frame" -> warm["frame"]];
+    Join[r, <|"startState" -> warm["state"]|>]
+  ];
+
+(* LorenzSpectrumSweep — the exponents at every rho of the grid, each
+   from `start`. Prints progress by tenths. Returns <|"rhos",
+   "exponents" (n x 3), "lambda1", "lambda2", "lambda3", "seconds",
+   "transient", "average", "dt", "nSub", "start"|>. *)
+LorenzSpectrumSweep[rhos_List, start_List, transient_?NumericQ, average_?NumericQ,
+                    Optional[dt_?NumericQ, 0.1], Optional[nSub_Integer, 20]] :=
+  Module[{t0 = AbsoluteTime[], out = {}, m = Max[1, Ceiling[Length[rhos] / 10]]},
+    Do[
+      AppendTo[out, LorenzSpectrum[LorenzChaosParams[rhos[[i]]], start, transient, average, dt, nSub]["exponents"]];
+      If[Mod[i, m] == 0 || i == Length[rhos],
+        Print["  Computed the exponents at ", i, " of ", Length[rhos], " values of rho in ",
+              FmtDec[AbsoluteTime[] - t0, 1], " s."]],
+      {i, Length[rhos]}];
+    <|"rhos" -> rhos, "exponents" -> out, "lambda1" -> out[[All, 1]], "lambda2" -> out[[All, 2]],
+      "lambda3" -> out[[All, 3]], "seconds" -> AbsoluteTime[] - t0, "transient" -> transient,
+      "average" -> average, "dt" -> dt, "nSub" -> nSub, "start" -> start|>
+  ];
+
+(* Check 3: lambda1 + lambda2 + lambda3 = -(sigma + 1 + b) = -13.6667 at
+   every rho within 1e-3 (the divergence of the flow is constant). *)
+LorenzSumCheck[sweep_Association] :=
+  Module[{ref = -(10.0 + 1.0 + 8.0 / 3.0), err, i},
+    err = Abs[(Total /@ sweep["exponents"]) - ref];
+    i = First[Ordering[err, -1]];
+    <|"worst" -> err[[i]], "worstRho" -> sweep["rhos"][[i]], "reference" -> ref, "pass" -> Max[err] <= 10^-3|>
+  ];
+
+(* Check 4: for rho < 1 the exponents equal the origin's eigenvalues
+   within 1e-3, at every grid point below 1; a grid with none (talk)
+   uses rho = 0, 0.5 and 0.9, computed with the sweep's settings. *)
+LorenzOriginCheck[sweep_Association] :=
+  Module[{idx = Flatten[Position[sweep["rhos"], r_ /; r < 1.0 - 10^-9, {1}]], pts, err, i},
+    pts = If[idx =!= {},
+      Table[{sweep["rhos"][[k]], sweep["exponents"][[k]]}, {k, idx}],
+      Table[{r, LorenzSpectrum[LorenzChaosParams[r], sweep["start"], sweep["transient"], sweep["average"],
+               sweep["dt"], sweep["nSub"]]["exponents"]}, {r, {0.0, 0.5, 0.9}}]];
+    err = Max[Abs[#[[2]] - LorenzOriginExponents[LorenzChaosParams[#[[1]]]]]] & /@ pts;
+    i = First[Ordering[err, -1]];
+    <|"worst" -> err[[i]], "worstRho" -> pts[[i, 1]], "worstExponents" -> pts[[i, 2]],
+      "worstReference" -> LorenzOriginExponents[LorenzChaosParams[pts[[i, 1]]]], "nPoints" -> Length[pts],
+      "fromGrid" -> idx =!= {}, "pass" -> Max[err] <= 10^-3|>
+  ];
+
+(* Check 5: lambda1(28) = 0.9056 +- 0.01 and lambda2(28) = 0 +- 0.01.
+   Averaged over checkAverage (10000) time units, not the sweep's 1000:
+   over 1000 time units lambda1 scatters by 0.007 between starting points
+   (0.895 to 0.916 over eight), so the sweep's own value would fail the
+   0.01 tolerance about one time in six by chance. *)
+LorenzClassicCheck[start_List, transient_?NumericQ, checkAverage_?NumericQ,
+                   Optional[dt_?NumericQ, 0.1], Optional[nSub_Integer, 20]] :=
+  Module[{e = LorenzSpectrum[LorenzChaosParams[28.0], start, transient, checkAverage, dt, nSub]["exponents"]},
+    <|"lambda1" -> e[[1]], "lambda2" -> e[[2]], "lambda3" -> e[[3]], "average" -> checkAverage,
+      "reference" -> $lorenzLambda1Reference,
+      "pass" -> Abs[e[[1]] - $lorenzLambda1Reference] <= 0.01 && Abs[e[[2]]] <= 0.01|>
+  ];
+
+(* Check 6: lambda1 <= 0 for 1 < rho < 24.06, where C+ and C- are the
+   only attractors, and lambda1 > 0 at rho = 28. Just below 24.06 a
+   trajectory from (1, 1, 1) wanders chaotically for far longer than the
+   run before it settles (measured: at rho = 23.8 it last changes wing at
+   t = 6873; at 23.9, 24.0 and 24.05 it is still doing so at t = 20000),
+   so the sweep's lambda1 is positive there although the fixed points are
+   stable. For every such grid point the exponents are computed again
+   from 0.01 above C+ in z, with the sweep's settings, and that value is
+   judged: the claim is about the fixed points. Also reported, not
+   judged: the first grid rho at which the sweep's lambda1 exceeds 0.01,
+   against the Hopf value rho_H = 24.7368. *)
+$lorenzHomoclinicChaosRho = 24.06;
+
+LorenzStabilityCheck[sweep_Association] :=
+  Module[{rhos = sweep["rhos"], l1 = sweep["lambda1"], idx, bad, reruns, i28, l28, iFirst},
+    idx = Flatten[Position[rhos, r_ /; 1.0 + 10^-9 < r < $lorenzHomoclinicChaosRho, {1}]];
+    bad = Select[idx, l1[[#]] > 0 &];
+    reruns = Table[
+      With[{p = LorenzChaosParams[rhos[[k]]]},
+        <|"rho" -> rhos[[k]], "sweep" -> l1[[k]],
+          "fixedPoint" -> LorenzSpectrum[p, LorenzFixedPoint[p] + {0.0, 0.0, 0.01}, sweep["transient"],
+            sweep["average"], sweep["dt"], sweep["nSub"]]["exponents"][[1]]|>], {k, bad}];
+    i28 = FirstPosition[rhos, r_ /; Abs[r - 28.0] < 10^-9, {Missing[]}, {1}][[1]];
+    l28 = If[IntegerQ[i28], l1[[i28]],
+      LorenzSpectrum[LorenzChaosParams[28.0], sweep["start"], sweep["transient"], sweep["average"],
+        sweep["dt"], sweep["nSub"]]["exponents"][[1]]];
+    iFirst = FirstPosition[l1, v_ /; v > 0.01, {Missing[]}, {1}][[1]];
+    <|"nPoints" -> Length[idx], "largest" -> If[idx === {}, Missing[], Max[l1[[Complement[idx, bad]]] /. {} -> {Missing[]}]],
+      "transientChaos" -> reruns, "lambda28" -> l28, "from28Grid" -> IntegerQ[i28],
+      "firstAbove" -> If[IntegerQ[iFirst], rhos[[iFirst]], Missing["Never"]],
+      "hopf" -> LorenzHopfRho[LorenzChaosParams[28.0]],
+      "pass" -> AllTrue[reruns, #["fixedPoint"] <= 0 &] && l28 > 0|>
+  ];
+
+
+(* ── Maxima mode (the Lorenz map) ────────────────────────────────── *)
+
+(* LocalMaximaParabolic — the local maxima of samples ys on the uniform
+   grid ts, each refined by the parabola through the grid maximum and its
+   two neighbours. Returns {{t, y}, ...}; end points are never maxima. *)
+LocalMaximaParabolic[ts_List, ys_List] :=
+  Module[{idx, h = ts[[2]] - ts[[1]]},
+    idx = Select[Flatten[Position[Sign[Differences[ys]], 1, {1}]] + 1, # < Length[ys] && ys[[#]] >= ys[[# + 1]] &];
+    Table[
+      With[{a = ys[[k - 1]], b = ys[[k]], c = ys[[k + 1]]},
+        With[{den = a - 2.0 b + c},
+          If[den == 0, {ts[[k]], b}, {ts[[k]] + 0.5 h (a - c) / den, b - (a - c)^2 / (8.0 den)}]]],
+      {k, idx}]
+  ];
+
+(* LorenzMaxima — the successive maxima of z(t) over tRun time units
+   after a transient, from the flow sampled every 0.005. Returns
+   <|"times", "z", "tRun", "transient", "params"|>. *)
+LorenzMaxima[p_Association, start_List, transient_?NumericQ, tRun_?NumericQ] :=
+  Module[{f = LorenzFlow[p, N[start], transient + tRun], ts, m},
+    ts = Range[N[transient], N[transient + tRun], $lorenzChaosMaxStep];
+    m  = LocalMaximaParabolic[ts, f[[3]][ts]];
+    <|"times" -> m[[All, 1]], "z" -> m[[All, 2]], "tRun" -> N[tRun], "transient" -> N[transient], "params" -> p|>
+  ];
+
+(* LorenzChordDeviations — for points sorted by their first coordinate,
+   the distance of each interior point's second coordinate from the chord
+   through its two neighbours. Returns {{z, deviation}, ...} (empty for
+   fewer than 3 points). *)
+LorenzChordDeviations[pts_List] :=
+  If[Length[pts] < 3, {},
+    Table[
+      With[{a = pts[[k - 1]], b = pts[[k]], c = pts[[k + 1]]},
+        {b[[1]], If[c[[1]] == a[[1]], Abs[b[[2]] - a[[2]]],
+                   Abs[b[[2]] - (a[[2]] + (c[[2]] - a[[2]]) (b[[1]] - a[[1]]) / (c[[1]] - a[[1]]))]]}],
+      {k, 2, Length[pts] - 1}]];
+
+(* LorenzMapAnalysis — the map z_{n+1} against z_n from the maxima zm:
+   the pairs; nBins equal bins of z_n between its smallest and largest
+   value; per occupied bin the count, the raw spread of z_{n+1} (largest
+   minus smallest) and the spread about the curve ("spreads"): with the
+   pairs sorted by z_n, the distance of each z_{n+1} from the chord
+   through its two neighbours in z_n, the largest in the bin (0 for a bin
+   whose points have no such value). The chords are taken on each side of
+   the cusp separately, since the curve has a corner there. Per occupied
+   bin also the slope of a straight line through the 5 pairs nearest the
+   bin's centre; the cusp is the z_n with the largest z_{n+1}. *)
+LorenzMapAnalysis[zm_List, Optional[nBins_Integer, 50]] :=
+  Module[{pairs = Partition[zm, 2, 1], sorted, lo, hi, w, binOf, groups, occ, cusp, cuspNext, dev, devBy,
+          spreads, raw, slopes},
+    {lo, hi} = MinMax[pairs[[All, 1]]];
+    w = (hi - lo) / nBins;
+    binOf[z_] := Clip[Floor[(z - lo) / w] + 1, {1, nBins}];
+    groups = KeySort[GroupBy[pairs, binOf[#[[1]]] &]];
+    occ = Keys[groups];
+    {cusp, cuspNext} = First[MaximalBy[pairs, Last]];
+    raw = (Max[#[[All, 2]]] - Min[#[[All, 2]]]) & /@ Values[groups];
+    sorted = SortBy[pairs, First];
+    dev = Join[LorenzChordDeviations[Select[sorted, #[[1]] <= cusp &]],
+               LorenzChordDeviations[Select[sorted, #[[1]] > cusp &]]];
+    devBy = GroupBy[dev, binOf[#[[1]]] &];
+    spreads = If[KeyExistsQ[devBy, #], Max[devBy[#][[All, 2]]], 0.0] & /@ occ;
+    slopes = Table[
+      With[{nb = TakeSmallestBy[pairs, Abs[#[[1]] - (lo + (k - 0.5) w)] &, Min[5, Length[pairs]]]},
+        LeastSquares[Transpose[{ConstantArray[1.0, Length[nb]], nb[[All, 1]]}], nb[[All, 2]]][[2]]], {k, occ}];
+    <|"pairs" -> pairs, "lo" -> lo, "hi" -> hi, "width" -> w, "nBins" -> nBins, "occupied" -> occ,
+      "counts" -> Length /@ Values[groups], "rawSpreads" -> raw, "spreads" -> spreads, "slopes" -> slopes,
+      "cusp" -> cusp, "cuspNext" -> cuspNext, "cuspBin" -> binOf[cusp]|>
+  ];
+
+(* Check 7: maxima per time unit within 10 % of 1.3 (the attractor's mean turnover). *)
+MaximaRateCheck[mx_Association] :=
+  With[{rate = Length[mx["z"]] / mx["tRun"]},
+    <|"rate" -> rate, "count" -> Length[mx["z"]], "tRun" -> mx["tRun"], "reference" -> 1.3,
+      "pass" -> Abs[rate - 1.3] <= 0.13|>];
+
+(* Check 8: the map is single-valued (Lorenz: "the points lie on a
+   curve"): the spread of z_{n+1} about the curve (LorenzMapAnalysis,
+   "spreads") is below 0.5 in every occupied bin except the one that
+   holds the cusp. Two things differ from "the spread of z_{n+1} in every
+   occupied bin", both measured:
+   - The raw spread (largest minus smallest z_{n+1} in a bin) cannot be
+     used: the curve itself rises or falls by its slope times the bin
+     width, 0.34 x 1.1 to 0.34 x 12, so 12 of 48 bins exceed 0.5 although
+     every point lies on the curve. The chord deviation removes the curve.
+   - In the cusp's bin the curve's slope grows without bound towards the
+     cusp, so even the chord deviation there is set by how close the
+     nearest points happen to lie: 0.80, 0.14, 0.51 and 0.15 for runs of
+     100, 200, 500 and 1000 time units. It is reported, not judged; the
+     next largest bin has 0.05.
+   A map with two branches fails: adding 1 to every second maximum gives
+   a spread of 6.4. *)
+MapSingleValuedCheck[an_Association] :=
+  Module[{judged = Flatten[Position[an["occupied"], k_ /; k != an["cuspBin"], {1}]], i, j, ic},
+    i = judged[[First[Ordering[an["spreads"][[judged]], -1]]]];
+    j = First[Ordering[an["rawSpreads"], -1]];
+    ic = FirstPosition[an["occupied"], an["cuspBin"], {Missing[]}, {1}][[1]];
+    <|"worst" -> an["spreads"][[i]], "worstBin" -> an["occupied"][[i]],
+      "worstBinCentre" -> an["lo"] + (an["occupied"][[i]] - 0.5) an["width"],
+      "median" -> Median[an["spreads"]], "cuspBin" -> an["cuspBin"],
+      "cuspBinSpread" -> If[IntegerQ[ic], an["spreads"][[ic]], Missing[]],
+      "rawWorst" -> an["rawSpreads"][[j]], "rawAbove" -> Count[an["rawSpreads"], v_ /; v >= 0.5],
+      "nOccupied" -> Length[an["occupied"]], "nJudged" -> Length[judged],
+      "pass" -> Max[an["spreads"][[judged]]] < 0.5|>
+  ];
+
+(* Check 9: |slope| > 1 in at least 95 % of the occupied bins (Lorenz's
+   argument for sensitive dependence). *)
+MapSlopeCheck[an_Association] :=
+  With[{n = Count[Abs[an["slopes"]], v_ /; v > 1.0], m = Length[an["slopes"]]},
+    <|"count" -> n, "nOccupied" -> m, "fraction" -> N[n / m], "smallest" -> Min[Abs[an["slopes"]]],
+      "largest" -> Max[Abs[an["slopes"]]], "pass" -> n / m >= 0.95|>];
+
+(* Check 10: the cusp lies at z_n = 38.5 +- 1.0. *)
+MapCuspCheck[an_Association] :=
+  <|"cusp" -> an["cusp"], "cuspNext" -> an["cuspNext"], "reference" -> 38.5, "pass" -> Abs[an["cusp"] - 38.5] <= 1.0|>;
