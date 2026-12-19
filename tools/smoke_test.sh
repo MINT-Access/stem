@@ -5,7 +5,7 @@
 #
 # Usage (macOS, Linux; any smoke_test.wl option is passed through):
 #   tools/smoke_test.sh                     all apps + demo.wl
-#   tools/smoke_test.sh --quick             8 apps + demo.wl --quick
+#   tools/smoke_test.sh --quick             9 apps + demo.wl --quick
 #   tools/smoke_test.sh --resume            continue an interrupted run
 #
 # What it adds to a plain `wolframscript -file tools/smoke_test.wl`:

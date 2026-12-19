@@ -35,7 +35,6 @@ wolframscript -file main.wl -- --simulation.mode rossler
 
 # Named presets (classic, butterfly, stable, wild, slow, rho9996)
 wolframscript -file main.wl -- --simulation.lorenz.preset=stable
-wolframscript -file experiment.wl          # the preset on its ACTIVE PRESET line
 
 # Hear the start-up transient too (default: the first 5 s are discarded)
 wolframscript -file main.wl -- --simulation.lorenz.transient_seconds=0
@@ -46,7 +45,7 @@ wolframscript -file main.wl -- --simulation.mode=divergence --simulation.lorenz.
 wolframscript -file main.wl -- --simulation.mode=lyapunov                                               # sweep, rho 0..30
 wolframscript -file main.wl -- --simulation.mode=lyapunov --simulation.lorenz.lyapunov_preset=talk      # rho 20..30
 wolframscript -file main.wl -- --simulation.mode=maxima                                                 # the Lorenz map
-wolframscript -file experiments.wl         # all six chaos runs, about 8 min
+wolframscript -file experiments.wl         # 12 runs: the six presets above, then the six chaos runs (about 14 min)
 
 # Tests
 wolframscript -file tests/test_model.wl
@@ -143,10 +142,10 @@ range is tunable via `sonification.pitch.min_hz`/`max_hz` in `config.json`.
 trajectories side-by-side, used by the `butterfly` experiment preset to
 visualise how quickly they diverge.
 
-## Presets (`simulation.lorenz.preset`, or experiment.wl)
+## Presets (`simulation.lorenz.preset`)
 
-Selected with `--simulation.lorenz.preset=<name>` on main.wl, or by the
-ACTIVE PRESET line of experiment.wl, which runs main.wl with it. Every
+Selected with `--simulation.lorenz.preset=<name>` on main.wl;
+experiments.wl runs all six, one after another, before the chaos runs. Every
 preset starts from (1, 1, 1), discards the first
 `simulation.lorenz.transient_seconds` (5 s), and writes
 `lorenz_audio_<name>.wav`, `lorenz_animation_<name>.gif` and
@@ -259,8 +258,7 @@ and the spoken words of the sweep, `VERIFICATION_chaos_modes_2.md`.
 
     lorenz/
     ├── main.wl              Entry point (modes lorenz, rossler, divergence, lyapunov, maxima)
-    ├── experiment.wl        One named preset of lorenz mode
-    ├── experiments.wl       The six chaos runs (STEMRunExperiments)
+    ├── experiments.wl       12 runs: the six lorenz presets and the six chaos runs (STEMRunExperiments)
     ├── src/
     │   ├── model.wl         Lorenz/Rossler ODEs, pair solver, divergence,
     │   │                    four correctness checks (per system where they differ);

@@ -1917,8 +1917,8 @@ Export[$demoHtmlOut, $html, "Text", CharacterEncoding -> "UTF8"];
 Print[""];
 STEMHeading["Summary"];
 STEMPrintN["Apps with complete outputs", $nComplete, "", 2];
-Print["  (demo.wl runs ", Length[$appOrder] + 2, " passes in all for ", Length[$appOrder],
-      " apps \[LongDash] dynamical and oscillator run twice)"];
+Print["  (demo.wl runs ", Length[$appOrder] + 3, " passes in all for ", Length[$appOrder],
+      " apps \[LongDash] dynamical, oscillator and scattering run twice)"];
 If[$nIncomplete > 0,
   STEMPrintN["Apps with missing outputs", $nIncomplete, "", 2];
   Print["  (see [WARNING] lines above for which files were missing per app)"]

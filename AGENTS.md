@@ -209,7 +209,8 @@ wolframscript -file stem-core/tests/test_platform.wl
 wolframscript -file tools/tests/test_title_fit.wl
 ```
 
-`tools/smoke_test.wl` (`-- --quick` for a short run) runs every app's default
+`tools/smoke_test.wl` (`-- --quick` for a short run: nine apps, lorenz in its
+`maxima` mode) runs every app's default
 mode and demo.wl in one kernel and writes `smoke_test_<SystemID>_<date>_<HHMM>.txt`
 in the repo root (gitignored): environment, one line per app, the pendulum
 frame-clipping check, every Wolfram message. Use it first on a new machine.
@@ -378,12 +379,13 @@ All code must run correctly via `wolframscript -file` with no display server.
 
 ## Demo script (demo.wl)
 
-`demo.wl` at the repo root runs all 34 apps with their most compelling presets and
+`demo.wl` at the repo root runs all 34 apps with their most compelling presets
+(37 runs: dynamical, oscillator and scattering run twice) and
 collects every output into `demo/<appname>/`. It also writes `demo/demo-report.md`
 (machine-readable run report) and `demo/README.md` (listening guide).
 
 ```sh
-wolframscript -file demo.wl                        # full run (~4–5 min)
+wolframscript -file demo.wl                        # full run (about 12 min)
 STEM_SPEAK=1 wolframscript -file demo.wl           # with speech
 NASA_API_KEY=... wolframscript -file demo.wl       # include live asteroids
 wolframscript -file demo.wl -- --check-only        # verify a previous run

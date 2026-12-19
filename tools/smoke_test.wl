@@ -5,7 +5,7 @@
 
    Usage (from anywhere; paths come from this file's location):
      wolframscript -file tools/smoke_test.wl                 all apps + demo.wl
-     wolframscript -file tools/smoke_test.wl -- --quick      8 apps + demo.wl --quick
+     wolframscript -file tools/smoke_test.wl -- --quick      9 apps + demo.wl --quick
      wolframscript -file tools/smoke_test.wl -- --out=<path> report path
      wolframscript -file tools/smoke_test.wl -- --demo-timeout-seconds=7200
                                                  time limit for demo.wl
@@ -19,7 +19,9 @@
    1. An environment block: Wolfram version, system, encodings, whether
       SpeechSynthesize[] works, which speech and network tools run, a
       non-ASCII probe line, the pixel size of a test GIF export.
-   2. Every app's default mode (the mode in its config.json), each run
+   2. Every app's default mode (the mode in its config.json; under
+      --quick nine apps, lorenz in its maxima mode so that one chaos mode
+      is in the short run), each run
       with stem-core STEMRunApp: console captured, messages recorded,
       Exit[] caught, 600 s time limit, and the loop always continues.
       For each run: status, seconds, WAV duration, integrated loudness
@@ -81,7 +83,14 @@ $smokeResumed = If[$smokeResume && FileExistsQ[$smokeOut],
         Select[lines[[i + 1 ;; j - 1]], StringContainsQ[#, " | "] &]]]],
   <||>];
 If[$smokeResume, Print["  --resume: ", Length[$smokeResumed], " app lines kept from ", $smokeOut]];
-$smokeQuickApps = {"pendulum", "dynamical", "henon", "images", "mandelbrot", "oscillator", "signal", "trajectory"};
+$smokeQuickApps = {"pendulum", "dynamical", "henon", "images", "lorenz", "mandelbrot", "oscillator", "signal", "trajectory"};
+(* --quick only: apps run with arguments instead of their default mode.
+   lorenz runs maxima (the Lorenz map, 58 s), so one chaos mode is in the
+   quick run; the full run covers lorenz's default mode. *)
+$smokeQuickArgs = <|"lorenz" -> {"--simulation.mode=maxima"}|>;
+$smokeAppArgs[app_String] := If[$smokeQuick, Lookup[$smokeQuickArgs, app, {}], {}];
+$smokeAppMode[app_String] := With[{m = SelectFirst[$smokeAppArgs[app], StringStartsQ[#, "--simulation.mode="] &, None]},
+  If[m === None, DefaultMode[app], StringDrop[m, StringLength["--simulation.mode="]]]];
 $smokeTimeLimit = 600;
 $smokeDemoTimeLimit = With[{o = Select[$smokeArgs, StringStartsQ[#, "--demo-timeout-seconds="] &]},
   If[o === {}, 3600,
@@ -343,7 +352,9 @@ $apps = Sort[FileNameTake[DirectoryName[#]] & /@
           FileNames["main.wl", Select[FileNames["*", $smokeRoot], DirectoryQ]]];
 If[$smokeQuick, $apps = Select[$apps, MemberQ[$smokeQuickApps, #] &]];
 
-out["== Apps (" <> ToString[Length[$apps]] <> ", default mode each) =="];
+out["== Apps (" <> ToString[Length[$apps]] <> ", default mode each" <>
+    If[$smokeQuick, StringJoin[KeyValueMap["; " <> #1 <> " with " <> StringRiffle[#2, " "] &,
+      KeySelect[$smokeQuickArgs, MemberQ[$apps, #] &]]], ""] <> ") =="];
 out["app | mode | status | seconds | WAV s | LUFS | peak dBFS | GIF s | GIF-WAV s | GIF px | intro | first message"];
 $results = <||>;
 Scan[
@@ -369,7 +380,7 @@ Scan[
         Quiet[RenameFile[$smokeLog[app], $smokeLog[app <> ".interrupted"], OverwriteTarget -> True]];
         out["[INTERRUPTED] the previous run stopped while " <> app <> " was running; its log up to that point is " <>
             FileNameTake[$smokeLog[app <> ".interrupted"], -2] <> ", and " <> app <> " is run again."]];
-      r = STEMRunApp[FileNameJoin[{$smokeRoot, app}], {},
+      r = STEMRunApp[FileNameJoin[{$smokeRoot, app}], $smokeAppArgs[app],
             "Silent" -> True, "LogFile" -> $smokeLog[app], "TimeLimit" -> $smokeTimeLimit];
       wav = If[r["wavs"] === {}, None,
               First[MaximalBy[r["wavs"], Quiet[WAVDuration[#]] &]]];
@@ -383,7 +394,7 @@ Scan[
       gp  = If[gif === None, Missing[], GIFPixelSize[gif]];
       more = If[Length[r["wavs"]] > 1, " (+" <> ToString[Length[r["wavs"]] - 1] <> " more WAV)", ""];
       line = StringRiffle[{
-        app, DefaultMode[app], r["status"], fmt[r["seconds"], 1],
+        app, $smokeAppMode[app], r["status"], fmt[r["seconds"], 1],
         If[wf["ok"], fmt[wf["seconds"], 2] <> more, "-"],
         If[wf["ok"], fmt[wf["lufs"], 2], "-"],
         If[wf["ok"], fmt[wf["peak"], 2], "-"],

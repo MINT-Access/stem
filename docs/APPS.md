@@ -134,6 +134,8 @@ wolframscript -file lorenz/main.wl -- --simulation.mode=divergence --simulation.
 wolframscript -file lorenz/main.wl -- --simulation.mode=lyapunov                                               # sweep, rho 0..30
 wolframscript -file lorenz/main.wl -- --simulation.mode=lyapunov --simulation.lorenz.lyapunov_preset=talk      # rho 20..30
 wolframscript -file lorenz/main.wl -- --simulation.mode=maxima                                                 # the Lorenz map
+wolframscript -file lorenz/main.wl -- --simulation.lorenz.preset=butterfly                                     # presets: classic butterfly stable wild slow rho9996
+wolframscript -file lorenz/experiments.wl                                                                      # 12 runs: the six presets, then the six chaos runs (about 14 min)
 ```
 
 The three chaos modes (`divergence`, `lyapunov`, `maxima`) share the sound

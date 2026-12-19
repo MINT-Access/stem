@@ -398,6 +398,62 @@ and 5, and docs/VERIFICATION_release_v1.8.0.md.
 
 Closes #49. See #49 above and docs/VERIFICATION_event_timing.md.
 
+## v1.9.0 work, December 2026 — DONE 2026-12-17 to 2026-12-19
+
+Four tasks after v1.8.0 and the consolidation pass, each with its
+verification file. #48, #50 and #51 above were closed by the second.
+
+### trajectory/ — new app — DONE 2026-12-17
+
+A point's motion from a file (CSV or Abaqus XY report), modes `voices`
+and `point`, German narration on macOS, six checks. See
+trajectory/VERIFICATION_trajectory.md.
+
+### Open items #48, #50, #51 and trajectory in the documents — DONE 2026-12-18
+
+henon's file names, scattering's loudness from the force, the
+single-kernel note for full smoke runs, 34 apps in the documents. See
+docs/VERIFICATION_open_items_dec.md.
+
+### lorenz/ chaos modes `divergence`, `lyapunov`, `maxima` — DONE 2026-12-18
+
+Ten checks; `STEMLyapunovSpectrum` takes a starting frame (`"Frame"`).
+See lorenz/VERIFICATION_chaos_modes.md.
+
+### lorenz/ divergence transient, the sweep's spoken words; UTF-8 video titles — DONE 2026-12-18
+
+δ is applied after 20 time units; "chaos" is spoken where λ1 first
+exceeds 0.01; `tools/make_presentation_video.wl` decodes a UTF-8 title.
+See lorenz/VERIFICATION_chaos_modes_2.md.
+
+### The demo page's scatter recording from 7 October — DONE 2026-12-19
+
+Found in docs/VERIFICATION_open_items_dec.md, section 6. demo.wl runs
+scattering a second time, in `scatter` mode, so
+`demo/scattering/output/scatter_audio.wav` is written by every full run.
+See docs/VERIFICATION_release_v1.9.0.md, section 2.
+
+### lorenz/ — one experiments file — DONE 2026-12-19
+
+`experiment.wl` (one preset, chosen by editing a line) is merged into
+`experiments.wl`: the six presets of lorenz mode and the six chaos runs,
+12 runs in one kernel. See docs/VERIFICATION_release_v1.9.0.md, section 1.
+
+### Smoke test `--quick` — one chaos mode of lorenz — DONE 2026-12-19
+
+The quick set has nine apps; lorenz runs in `maxima` mode there. See
+docs/VERIFICATION_release_v1.9.0.md, section 3.
+
+### Open after v1.9.0
+
+- Windows and Linux at v1.9.0: the smoke and demo runs are to follow; README "Supported platforms" says pending.
+- trajectory/ on Windows and Linux: not run there; the English fallback for German narration is tested through its function only (trajectory/VERIFICATION_trajectory.md, "Not run").
+- `tools/make_presentation_video.wl`: the UTF-8 title decoding has not been tried on Windows or Linux (lorenz/VERIFICATION_chaos_modes_2.md, section 4).
+- scattering/: the scatter presets `glancing`, `headon` and `backscatter` and `scattering/experiments.wl` were not rerun after #50 (docs/VERIFICATION_open_items_dec.md, section 2).
+- trajectory/experiments.wl has not been run as a whole (trajectory/VERIFICATION_trajectory.md, "Not run").
+- Long runs on the Mac: the machine's idle sleep stops a kernel started in the background (four apps took 928 to 1040 s on 2026-12-19, about 15 min each asleep); `tools/smoke_test.sh` does not hold sleep off itself (docs/VERIFICATION_release_v1.9.0.md, section 5).
+- The demo page's other secondary recordings (fluid, bayes, qubit and so on, 36 files dated 7 October) are still left over from October, as scattering's scatter recording was (docs/VERIFICATION_release_v1.9.0.md, section 2).
+
 ---
 
 ## To be triaged (noticed but not yet fully specified)
@@ -407,6 +463,16 @@ Closes #49. See #49 above and docs/VERIFICATION_event_timing.md.
 ---
 
 ## Resolved
+
+### v1.9.0 consolidation: release notes, archival, badge — Fixed in v1.9.0
+
+**Fixed:** `RELEASE_NOTES_v1.9.0.md` written in the v1.8.0 style (the
+trajectory app, the Lorenz chaos modes, fixes, the WAVs that changed since
+v1.8.0), every number citing its file; `docs/RELEASE_NOTES_v1.9.0_EVIDENCE.md`
+maps sections to files. `RELEASE_NOTES_v1.8.0.md` moved to `docs/archive/`;
+README badge 1.9.0. demo.wl makes 37 runs for 34 apps. The December tasks
+are marked done above; what is open is listed under "Open after v1.9.0".
+See docs/VERIFICATION_release_v1.9.0.md.
 
 ### v1.8.0 consolidation: release notes, archival, badge — Fixed in v1.8.0
 

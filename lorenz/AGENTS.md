@@ -9,7 +9,6 @@ butterfly-shaped attractor, and a WAV sonification.
 ## Project structure
 
 - `main.wl`               — Full pipeline: solve → correctness checks → CSV → GIF → WAV
-- `experiment.wl`         — Runs one named preset through main.wl (set its ACTIVE PRESET line)
 - `src/model.wl`          — Lorenz ODE (`SolveLorenz`), Rossler ODE (`SolveRossler`),
                             `DiscardTransient`, presets (`$lorenzPresets`,
                             `LorenzPresetParams`), pair solver (`SolveLorenzPair`), divergence
@@ -20,7 +19,8 @@ butterfly-shaped attractor, and a WAV sonification.
 - `src/animate.wl`        — GIF export (`ExportAnimation`, `ExportDualAnimation`)
 - `src/sonify.wl`         — WAV export (`ExportSonification`)
 - `src/speech.wl`         — Narration text of the chaos modes
-- `experiments.wl`        — The six chaos runs (`STEMRunExperiments`)
+- `experiments.wl`        — 12 runs in one kernel (`STEMRunExperiments`): the six presets of
+                            lorenz mode, then the six chaos runs
 - `tests/test_model.wl`   — Unit tests (lorenz and rossler modes, 34)
 - `tests/test_chaos.wl`   — Unit tests (chaos modes, 91)
 - `VERIFICATION_chaos_modes.md` — measured values of the chaos modes (task 1)
@@ -37,11 +37,10 @@ described first; `divergence`, `lyapunov` and `maxima` are described under
 ```bash
 wolframscript -file main.wl          # full run
 wolframscript -file main.wl -- --simulation.lorenz.preset=stable   # a named preset
-wolframscript -file experiment.wl    # the preset on its ACTIVE PRESET line
 wolframscript -file main.wl -- --simulation.mode=divergence   # classic; --simulation.lorenz.divergence_preset=close|stable (42 to 50 s each)
 wolframscript -file main.wl -- --simulation.mode=lyapunov     # sweep (2.6 min); --simulation.lorenz.lyapunov_preset=talk (2 min)
 wolframscript -file main.wl -- --simulation.mode=maxima       # the Lorenz map (1 min)
-wolframscript -file experiments.wl   # the six chaos runs, about 8 min
+wolframscript -file experiments.wl   # 12 runs: the six lorenz presets, then the six chaos runs (about 14 min)
 wolframscript -file tests/test_model.wl
 wolframscript -file tests/test_chaos.wl
 afplay output/lorenz_audio.wav         # play audio on macOS
@@ -60,7 +59,7 @@ afplay output/lorenz_audio.wav         # play audio on macOS
 
 Sigma/Rho/Beta/TimeEnd/TimeStep's classic values are also this app's actual
 shipped `config.json` defaults. *`InitX/Y/Z` is the exception: `(1,1,1)` is
-the commonly-cited textbook starting point (and what `experiment.wl`'s
+the commonly-cited textbook starting point (and what the
 presets and `tests/test_model.wl`'s fixture both use), but `config.json`'s
 actual shipped default is `(0.1, 0.0, 0.0)` — a deliberately different,
 near-origin starting point, not a stale table entry.
@@ -108,9 +107,12 @@ near-origin starting point, not a stale table entry.
   state is within 0.5 of C+ or C- for the second half of its 30 s and ends
   0.04 away at speed 0.4 (tested). rho = 15 or 13 settle faster but sit
   still for most of the 30 s.
-- experiment.wl no longer holds parameter blocks: it sets `label` and runs
-  main.wl with `--simulation.lorenz.preset=<label>`, so its output is
-  identical to the main.wl preset run.
+- experiment.wl (one preset, chosen by editing its ACTIVE PRESET line) was
+  merged into experiments.wl for v1.9.0 (2026-12-19): experiments.wl runs
+  main.wl with `--simulation.lorenz.preset=<name>` for each of the six
+  presets, then the six chaos runs, so each output is identical to the
+  main.wl preset run. Sections below that name `experiment.wl` are dated
+  records from before the merge.
 - **Peak limiter: off (since the polish task 4, 2026-12-15).** `config.json`
   keeps `audio.limiter` with `modes: ["lorenz"]`, ceiling -1 dBFS, attack
   5 ms, release 50 ms, but `enabled: false`. It had been on, but the

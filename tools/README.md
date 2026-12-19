@@ -24,7 +24,7 @@ Wolfram message in full. Exit code 0 only if every app wrote a WAV.
 
 ```sh
 wolframscript -file tools/smoke_test.wl              # all 34 apps + demo.wl (about 30 min)
-wolframscript -file tools/smoke_test.wl -- --quick   # 8 apps + demo.wl --quick (about 8 min)
+wolframscript -file tools/smoke_test.wl -- --quick   # 9 apps + demo.wl --quick (about 8 min)
 ```
 
 A full run should be the only Wolfram kernel running on the machine: on 2026-12-16 two full runs ended with exit code 139 (SIGSEGV) while a second kernel was running, and none has without one (noted, not reproduced).

@@ -1,0 +1,26 @@
+# Release notes v1.9.0: which verification file backs which section
+
+- The trajectory app, file formats, the merged report blocks, the test signal: trajectory/VERIFICATION_trajectory.md, "Test signal" and "File inputs".
+- The trajectory app, the two modes (WAV lengths, loudness, clicks): trajectory/VERIFICATION_trajectory.md, "voices mode, test signal" and "point mode, test signal".
+- The trajectory app, German narration and what was not run on Windows and Linux: trajectory/VERIFICATION_trajectory.md, "German narration (macOS)" and "Not run"; the mechanism: trajectory/AGENTS.md, decision 8.
+- The trajectory app, the six checks: trajectory/VERIFICATION_trajectory.md, "Checks on the test signal" and "File inputs" (the `[INFO]` form).
+- The trajectory app, repeatability and the 131 tests: trajectory/VERIFICATION_trajectory.md, "Repeatability" and "Tests"; the count at release: docs/VERIFICATION_release_v1.9.0.md, section 6.
+- The Lorenz chaos modes, lorenz and rossler modes byte-identical: lorenz/VERIFICATION_chaos_modes.md, "Regression"; again against v1.8.0: docs/VERIFICATION_release_v1.9.0.md, section 5.
+- The Lorenz chaos modes, divergence and its transient (0.8959 against 0.9056, 0.5408 before, 1.97e-9): lorenz/VERIFICATION_chaos_modes_2.md, section 1.
+- The Lorenz chaos modes, the three spoken words of the sweep: lorenz/VERIFICATION_chaos_modes_2.md, section 2.
+- The Lorenz chaos modes, maxima (666 maxima): lorenz/VERIFICATION_chaos_modes.md, "Maxima".
+- The ten checks, measured values: lorenz/VERIFICATION_chaos_modes.md, "Checks 1–2", "Lyapunov" and "Maxima"; check 2 after the transient: lorenz/VERIFICATION_chaos_modes_2.md, section 1; the references (Lorenz 1963; Strogatz, chapter 9): lorenz/AGENTS.md, "Chaos modes", and lorenz/src/model.wl.
+- The three checks that differ from their one-line description: lorenz/VERIFICATION_chaos_modes.md, "Four places where the result differs from the task text", items 1 to 3.
+- Transient chaos below 24.06: lorenz/VERIFICATION_chaos_modes.md, item 2 and "Lyapunov" (checks 6); where the word is spoken and the outro: lorenz/VERIFICATION_chaos_modes_2.md, section 2 and decision 5.
+- The Benettin frame: lorenz/VERIFICATION_chaos_modes.md, "stem-core change".
+- One experiments file (12 runs, one kernel): docs/VERIFICATION_release_v1.9.0.md, section 1.
+- Fixes, henon file names: docs/VERIFICATION_open_items_dec.md, section 1.
+- Fixes, scattering's loudness from the force: docs/VERIFICATION_open_items_dec.md, section 2.
+- Fixes, the demo's scatter recording: found in docs/VERIFICATION_open_items_dec.md, section 6; the second run: docs/VERIFICATION_release_v1.9.0.md, section 2.
+- Fixes, the single-kernel note: docs/VERIFICATION_release_v1.8.0.md, section 7 (the two crashes) and docs/VERIFICATION_open_items_dec.md, section 3.
+- Fixes, UTF-8 video titles: lorenz/VERIFICATION_chaos_modes_2.md, section 4 ("Tool change").
+- Fixes, the quick smoke test's ninth app: docs/VERIFICATION_release_v1.9.0.md, section 3.
+- WAVs that changed since v1.8.0: docs/VERIFICATION_release_v1.9.0.md, section 5; scattering's levels: docs/VERIFICATION_open_items_dec.md, section 2.
+- Checked for this release: docs/VERIFICATION_release_v1.9.0.md, sections 6 to 8, and docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt.
+- Supported platforms, Mac at v1.9.0: docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt.
+- Supported platforms, Windows and Linux pending; their last verified release, v1.7.0: docs/archive/RELEASE_NOTES_v1.7.0.md and docs/RELEASE_NOTES_v1.7.0_EVIDENCE.md.

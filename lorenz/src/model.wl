@@ -128,7 +128,7 @@ DiscardTransient[solution_List, tTransient_?NumericQ] :=
 
 (* $lorenzPresets
    Named runs for lorenz mode, selected with simulation.lorenz.preset
-   (main.wl) or the ACTIVE PRESET line of experiment.wl. TimeEnd is the
+   (main.wl); experiments.wl runs each of them. TimeEnd is the
    retained duration; simulation.lorenz.transient_seconds is discarded
    before it. Outputs are lorenz_audio_<preset>.wav,
    lorenz_animation_<preset>.gif, lorenz_trajectory_<preset>.csv.

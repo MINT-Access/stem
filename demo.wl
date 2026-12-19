@@ -3,7 +3,8 @@
 (* ================================================================
    demo.wl  —  STEM project showcase and regression test
 
-   Runs all 34 apps with their most compelling presets, collects
+   Runs all 34 apps with their most compelling presets (37 runs:
+   dynamical, oscillator and scattering run twice), collects
    all outputs into demo/, and writes demo/demo-report.md.
 
    Each app is loaded inline via Get+Block rather than spawning
@@ -371,6 +372,18 @@ $demoApps = {
                    "that discovered the atomic nucleus"
   |>,
   <|
+    "name"      -> "scattering",
+    "preset"    -> "Rutherford scattering scatter mode, one alpha particle, b=1.0 (90 degrees)",
+    "cliArgs"   -> {"main.wl", "--", "--simulation.mode=scatter"},
+    "expected"  -> {"output/scatter_audio.wav",
+                    "output/scatter.gif",
+                    "output/scatter_data.csv"},
+    "listenFor" -> "scatter_audio.wav \[LongDash] one alpha particle on its hyperbolic path: pitch " <>
+                   "and loudness rise as it approaches the nucleus (the loudness follows the " <>
+                   "repelling force), a click marks the closest approach, and the tone leaves " <>
+                   "at the scattering angle"
+  |>,
+  <|
     "name"      -> "primes",
     "preset"    -> "prime gap rhythm, 5000 primes",
     "cliArgs"   -> {"main.wl", "--", "--simulation.mode=gaps"},
@@ -524,7 +537,7 @@ $nUniqueApps = Length[DeleteDuplicates[Map[#["name"] &, $demoApps]]];
 Print[""];
 STEMHeading["STEM Demo \[LongDash] " <> Which[$checkOnly, "Check Only", $quickRun, "Quick Run", True, "Full Run"]];
 Print["  Apps:   ", $nUniqueApps, " (", $nTotal,
-      " runs \[LongDash] dynamical runs twice: sweep and period-3 window iterate; oscillator runs twice: period-4 iterate and talk sweep)"];
+      " runs \[LongDash] dynamical runs twice: sweep and period-3 window iterate; oscillator runs twice: period-4 iterate and talk sweep; scattering runs twice: discovery and scatter)"];
 Print["  Output: ", $demoDir];
 If[$checkOnly,
   Print["  Mode:   --check-only (checking previous run outputs)"],
@@ -637,7 +650,7 @@ Scan[
 
           failed = False;
           (* output/ before the run, so only files this run created or
-             rewrote are collected (dynamical runs twice; an app's folder
+             rewrote are collected (dynamical, oscillator and scattering run twice; an app's folder
              can hold older files from other modes) *)
           beforeFiles = If[DirectoryQ[appOutputDir],
             AssociationMap[FileDate[#, "Modification"] &,
@@ -959,7 +972,9 @@ If[!$checkOnly,
   dl["   the 1909-1911 Geiger-Marsden experiment, replayed in binaural stereo."];
   dl["   Left channel is Thomson's plum-pudding model (quiet, confined to under one"];
   dl["   degree); right channel is Rutherford's nuclear model (same background plus"];
-  dl["   rare loud backscatter events the left channel cannot produce)."]; dl[""];
+  dl["   rare loud backscatter events the left channel cannot produce)."];
+  dl["   Then `scatter_audio.wav`: one alpha particle's path past the nucleus, pitch and"];
+  dl["   loudness rising on the approach, a click at the closest point."]; dl[""];
   dl["13. **hydrogen** \[LongDash] `spectrum_audio.wav`"];
   dl["   From the nucleus to the exact quantum atom built around it: hydrogen's full"];
   dl["   emission spectrum, chord first then a sweep from ultraviolet through the"];
@@ -1083,6 +1098,7 @@ If[!$checkOnly,
   dl[DemoPlayLine["demo/bell/output/bell_chsh.wav"]];
   dl[DemoPlayLine["demo/grover/output/grover_compare.wav"]];
   dl[DemoPlayLine["demo/scattering/output/discovery_audio.wav"]];
+  dl[DemoPlayLine["demo/scattering/output/scatter_audio.wav"]];
   dl[DemoPlayLine["demo/hydrogen/output/spectrum_audio.wav"]];
   dl[DemoPlayLine["demo/blackbody/output/spectrum_audio.wav"]];
   dl[DemoPlayLine["demo/compton/output/discovery_audio.wav"]];

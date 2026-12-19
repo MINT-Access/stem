@@ -1,6 +1,6 @@
 # stem
 
-[![Version](https://img.shields.io/badge/version-1.8.0-blue.svg)](RELEASE_NOTES_v1.8.0.md)
+[![Version](https://img.shields.io/badge/version-1.9.0-blue.svg)](RELEASE_NOTES_v1.9.0.md)
 [![Wolfram Engine](https://img.shields.io/badge/Wolfram_Engine-supported_platforms-DD1100.svg)](#supported-platforms)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -12,24 +12,23 @@ and producing CSV data, an animated GIF, and audio output.
 
 ## Supported platforms
 
-- **Supported**: macOS verified at v1.8.0, Windows and Linux at v1.7.0,
-  each with a full `tools/smoke_test.wl` run (33 of 33 apps, `demo.wl`
-  35 of 35, no Wolfram messages):
-  - macOS 26 on Apple silicon with Wolfram Engine 15.0.1, at v1.8.0
+- **Supported**: macOS verified at v1.9.0 with a full `tools/smoke_test.wl`
+  run (34 of 34 apps, `demo.wl` 37 of 37, no Wolfram messages). Windows
+  and Linux: pending, v1.9.0 runs to follow; both were last verified at
+  v1.7.0 (33 of 33 apps, `demo.wl` 35 of 35, no Wolfram messages):
+  - macOS 26 on Apple silicon with Wolfram Engine 15.0.1, at v1.9.0
+    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt),
+    [details](docs/VERIFICATION_release_v1.9.0.md)); at v1.8.0
     ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-16_1637.txt)); at v1.7.0
     ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-08_2327.txt)).
-  - Windows and Linux were not run again for v1.8.0. No platform code
-    changed since v1.7.0: `stem-core/src/platform.wl`, `runapp.wl`, the
-    speech commands for each system, `tools/smoke_test.*`, `demo.wl` and
-    `demo_html.wl` are as they were. What changed is platform-neutral
-    Wolfram Language: stem-core `sonification.wl` (event markers),
-    `src/synth.wl` (loudness passes), `src/export.wl` (PNG timestamps),
-    `config.wl` (`simulation.seed`), `src/accessibility.wl` (loudness
-    sentences), one line of `src/speech.wl` (the temporary file's name
-    no longer draws from the app's random stream), and the apps' code and
-    `config.json` files
-    ([details](docs/VERIFICATION_release_v1.8.0.md)).
-  - Windows 11 with the x86-64 Wolfram Engine 15.0.0, two full runs
+  - Windows and Linux at v1.9.0: pending. Neither was run for v1.8.0 or
+    has been run yet for v1.9.0; the reports below are the v1.7.0 runs.
+    New since then and not yet run on either system: the `trajectory`
+    app (its German narration falls back to English there), lorenz's
+    chaos modes, and the changes listed for v1.8.0
+    ([details](docs/VERIFICATION_release_v1.8.0.md)). This section is
+    updated when the two v1.9.0 reports come in.
+  - Windows 11 with the x86-64 Wolfram Engine 15.0.0, two full runs at v1.7.0
     ([smoke report 12-10](docs/smoke_test_Windows-x86-64_2026-12-10_2221.txt),
     [smoke report 12-11](docs/smoke_test_Windows-ARM64_2026-12-11_0756.txt),
     [demo report](docs/demo_report_Windows-x86-64_2026-12-11.md)). Tested on
@@ -1196,7 +1195,7 @@ start "" "brownian\output\brownian_temperature.wav"
 
 </details>
 
-See [RELEASE_NOTES_v1.8.0.md](RELEASE_NOTES_v1.8.0.md) for this release, [docs/archive/RELEASE_NOTES_v1.7.1.md](docs/archive/RELEASE_NOTES_v1.7.1.md) and [docs/archive/RELEASE_NOTES_v1.7.0.md](docs/archive/RELEASE_NOTES_v1.7.0.md) for the v1.7 releases, [docs/archive/RELEASE_NOTES_v1.6.0.md](docs/archive/RELEASE_NOTES_v1.6.0.md) for the release before that, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
+See [RELEASE_NOTES_v1.9.0.md](RELEASE_NOTES_v1.9.0.md) for this release, [docs/archive/RELEASE_NOTES_v1.8.0.md](docs/archive/RELEASE_NOTES_v1.8.0.md) for the release before it, [docs/archive/RELEASE_NOTES_v1.7.1.md](docs/archive/RELEASE_NOTES_v1.7.1.md) and [docs/archive/RELEASE_NOTES_v1.7.0.md](docs/archive/RELEASE_NOTES_v1.7.0.md) for the v1.7 releases, [docs/archive/RELEASE_NOTES_v1.6.0.md](docs/archive/RELEASE_NOTES_v1.6.0.md) for v1.6.0, and [docs/archive/RELEASE_NOTES_v1.5.1.md](docs/archive/RELEASE_NOTES_v1.5.1.md) for full app descriptions, physics notes, and listening guides.
 
 ---
 
@@ -1250,7 +1249,7 @@ wolframscript -file demo.wl -- --check-only
 wolframscript -file demo.wl -- --quick
 ```
 
-Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes about eleven and a half minutes on an Apple silicon Mac (36/36 runs — 34 unique apps, `dynamical` and `oscillator` run twice — including live asteroid data).
+Outputs are collected in `demo/` with a written report at `demo/demo-report.md`. A full run takes about twelve minutes on an Apple silicon Mac (37/37 runs — 34 unique apps, `dynamical`, `oscillator` and `scattering` run twice — including live asteroid data).
 
 
 ### Checking an installation
@@ -1263,8 +1262,8 @@ then one line per app with its status, timings, WAV loudness and length,
 GIF length and pixel size, and any Wolfram messages. It also runs the
 pendulum frame-clipping check, so Python is not needed. It exits with code
 0 only if every app wrote a WAV and every GIF export succeeded; an app whose
-GIF failed is listed as `GIF FAILED` with its WAV measured. `--quick` runs six
-apps and `demo.wl --quick` (about five minutes); without it the run takes
+GIF failed is listed as `GIF FAILED` with its WAV measured. `--quick` runs nine
+apps (lorenz in its `maxima` mode) and `demo.wl --quick` (about eight minutes); without it the run takes
 about thirty minutes on the Mac. `--demo-timeout-seconds=N` changes the time
 limit for `demo.wl` (default 3600 s), for slower machines; if the limit is
 reached, the report lists the demo steps that finished and the one running.

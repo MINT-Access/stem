@@ -336,7 +336,7 @@ $DefaultClosingParagraphs = {
   "Access GmbH, a Swiss organisation supporting accessible STEM " <>
   "education. It requires only the free Wolfram Engine and runs on " <>
   "macOS, Linux, and Windows from the terminal. The full project " <>
-  "\[LongDash] 33 simulations, complete documentation, and a demo " <>
+  "\[LongDash] 34 simulations, complete documentation, and a demo " <>
   "script \[LongDash] is available at " <>
   "<a href=\"https://github.com/MINT-Access/stem\">github.com/MINT-Access/stem</a>.",
 
