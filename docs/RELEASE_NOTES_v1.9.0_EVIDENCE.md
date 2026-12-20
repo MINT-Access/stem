@@ -23,4 +23,7 @@
 - WAVs that changed since v1.8.0: docs/VERIFICATION_release_v1.9.0.md, section 5; scattering's levels: docs/VERIFICATION_open_items_dec.md, section 2.
 - Checked for this release: docs/VERIFICATION_release_v1.9.0.md, sections 6 to 8, and docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt.
 - Supported platforms, Mac at v1.9.0: docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt.
-- Supported platforms, Windows and Linux pending; their last verified release, v1.7.0: docs/archive/RELEASE_NOTES_v1.7.0.md and docs/RELEASE_NOTES_v1.7.0_EVIDENCE.md.
+- Supported platforms, Windows at v1.9.0: docs/smoke_test_Windows-x86-64_2026-12-19_2000.txt, docs/demo_report_Windows-x86-64_2026-12-19.md, docs/lorenz_experiments_Windows-x86-64_2026-12-19.txt.
+- Supported platforms, Linux at v1.9.0: docs/smoke_test_Linux-x86-64_2026-12-19_1355.txt, docs/demo_report_Linux-x86-64_2026-12-19.md, docs/lorenz_experiments_Linux-x86-64_2026-12-19.txt.
+- Supported platforms, the median speed factors, the Mac against Linux and Windows for lorenz, montecarlo and henon, and the check results on the three platforms: docs/VERIFICATION_release_v1.9.0.md, section 11.
+- Supported platforms, the demo page's secondary recordings: docs/VERIFICATION_release_v1.9.0.md, section 2.

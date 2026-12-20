@@ -276,15 +276,34 @@ On a Mac (macOS 26.7.3, Apple silicon, Wolfram 15.0.1), on 19 December
 
 ## Supported platforms
 
-- **macOS 26 on Apple silicon**, Wolfram Engine 15.0.1: verified at
-  v1.9.0 with a full smoke test, 34 of 34 apps and demo.wl 37 of 37, no
-  Wolfram message (docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt).
-- **Windows 11** and **Ubuntu 26.04 LTS x86-64**: pending, v1.9.0 runs
-  to follow. Both were last verified at v1.7.0
-  (docs/archive/RELEASE_NOTES_v1.7.0.md, "Supported platforms") and were
-  not run for v1.8.0. Not yet run on either: the `trajectory` app, whose
-  German narration falls back to English there, lorenz's chaos modes,
-  and the UTF-8 title decoding of the video tool.
+All three platforms are verified at v1.9.0, each with a full smoke test
+(34 of 34 apps, demo.wl 37 of 37, no Wolfram message) and
+`lorenz/experiments.wl` (12 of 12 runs)
+(docs/VERIFICATION_release_v1.9.0.md, section 11):
 
-The README's "Supported platforms" section says the same and is updated
-when the two reports come in.
+- **macOS 26 on Apple silicon**, Wolfram Engine 15.0.1
+  (docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt).
+- **Windows 11 on an ARM64 host, Wolfram Engine x86-64 under emulation
+  (Parallels)**, Wolfram Engine 15.0.0: a median of 3.5 times the Mac's
+  time per app, over the 33 apps other than asteroids
+  (docs/smoke_test_Windows-x86-64_2026-12-19_2000.txt,
+  docs/demo_report_Windows-x86-64_2026-12-19.md,
+  docs/lorenz_experiments_Windows-x86-64_2026-12-19.txt).
+- **Ubuntu 26.04 LTS x86-64**, Wolfram Engine 15.0.0: a median of 3.9
+  times the Mac's time per app, over the same 33 apps
+  (docs/smoke_test_Linux-x86-64_2026-12-19_1355.txt,
+  docs/demo_report_Linux-x86-64_2026-12-19.md,
+  docs/lorenz_experiments_Linux-x86-64_2026-12-19.txt).
+
+lorenz, montecarlo and henon measure slightly differently on the Mac
+(Wolfram 15.0.1, ARM64) than on Linux and Windows (15.0.0, x86-64),
+which agree with each other, as expected for chaotic runs: lorenz
+−21.92 against −21.99 LUFS, montecarlo −17.01 against −17.20 LUFS,
+henon's peak −1.76 against −1.08 dBFS. Every correctness check has the
+same result on all three: all ten Lorenz checks pass in every one of the
+12 runs, 30 `[PASS]` lines and no `[FAIL]` on each platform. The values
+the checks measure are the same on Linux and Windows and differ a little
+on the Mac for checks 1, 2 and 7 to 10 (check 1: 0.8747 on the Mac,
+0.8907 on the other two; 666 maxima against 663); the figures in "The
+Lorenz chaos modes" above are the Mac's. The demo page's secondary
+recordings (36 files) predate v1.8.0 and will be regenerated.

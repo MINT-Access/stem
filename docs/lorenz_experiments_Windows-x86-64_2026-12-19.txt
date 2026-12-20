@@ -1,0 +1,612 @@
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 10.   rho = 28.   beta = 2.667   (preset classic: classic chaotic attractor)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 40 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 8001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 8001
+  x range: [-17.2, 17.46]
+  y range: [-22.69, 23.18]
+  z range: [7.18, 43.65]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 8001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_classic.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 148 frames at 3.704 fps (0.27 s per frame, 39.96 s in total).
+  Animation: 148 frames at 3.704 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_classic.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 8001 samples, 40. s
+  Events: 53 detected, 53 marked.
+  Audio: 40. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_classic.wav
+  GIF/WAV sync: the GIF has 148 frames of 0.27 s each and plays for 39.96 s, the WAV plays for 40 s, and the GIF is 0.04 s shorter than the WAV.
+  Loudness: the WAV was aimed at -17 LUFS and measures -21.65 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_classic.wav measures -21.65 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 40 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 40 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_classic.wav").PlaySync()
+
+[OK] Experiment 1 of 12 (lorenz, lorenz classic) finished in 251.3 s and wrote 3 files, including lorenz_audio_classic.wav.
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 10.   rho = 28.   beta = 2.667   (preset butterfly: two trajectories 0.001 apart, side by side in the animation)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 30 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 6001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 6001
+  x range: [-17.2, 17.2]
+  y range: [-22.69, 22.7]
+  z range: [7.877, 43.15]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 6001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_butterfly.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 150 dual frames at 5 fps (0.2 s per frame, 30 s in total).
+  Animation: 150 frames at 5 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_butterfly.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 6001 samples, 30. s
+  Events: 41 detected, 41 marked.
+  Audio: 30. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_butterfly.wav
+  GIF/WAV sync: the GIF has 150 frames of 0.2 s each and plays for 30 s, the WAV plays for 30 s, and the GIF and the WAV have the same duration to the millisecond.
+  Loudness: the WAV was aimed at -17 LUFS and measures -19.76 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_butterfly.wav measures -19.76 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 30 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 30 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_butterfly.wav").PlaySync()
+
+[OK] Experiment 2 of 12 (lorenz, lorenz butterfly) finished in 420.1 s and wrote 3 files, including lorenz_audio_butterfly.wav.
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 10.   rho = 20.   beta = 2.667   (preset stable: rho = 20, a spiral settling onto a fixed point)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 30 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 6001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 6001
+  x range: [-9.546, -4.668]
+  y range: [-10.19, -4.015]
+  z range: [14.83, 23.06]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 6001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_stable.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 150 frames at 5 fps (0.2 s per frame, 30 s in total).
+  Animation: 150 frames at 5 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_stable.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 6001 samples, 30. s
+  Events: 41 detected, 41 marked.
+  Audio: 30. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_stable.wav
+  GIF/WAV sync: the GIF has 150 frames of 0.2 s each and plays for 30 s, the WAV plays for 30 s, and the GIF and the WAV have the same duration to the millisecond.
+  Loudness: the WAV was aimed at -17 LUFS and measures -19.01 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_stable.wav measures -19.01 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 30 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 30 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_stable.wav").PlaySync()
+
+[OK] Experiment 3 of 12 (lorenz, lorenz stable) finished in 247 s and wrote 3 files, including lorenz_audio_stable.wav.
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 10.   rho = 99.96   beta = 2.667   (preset wild: rho = 99.96, a wilder chaotic regime)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 20 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 4001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 4001
+  x range: [-37.09, 35.83]
+  y range: [-67.02, 63.36]
+  z range: [40.9, 154.8]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 4001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_wild.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 154 frames at 7.692 fps (0.13 s per frame, 20.02 s in total).
+  Animation: 154 frames at 7.692 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_wild.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 4001 samples, 20. s
+  Events: 43 detected, 43 marked.
+  Audio: 20. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_wild.wav
+  GIF/WAV sync: the GIF has 154 frames of 0.13 s each and plays for 20.02 s, the WAV plays for 20 s, and the GIF is 0.02 s longer than the WAV.
+  Loudness: the WAV was aimed at -17 LUFS and measures -25.32 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_wild.wav measures -25.32 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 20 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 20 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_wild.wav").PlaySync()
+
+[OK] Experiment 4 of 12 (lorenz, lorenz wild) finished in 249.3 s and wrote 3 files, including lorenz_audio_wild.wav.
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 4.   rho = 28.   beta = 2.667   (preset slow: sigma = 4, slower mixing)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 60 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 12001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 12001
+  x range: [-10.67, -6.319]
+  y range: [-14.23, -3.284]
+  z range: [21.36, 32.94]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 12001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_slow.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 150 frames at 2.5 fps (0.4 s per frame, 60 s in total).
+  Animation: 150 frames at 2.5 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_slow.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 12001 samples, 60. s
+  Events: 86 detected, 86 marked.
+  Audio: 60. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_slow.wav
+  GIF/WAV sync: the GIF has 150 frames of 0.4 s each and plays for 60 s, the WAV plays for 60 s, and the GIF and the WAV have the same duration to the millisecond.
+  Loudness: the WAV was aimed at -17 LUFS and measures -26.42 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_slow.wav measures -26.42 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 60 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 60 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_slow.wav").PlaySync()
+
+[OK] Experiment 5 of 12 (lorenz, lorenz slow) finished in 211.3 s and wrote 3 files, including lorenz_audio_slow.wav.
+=== Lorenz Attractor ===
+  Random seed: 1
+  sigma = 10.   rho = 99.96   beta = 2.667   (preset rho9996: rho = 99.96 for 120 s, the GIF frame-rate stress test)
+  Initial: (1., 1., 1.)
+  The first 5 s of the trajectory are discarded as transient; the next 120 s are sonified, animated and exported.
+
+[1/5] Solving Lorenz ODE...
+Solving Lorenz ODE
+  Computed 24001 steps after the transient.
+-- Trajectory Summary --
+  Steps: 24001
+  x range: [-35.25, 35.83]
+  y range: [-61.85, 63.36]
+  z range: [45.31, 151.1]
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks 1 to 3 run at the canonical sigma = 10, rho = 28, beta = 8/3, not at the preset's parameters; check 4 uses this run's trajectory.
+  Checks: 1[PASS] 2[PASS] 3[PASS] 4[PASS]
+    1. Constant phase-space divergence: -13.67 everywhere (max deviation 0.)  (exact, tight tolerance)
+    2. Equilibria satisfy f=0: origin + C+/C- = (8.485,8.485,27.) and its mirror (max residual 1.42109*^-14)  (exact, tight tolerance)
+    3. Largest Lyapunov exponent: 0.9096 vs benchmark 0.905  (empirical comparison, generous tolerance)
+    4. Trajectory boundedness: no overflow/NaN, all coordinates finite  (sanity)
+
+[3/5] Exporting trajectory data...
+  CSV: 24001 rows, 5 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_trajectory_rho9996.csv
+
+[4/5] Rendering animation...
+Rendering animation
+  Rendering 240 frames at 2 fps (0.5 s per frame, 120 s in total).
+  Animation: 240 frames at 2 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_animation_rho9996.gif
+
+[5/5] Synthesising audio...
+Synthesising audio
+  Trajectory: 24001 samples, 120. s
+  Events: 225 detected, 225 marked.
+  Audio: 120. s -- C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_rho9996.wav
+  GIF/WAV sync: the GIF has 240 frames of 0.5 s each and plays for 120 s, the WAV plays for 120 s, and the GIF and the WAV have the same duration to the millisecond.
+  Loudness: the WAV was aimed at -17 LUFS and measures -23.2 LUFS integrated, with a peak of -0.26 dBFS.
+  Loudness: lorenz_audio_rho9996.wav measures -23.2 LUFS, below the -17 LUFS target, because the signal's own peaks carry the information (the fast swings at the top of the pitch range and the apex clicks on them), so they are not limited.
+  Timing: the WAV holds 0 s of spoken intro and a 0 s pause, then 120 s of notes from 0 s, then a 0 s pause and 0 s of spoken outro, 120 s in total.
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lorenz_audio_rho9996.wav").PlaySync()
+
+[OK] Experiment 6 of 12 (lorenz, lorenz rho9996) finished in 440 s and wrote 3 files, including lorenz_audio_rho9996.wav.
+=== Lorenz System: Divergence of Two Solutions ===
+  Mode: divergence (preset classic)
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10, rho = 28 and b = 8/3.
+  One solution runs from (1, 1, 1) for a transient of 20 time units and reaches (13.7975, 12.958, 34.9057); that is t = 0.
+  From there two solutions run for 40 time units: A from that point and B from 1e-6 higher in z.
+  The integrator is lorenz mode's: NDSolve's automatic method with a largest step of 0.005.
+  The left channel follows the first solution, the right channel the second, and the centre tone their distance; one time unit lasts 0.5 s.
+
+[1/5] Integrating the two solutions...
+Integrating the two solutions.
+  The distance between the two solutions starts at 1e-6 and reaches at most 57.1 in 40 time units.
+  The distance first exceeds 1 at t = 12.15.
+  The distance first exceeds 20 at t = 17.24, where the saturation marker sounds.
+  The envelope slope, the least-squares slope of ln(distance) at its 15 local peaks up to that time, is 0.8927 per time unit.
+  The plateau, the median of the last 10 window peaks, is 40.1; a window peak first reaches half of it in time unit 18 (t = 17 to 18).
+  The largest distance in time unit 1 is 6.27e-6, in time unit 10 0.0913, in time unit 20 39.1, in time unit 30 22.1 and in the last one 57.1.
+  The slope heard in this run, 0.8927 per time unit, is 0.0129 below the largest Lyapunov exponent lambda1 = 0.9056 (-1.4 percent).
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 1[PASS] 2[PASS]
+    1. [PASS] At rho = 28 the slope of ln(distance) at its peaks, averaged over 20 pairs started 1e-6 apart on the attractor, is 0.8907 per time unit (0.90 +- 0.1; Lorenz's lambda1 is 0.9056).
+    1. The 20 single-pair slopes range from 0.7871 to 1.0369 with a standard deviation of 0.0683.
+    1. The pair this run plays has a slope of 0.8927 per time unit; one pair is not judged, since single pairs scatter by about 0.1.
+    2. [PASS] At rho = 20, after a transient of 20 time units, the distance goes from 1e-6 to 1.97e-9 in 40 time units (largest 1e-6), with a window-peak slope of -0.1552 per time unit (must end below its start, slope negative).
+
+[3/5] Sonifying the two solutions and their distance...
+Sonifying the two solutions.
+  Each channel's pitch follows y from -25.05 to 23.86 over 80 to 1200 Hz, lorenz mode's mapping.
+  The separation tone runs from 213.9 to 880 Hz: 1e-6 sounds at 220 Hz, 20 two octaves higher at 880 Hz, and 5e-14 or less two octaves lower at 55 Hz.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  Spoken intro: The classic divergence run follows two solutions of the Lorenz equations at rho 28. Both start at one, one, one and run together for 20 time units; then the audio begins, with the right one moved one millionth higher in z. Listen for the two channels moving as one, then drifting apart until they move independently, and for the centre tone, which rises as they separate.
+  Spoken outro: End of the run: the separation grew at 0.89 per time unit, against the largest Lyapunov exponent, 0.91, passed one at time 12.2 and reached 20, about the attractor's size, at time 17.2. Check 1 passed: at rho 28 the separation of 20 pairs grows at 0.89 per time unit on average, against Lorenz's 0.91. Check 2 passed: at rho 20 the separation shrinks.
+  Speech synthesis: 6 sentences requested in this run, 6 synthesised and 0 taken from the cache.
+  The saturation marker (1320 Hz) sounds 31.3 s into the audio.
+  Audio: 71.38 s -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_classic_audio.wav
+  Timing: the WAV holds 22.28 s of spoken intro and a 0.4 s pause, then 20 s of notes from 22.68 s, then a 0.4 s pause and 28.3 s of spoken outro, 71.38 s in total.
+
+[4/5] Rendering the trajectories and distance animation...
+Rendering the animation.
+  Rendering 714 frames at 10 fps (0.1 s per frame, 71.4 s in total).
+  Animation: 714 frames at 10 fps -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_classic.gif
+  GIF/WAV sync: the GIF has 714 frames of 0.1 s each and plays for 71.4 s, the WAV plays for 71.38 s, and the GIF is 0.02 s longer than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -4.67 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 801 rows, 9 columns -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_classic_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\divergence_classic_audio.wav").PlaySync()
+
+[OK] Experiment 7 of 12 (lorenz, divergence classic) finished in 155.6 s and wrote 3 files, including divergence_classic_audio.wav.
+=== Lorenz System: Divergence of Two Solutions ===
+  Mode: divergence (preset close)
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10, rho = 28 and b = 8/3.
+  One solution runs from (1, 1, 1) for a transient of 20 time units and reaches (13.7975, 12.958, 34.9057); that is t = 0.
+  From there two solutions run for 40 time units: A from that point and B from 1e-9 higher in z.
+  The integrator is lorenz mode's: NDSolve's automatic method with a largest step of 0.005.
+  The left channel follows the first solution, the right channel the second, and the centre tone their distance; one time unit lasts 0.5 s.
+
+[1/5] Integrating the two solutions...
+Integrating the two solutions.
+  The distance between the two solutions starts at 1e-9 and reaches at most 50.8 in 40 time units.
+  The distance first exceeds 1 at t = 19.75.
+  The distance first exceeds 20 at t = 23.435, where the saturation marker sounds.
+  The envelope slope, the least-squares slope of ln(distance) at its 37 local peaks up to that time, is 0.9137 per time unit.
+  The plateau, the median of the last 10 window peaks, is 37.3; a window peak first reaches half of it in time unit 24 (t = 23 to 24).
+  The largest distance in time unit 1 is 6.27e-9, in time unit 10 9.08e-5, in time unit 20 5.44, in time unit 30 22.9 and in the last one 37.4.
+  The slope heard in this run, 0.9137 per time unit, is 0.0081 above the largest Lyapunov exponent lambda1 = 0.9056 (0.9 percent).
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 1[PASS] 2[PASS]
+    1. [PASS] At rho = 28 the slope of ln(distance) at its peaks, averaged over 20 pairs started 1e-6 apart on the attractor, is 0.8907 per time unit (0.90 +- 0.1; Lorenz's lambda1 is 0.9056).
+    1. The 20 single-pair slopes range from 0.7871 to 1.0369 with a standard deviation of 0.0683.
+    1. The pair this run plays has a slope of 0.9137 per time unit; one pair is not judged, since single pairs scatter by about 0.1.
+    2. [PASS] At rho = 20, after a transient of 20 time units, the distance goes from 1e-6 to 1.97e-9 in 40 time units (largest 1e-6), with a window-peak slope of -0.1552 per time unit (must end below its start, slope negative).
+
+[3/5] Sonifying the two solutions and their distance...
+Sonifying the two solutions.
+  Each channel's pitch follows y from -25.05 to 23.2 over 80 to 1200 Hz, lorenz mode's mapping.
+  The separation tone runs from 215.6 to 880 Hz: 1e-9 sounds at 220 Hz, 20 two octaves higher at 880 Hz, and 5e-20 or less two octaves lower at 55 Hz.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  Spoken intro: The close divergence run follows two solutions of the Lorenz equations at rho 28. Both start at one, one, one and run together for 20 time units; then the audio begins, with the right one moved one billionth higher in z. Listen for how little longer the two channels stay together when they start a thousand times closer, and for the centre tone, which rises as they separate.
+  Spoken outro: End of the run: the separation grew at 0.91 per time unit, against the largest Lyapunov exponent, 0.91, passed one at time 19.8 and reached 20, about the attractor's size, at time 23.4. Check 1 passed: at rho 28 the separation of 20 pairs grows at 0.89 per time unit on average, against Lorenz's 0.91. Check 2 passed: at rho 20 the separation shrinks.
+  Speech synthesis: 6 sentences requested in this run, 6 synthesised and 0 taken from the cache.
+  The saturation marker (1320 Hz) sounds 34.44 s into the audio.
+  Audio: 71.61 s -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_close_audio.wav
+  Timing: the WAV holds 22.32 s of spoken intro and a 0.4 s pause, then 20 s of notes from 22.72 s, then a 0.4 s pause and 28.48 s of spoken outro, 71.61 s in total.
+
+[4/5] Rendering the trajectories and distance animation...
+Rendering the animation.
+  Rendering 716 frames at 10 fps (0.1 s per frame, 71.6 s in total).
+  Animation: 716 frames at 10 fps -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_close.gif
+  GIF/WAV sync: the GIF has 716 frames of 0.1 s each and plays for 71.6 s, the WAV plays for 71.605 s, and the GIF is 0.005 s shorter than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -4.36 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 801 rows, 9 columns -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_close_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\divergence_close_audio.wav").PlaySync()
+
+[OK] Experiment 8 of 12 (lorenz, divergence close) finished in 172.5 s and wrote 3 files, including divergence_close_audio.wav.
+=== Lorenz System: Divergence of Two Solutions ===
+  Mode: divergence (preset stable)
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10, rho = 20 and b = 8/3.
+  One solution runs from (1, 1, 1) for a transient of 20 time units and reaches (-6.9144, -7.0723, 18.5405); that is t = 0.
+  From there two solutions run for 40 time units: A from that point and B from 1e-6 higher in z.
+  The integrator is lorenz mode's: NDSolve's automatic method with a largest step of 0.005.
+  The left channel follows the first solution, the right channel the second, and the centre tone their distance; one time unit lasts 0.5 s.
+
+[1/5] Integrating the two solutions...
+Integrating the two solutions.
+  The distance between the two solutions starts at 1e-6 and reaches at most 1e-6 in 40 time units.
+  The distance never exceeds 1.
+  The distance never exceeds 20, so the saturation marker does not sound.
+  The envelope slope, the least-squares slope of ln(distance) at its 40 window peaks from the largest on, is -0.1552 per time unit.
+  The distance does not level off at a large value: the median of its last 10 window peaks is 4.46e-9.
+  The largest distance in time unit 1 is 1e-6, in time unit 10 2.35e-7, in time unit 20 5.05e-8, in time unit 30 1.06e-8 and in the last one 2.21e-9.
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 1[PASS] 2[PASS]
+    1. [PASS] At rho = 28 the slope of ln(distance) at its peaks, averaged over 20 pairs started 1e-6 apart on the attractor, is 0.8907 per time unit (0.90 +- 0.1; Lorenz's lambda1 is 0.9056).
+    1. The 20 single-pair slopes range from 0.7871 to 1.0369 with a standard deviation of 0.0683.
+    2. [PASS] At rho = 20, after a transient of 20 time units, the distance goes from 1e-6 to 1.97e-9 in 40 time units (largest 1e-6), with a window-peak slope of -0.1552 per time unit (must end below its start, slope negative).
+
+[3/5] Sonifying the two solutions and their distance...
+Sonifying the two solutions.
+  Each channel's pitch follows y from -7.47 to -6.79 over 80 to 1200 Hz, lorenz mode's mapping.
+  The separation tone runs from 129.4 to 220 Hz: 1e-6 sounds at 220 Hz, 20 two octaves higher at 880 Hz, and 5e-14 or less two octaves lower at 55 Hz.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  Spoken intro: The stable divergence run follows two solutions of the Lorenz equations at rho 20. Both start at one, one, one and run together for 20 time units; then the audio begins, with the right one moved one millionth higher in z. Listen for the two channels staying together while both spiral onto the same fixed point, and for the centre tone, which rises as they separate.
+  Spoken outro: End of the run: the separation never reached one, and shrank by 3 orders of magnitude from its largest. Check 1 passed: at rho 28 the separation of 20 pairs grows at 0.89 per time unit on average, against Lorenz's 0.91. Check 2 passed: at rho 20 the separation shrinks.
+  Speech synthesis: 6 sentences requested in this run, 6 synthesised and 0 taken from the cache.
+  Audio: 62.43 s -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_stable_audio.wav
+  Timing: the WAV holds 21.99 s of spoken intro and a 0.4 s pause, then 20 s of notes from 22.39 s, then a 0.4 s pause and 19.64 s of spoken outro, 62.43 s in total.
+
+[4/5] Rendering the trajectories and distance animation...
+Rendering the animation.
+  Rendering 624 frames at 10 fps (0.1 s per frame, 62.4 s in total).
+  Animation: 624 frames at 10 fps -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_stable.gif
+  GIF/WAV sync: the GIF has 624 frames of 0.1 s each and plays for 62.4 s, the WAV plays for 62.43 s, and the GIF is 0.03 s shorter than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -4.01 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 801 rows, 9 columns -- C:\Users\mintaccess\stem-test\lorenz\output\divergence_stable_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\divergence_stable_audio.wav").PlaySync()
+
+[OK] Experiment 9 of 12 (lorenz, divergence stable) finished in 66.3 s and wrote 3 files, including divergence_stable_audio.wav.
+=== Lorenz System: Lyapunov Exponents over rho ===
+  Mode: lyapunov (preset sweep)
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10 and b = 8/3.
+  rho runs from 0 to 30 in steps of 0.1, 301 values, each from (1, 1, 1).
+  At each rho the three exponents come from Benettin's method: three tangent vectors, QR every 0.1 time units, a transient of 100 and an average over 1000 time units.
+  The state and the variational equations are advanced by the classical Runge-Kutta method with steps of 0.005 time units.
+  The tone is 220 Hz at lambda = 0 and rises 1 octave per unit of lambda1; lambda1 below -0.5 sounds at that floor. Each step of rho lasts 0.2 s.
+
+[1/5] Computing the exponents...
+Computing the Lyapunov exponents.
+  Computed the exponents at 31 of 301 values of rho in 70.8 s.
+  Computed the exponents at 62 of 301 values of rho in 141.1 s.
+  Computed the exponents at 93 of 301 values of rho in 211.3 s.
+  Computed the exponents at 124 of 301 values of rho in 281.5 s.
+  Computed the exponents at 155 of 301 values of rho in 351.8 s.
+  Computed the exponents at 186 of 301 values of rho in 421.9 s.
+  Computed the exponents at 217 of 301 values of rho in 492 s.
+  Computed the exponents at 248 of 301 values of rho in 562 s.
+  Computed the exponents at 279 of 301 values of rho in 632.1 s.
+  Computed the exponents at 301 of 301 values of rho in 681 s.
+  The exponents took 681 s for 301 values of rho.
+  lambda1 ranges from -1.2816 to 0.9525 and is positive at 63 of 301 values of rho.
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 3[PASS] 4[PASS] 5[PASS] 6[PASS]
+    3. [PASS] lambda1 + lambda2 + lambda3 differs from -(sigma + 1 + b) = -13.6667 by at most 6.4e-6 over the grid (at rho = 30; tolerance 1e-3).
+    4. [PASS] Below rho = 1 the exponents differ from the origin's eigenvalues by at most 8.42e-7 over 10 grid points (at rho = 0.9; tolerance 1e-3).
+    4. At rho = 0.9 the exponents are -0.091673, -2.666667, -10.908326 against the eigenvalues -0.091673, -2.666667, -10.908327.
+    5. [PASS] At rho = 28, averaged over 10000 time units, lambda1 = 0.9046 (0.9056 +- 0.01) and lambda2 = 0 (0 +- 0.01); lambda3 = -14.5713.
+    6. [PASS] At the 230 grid points with 1 < rho < 24.06, lambda1 is at most 0 at 227 in the sweep (largest -0.0318); lambda1 at rho = 28 is 0.9116 (must be positive).
+    6. At rho = 23.8 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7559); started 0.01 above the fixed point C+, lambda1 = -0.0286 (must be at most 0).
+    6. At rho = 23.9 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7398); started 0.01 above the fixed point C+, lambda1 = -0.0255 (must be at most 0).
+    6. At rho = 24 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7895); started 0.01 above the fixed point C+, lambda1 = -0.0223 (must be at most 0).
+    6. The sweep's lambda1 first exceeds 0.01 at rho = 23.8; the Hopf value is rho_H = 24.7368, 0.94 higher (not judged).
+
+[3/5] Sonifying the largest exponent...
+Sonifying the exponents.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  The lambda tone runs from 155.6 to 425.8 Hz, with an A-weighted level correction of -5.1 to 3.3 dB.
+  Spoken intro: The full Lyapunov sweep raises rho from 0 to 30. The steady tone is zero; the gliding tone is the largest Lyapunov exponent, an octave higher for every unit, so it stays below the steady tone while a fixed point attracts and rises above it in chaos.
+  Spoken outro: End of the Lyapunov sweep: the largest exponent first rose above zero at rho 23.8, against the Hopf value 24.74. Check 3 passed: the three exponents add up to minus 13.667 at every rho, within one thousandth. Check 4 passed: below rho one the exponents equal the eigenvalues at the origin. Check 5 passed: at rho 28 the largest exponent is 0.905 and the second is 0. Check 6 passed: the largest exponent is not positive at the stable fixed points and positive at rho 28.
+  Speech synthesis: 13 sentences requested in this run, 10 synthesised and 3 taken from the cache.
+  Audio: 113.4 s -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_sweep_audio.wav
+  Timing: the WAV holds 15.86 s of spoken intro and a 0.4 s pause, then 60 s of notes from 16.26 s, then a 0.4 s pause and 36.69 s of spoken outro, 113.35 s in total.
+  The 660 Hz marker for the pitchfork bifurcation at rho = 1 (1) sounds at the grid step rho = 1, 18.26 s into the audio.
+  The 440 Hz marker for chaos where lambda1 first exceeds 0.01 (23.8) sounds at the grid step rho = 23.8, 63.86 s into the audio.
+  The 660 Hz marker for the Hopf bifurcation at rho_H (24.7368) sounds at the grid step rho = 24.8, 65.86 s into the audio.
+  At rho = 1 the sweep says "fixed point exchange", 18.41 s into the audio.
+  At rho = 23.8 the sweep says "chaos", 64.01 s into the audio.
+  At rho = 24.8 the sweep says "fixed points lose stability", 66.01 s into the audio.
+
+[4/5] Rendering the exponent curve animation...
+Rendering the exponent curve.
+  Rendering 227 exponent-curve frames at 2 fps (0.5 s per frame, 113.5 s in total).
+  Animation: 227 frames at 2 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_sweep.gif
+  GIF/WAV sync: the GIF has 227 frames of 0.5 s each and plays for 113.5 s, the WAV plays for 113.35 s, and the GIF is 0.15 s longer than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -8.4 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 301 rows, 6 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_sweep_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_sweep_audio.wav").PlaySync()
+
+[OK] Experiment 10 of 12 (lorenz, lyapunov sweep) finished in 867.8 s and wrote 3 files, including lyapunov_sweep_audio.wav.
+=== Lorenz System: Lyapunov Exponents over rho ===
+  Mode: lyapunov (preset talk)
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10 and b = 8/3.
+  rho runs from 20 to 30 in steps of 0.05, 201 values, each from (1, 1, 1).
+  At each rho the three exponents come from Benettin's method: three tangent vectors, QR every 0.1 time units, a transient of 100 and an average over 1000 time units.
+  The state and the variational equations are advanced by the classical Runge-Kutta method with steps of 0.005 time units.
+  The tone is 220 Hz at lambda = 0 and rises 1 octave per unit of lambda1; lambda1 below -0.5 sounds at that floor. Each step of rho lasts 0.2 s.
+
+[1/5] Computing the exponents...
+Computing the Lyapunov exponents.
+  Computed the exponents at 21 of 201 values of rho in 47.3 s.
+  Computed the exponents at 42 of 201 values of rho in 94.8 s.
+  Computed the exponents at 63 of 201 values of rho in 142.2 s.
+  Computed the exponents at 84 of 201 values of rho in 189.5 s.
+  Computed the exponents at 105 of 201 values of rho in 236.8 s.
+  Computed the exponents at 126 of 201 values of rho in 284.1 s.
+  Computed the exponents at 147 of 201 values of rho in 331.4 s.
+  Computed the exponents at 168 of 201 values of rho in 378.8 s.
+  Computed the exponents at 189 of 201 values of rho in 426.1 s.
+  Computed the exponents at 201 of 201 values of rho in 453.2 s.
+  The exponents took 453.2 s for 201 values of rho.
+  lambda1 ranges from -0.1548 to 0.9526 and is positive at 125 of 201 values of rho.
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 3[PASS] 4[PASS] 5[PASS] 6[PASS]
+    3. [PASS] lambda1 + lambda2 + lambda3 differs from -(sigma + 1 + b) = -13.6667 by at most 6.41e-6 over the grid (at rho = 29.65; tolerance 1e-3).
+    4. [PASS] Below rho = 1 the exponents differ from the origin's eigenvalues by at most 8.42e-7 over 3 values of rho (0, 0.5, 0.9; the grid has none below 1) (at rho = 0.9; tolerance 1e-3).
+    4. At rho = 0.9 the exponents are -0.091673, -2.666667, -10.908326 against the eigenvalues -0.091673, -2.666667, -10.908327.
+    5. [PASS] At rho = 28, averaged over 10000 time units, lambda1 = 0.9046 (0.9056 +- 0.01) and lambda2 = 0 (0 +- 0.01); lambda3 = -14.5713.
+    6. [PASS] At the 82 grid points with 1 < rho < 24.06, lambda1 is at most 0 at 76 in the sweep (largest -0.0302); lambda1 at rho = 28 is 0.9116 (must be positive).
+    6. At rho = 23.8 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7559); started 0.01 above the fixed point C+, lambda1 = -0.0286 (must be at most 0).
+    6. At rho = 23.85 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7447); started 0.01 above the fixed point C+, lambda1 = -0.0271 (must be at most 0).
+    6. At rho = 23.9 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7398); started 0.01 above the fixed point C+, lambda1 = -0.0255 (must be at most 0).
+    6. At rho = 23.95 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7899); started 0.01 above the fixed point C+, lambda1 = -0.024 (must be at most 0).
+    6. At rho = 24 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7895); started 0.01 above the fixed point C+, lambda1 = -0.0223 (must be at most 0).
+    6. At rho = 24.05 the sweep's trajectory from (1, 1, 1) is still in transient chaos (lambda1 = 0.7705); started 0.01 above the fixed point C+, lambda1 = -0.021 (must be at most 0).
+    6. The sweep's lambda1 first exceeds 0.01 at rho = 23.8; the Hopf value is rho_H = 24.7368, 0.94 higher (not judged).
+
+[3/5] Sonifying the largest exponent...
+Sonifying the exponents.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  The lambda tone runs from 197.6 to 425.8 Hz, with an A-weighted level correction of -5.1 to 1 dB.
+  Spoken intro: The talk Lyapunov sweep raises rho from 20 to 30. The steady tone is zero; the gliding tone is the largest Lyapunov exponent, an octave higher for every unit, so it stays below the steady tone while a fixed point attracts and rises above it in chaos.
+  Spoken outro: End of the Lyapunov sweep: the largest exponent first rose above zero at rho 23.8, against the Hopf value 24.74. Check 3 passed: the three exponents add up to minus 13.667 at every rho, within one thousandth. Check 4 passed: below rho one the exponents equal the eigenvalues at the origin. Check 5 passed: at rho 28 the largest exponent is 0.905 and the second is 0. Check 6 passed: the largest exponent is not positive at the stable fixed points and positive at rho 28.
+  Speech synthesis: 11 sentences requested in this run, 9 synthesised and 2 taken from the cache.
+  Audio: 93.25 s -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_talk_audio.wav
+  Timing: the WAV holds 15.76 s of spoken intro and a 0.4 s pause, then 40 s of notes from 16.16 s, then a 0.4 s pause and 36.69 s of spoken outro, 93.25 s in total.
+  The 440 Hz marker for chaos where lambda1 first exceeds 0.01 (23.8) sounds at the grid step rho = 23.8, 31.36 s into the audio.
+  The 660 Hz marker for the Hopf bifurcation at rho_H (24.7368) sounds at the grid step rho = 24.75, 35.16 s into the audio.
+  At rho = 23.8 the sweep says "chaos", 31.51 s into the audio.
+  At rho = 24.75 the sweep says "fixed points lose stability", 35.31 s into the audio.
+
+[4/5] Rendering the exponent curve animation...
+Rendering the exponent curve.
+  Rendering 187 exponent-curve frames at 2 fps (0.5 s per frame, 93.5 s in total).
+  Animation: 187 frames at 2 fps -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_talk.gif
+  GIF/WAV sync: the GIF has 187 frames of 0.5 s each and plays for 93.5 s, the WAV plays for 93.25 s, and the GIF is 0.25 s longer than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -6.9 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 201 rows, 6 columns -- C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_talk_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\lyapunov_talk_audio.wav").PlaySync()
+
+[OK] Experiment 11 of 12 (lorenz, lyapunov talk) finished in 580.7 s and wrote 3 files, including lyapunov_talk_audio.wav.
+=== Lorenz System: the Lorenz Map ===
+  Mode: maxima
+  The equations are x' = sigma (y - x), y' = x (rho - z) - y, z' = x y - b z, with sigma = 10, rho = 28 and b = 8/3, from (1, 1, 1).
+  After a transient of 50 time units, the successive maxima z_1, z_2, ... of z(t) are taken over 500 time units; the Lorenz map is z_{n+1} against z_n.
+  The integrator is lorenz mode's: NDSolve's automatic method with a largest step of 0.005; each maximum is refined by a parabola through three samples.
+
+[1/5] Integrating and finding the maxima of z...
+Finding the maxima.
+  z(t) has 663 maxima in 500 time units after a transient of 50, between 31.334 and 46.05.
+  The map z_{n+1} against z_n has 662 points in 49 of 50 bins of width 0.294.
+  The first eight maxima are 35.931, 37.409, 40.104, 39.246, 41.287, 37.245, 39.74, 40.009.
+
+[2/5] Correctness checks...
+Running correctness checks
+  Checks: 7[PASS] 8[PASS] 9[PASS] 10[PASS]
+    7. [PASS] There are 663 maxima in 500 time units, 1.326 per time unit (within 10 percent of 1.3).
+    8. [PASS] The spread of z_{n+1} about the curve is at most 0.0063 over the 48 occupied bins away from the cusp (in the bin at z_n = 38.84; limit 0.5; median over all bins 0.0013).
+    8. In the bin that holds the cusp the spread about the curve is 0.1103; it is not judged, because the curve's slope grows without bound there.
+    8. The raw spread (largest minus smallest z_{n+1} in a bin) is 0.5 or more in 11 of 49 bins (largest 2.288), because it includes the curve's own rise across the bin.
+    9. [PASS] The local slope (5 nearest points) has magnitude above 1 in 49 of 49 occupied bins, 100 percent (at least 95); the magnitudes range from 1.124 to 5.4.
+    10. [PASS] The largest z_{n+1}, 46.05, follows z_n = 38.563, the cusp (38.5 +- 1.0).
+
+[3/5] Sonifying the maxima...
+Sonifying the maxima.
+  663 of the 663 maxima are played, 4 notes per second.
+  The pitch runs over two octaves, from 220 Hz at z = 31.33 to 880 Hz at z = 46.05.
+  A click marks 326 notes whose maximum lies on the other side of the cusp, z = 38.563, from the one before.
+  Narration voice: SLT (en-us, female) through SpeechSynthesize[], chosen automatically, at the voice's own rate.
+  Spoken intro: The Lorenz map at rho 28: each note is one maximum of z, 663 of them in the order they occur, a higher maximum higher in pitch and further right. A click marks every note that has crossed the cusp of the map.
+  Spoken outro: End of the run: each maximum followed from the one before, as the points of the map lie on one curve. Check 7 passed: there are 1.33 maxima per time unit, against 1.3. Check 8 passed: away from the cusp the points lie within 0.01 of one curve. Check 9 passed: the curve is steeper than one in 49 of 49 bins. Check 10 passed: the cusp lies at 38.6.
+  Speech synthesis: 7 sentences requested in this run, 7 synthesised and 0 taken from the cache.
+  Audio: 206.2 s -- C:\Users\mintaccess\stem-test\lorenz\output\maxima_audio.wav
+  Timing: the WAV holds 13.3 s of spoken intro and a 0.4 s pause, then 165.75 s of notes from 13.7 s, then a 0.4 s pause and 26.36 s of spoken outro, 206.21 s in total.
+
+[4/5] Rendering the map animation...
+Rendering the map.
+  Rendering 825 map frames at 4 fps (0.25 s per frame, 206.25 s in total).
+  Animation: 825 frames at 4 fps -- C:\Users\mintaccess\stem-test\lorenz\output\maxima.gif
+  GIF/WAV sync: the GIF has 825 frames of 0.25 s each and plays for 206.25 s, the WAV plays for 206.205 s, and the GIF is 0.045 s longer than the WAV.
+  Loudness: the WAV was normalised to -17 LUFS and measures -17 LUFS integrated, with a peak of -1.26 dBFS.
+
+[5/5] Exporting data table...
+  CSV: 663 rows, 8 columns -- C:\Users\mintaccess\stem-test\lorenz\output\maxima_data.csv
+
+=== Done ===
+Complete. Play audio: (New-Object Media.SoundPlayer "C:\Users\mintaccess\stem-test\lorenz\output\maxima_audio.wav").PlaySync()
+
+[OK] Experiment 12 of 12 (lorenz, maxima) finished in 163.1 s and wrote 3 files, including maxima_audio.wav.
+
+lorenz experiments: 12 of 12 runs finished as expected.

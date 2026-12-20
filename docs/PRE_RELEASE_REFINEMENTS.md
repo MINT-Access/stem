@@ -444,14 +444,20 @@ See docs/VERIFICATION_release_v1.9.0.md, section 2.
 The quick set has nine apps; lorenz runs in `maxima` mode there. See
 docs/VERIFICATION_release_v1.9.0.md, section 3.
 
+### Windows and Linux at v1.9.0; sleep during long Mac runs — DONE 2026-12-19 to 2026-12-20
+
+Both systems ran the full smoke test (34 of 34, demo.wl 37 of 37) and
+`lorenz/experiments.wl` (12 of 12) on 2026-12-19. `tools/smoke_test.sh`
+starts itself under `caffeinate -i -s` on macOS. See
+docs/VERIFICATION_release_v1.9.0.md, sections 11 and 12.
+
 ### Open after v1.9.0
 
-- Windows and Linux at v1.9.0: the smoke and demo runs are to follow; README "Supported platforms" says pending.
-- trajectory/ on Windows and Linux: not run there; the English fallback for German narration is tested through its function only (trajectory/VERIFICATION_trajectory.md, "Not run").
+- trajectory/ German narration on Windows and Linux: the default (English) run passed there on 2026-12-19; `--simulation.speech.language=de` and its English fallback have not been run on those systems, only tested through the function (trajectory/VERIFICATION_trajectory.md, "Not run").
 - `tools/make_presentation_video.wl`: the UTF-8 title decoding has not been tried on Windows or Linux (lorenz/VERIFICATION_chaos_modes_2.md, section 4).
 - scattering/: the scatter presets `glancing`, `headon` and `backscatter` and `scattering/experiments.wl` were not rerun after #50 (docs/VERIFICATION_open_items_dec.md, section 2).
 - trajectory/experiments.wl has not been run as a whole (trajectory/VERIFICATION_trajectory.md, "Not run").
-- Long runs on the Mac: the machine's idle sleep stops a kernel started in the background (four apps took 928 to 1040 s on 2026-12-19, about 15 min each asleep); `tools/smoke_test.sh` does not hold sleep off itself (docs/VERIFICATION_release_v1.9.0.md, section 5).
+- lorenz mode prints the loudness measurement twice: the standard loudness line and the shortfall line both carry it; the shortfall line should carry only the reason.
 - The demo page's other secondary recordings (fluid, bayes, qubit and so on, 36 files dated 7 October) are still left over from October, as scattering's scatter recording was (docs/VERIFICATION_release_v1.9.0.md, section 2).
 
 ---

@@ -1,0 +1,75 @@
+STEM smoke test, 2026-12-19 13:55
+== Environment ==
+Wolfram version: 15.0.0 for Linux x86 (64-bit) (May 26, 2026)
+Operating system: Ubuntu 26.04.1 LTS, kernel 7.0.0-48-generic, on x86-64; SystemID: Linux-x86-64
+Memory: 14.98 GB total, 13.41 GB available (MemoryAvailable[]); MemAvailable in /proc/meminfo 13.41 GB
+Free space: 832.71 GB on the output volume (/home/mintaccess/Projects/stem, ext4); 7.49 GB in $TemporaryDirectory (/tmp, tmpfs)
+Kernel overcommit (/proc/sys/vm/overcommit_memory): 0 (heuristic)
+Core dumps (/proc/sys/kernel/core_pattern): |/usr/share/apport/apport -p%p -s%s -c%c -d%d -P%P -u%u -g%g -F%F -- %E
+Per-app console logs: /home/mintaccess/Projects/stem/smoke_logs_Linux-x86-64_2026-12-19_1355
+CharacterEncoding: UTF8, SystemCharacterEncoding: UTF-8
+Repository: /home/mintaccess/Projects/stem
+SpeechSynthesize["Test."]: returns audio (0.75 s)
+Speech tier available (STEMSpeechAvailable[]): True
+Narration voice for SpeechSynthesize[]: SLT (en-us, female), chosen automatically; English voices listed: 45
+Tool say: not found
+Tool afconvert: not found
+Tool espeak-ng: not found
+Tool espeak: not found
+Tool powershell: not found
+Tool curl: /usr/bin/curl, starts (exit code 0)
+Network (URLRead to ssd-api.jpl.nasa.gov): HTTP 200
+Probe: Hénon — λ × ☉
+Probe UTF-8 bytes: 48 c3 a9 6e 6f 6e 20 e2 80 94 20 ce bb 20 c3 97 20 e2 98 89 (expect 48 c3 a9 6e 6f 6e 20 e2 80 94 20 ce bb 20 c3 97 20 e2 98 89)
+GIF of a Graphics with ImageSize 100: ExportGIF (144 dpi) 200x200 px; plain Export (host scale) 134x134 px
+
+== Apps (34, default mode each) ==
+app | mode | status | seconds | WAV s | LUFS | peak dBFS | GIF s | GIF-WAV s | GIF px | intro | first message
+asteroids | - | OK | 216 | 26.13 | -17 | -1.77 | 26.18 | 0.05 | 1000x1000 | no | -
+bayes | coin | OK | 63 | 35.78 | -17 | -5.4 | 35.76 | -0.015 | 1200x800 | yes | -
+bell | correlations | OK | 45.2 | 24.02 | -17 | -13.88 | 24 | -0.02 | 1200x760 | yes | -
+blackbody | spectrum | OK | 73.4 | 42.17 | -17 | -3.73 | 42.28 | 0.11 | 1200x800 | yes | -
+brownian | walk | OK | 188.8 | 37.36 | -17 | -3.64 | 37.25 | -0.115 | 960x960 | yes | -
+cellular | life | OK | 33.3 | 18 | -17 | -7.57 | 18 | 0 | 960x960 | no | -
+clt | sweep | OK | 15.2 | 23.42 | -17 | -1.06 | 6 | 0 | 1200x760 | yes | -
+compton | scatter | OK | 23.8 | 41.05 | -17 | -5.79 | 41 | -0.05 | 920x920 | yes | -
+cosmology | spectrum | OK | 5.7 | 49.95 | -17 | -4.96 | - | - | - | no | -
+dynamical | sweep | OK | 233.6 | 339.84 | -17 | -1.1 | 340 | 0.16 | 1200x840 | yes | -
+fluid | karman | OK | 23.2 | 46.44 | -17 | -5.64 | 46.5 | 0.055 | 1040x400 | yes | -
+grover | search | OK | 39.2 | 18.41 | -17 | -7.14 | 18.36 | -0.055 | 1240x760 | yes | -
+henon | attractor | OK | 88.5 | 32.66 | -17 | -1.08 | 32.56 | -0.1 | 1400x560 | yes | -
+hydrogen | orbitals | OK | 68 | 105.62 | -17 | -9.12 | 105.5 | -0.125 | 640x640 | yes | -
+images | brightness | OK | 23.1 | 98.74 | -17 | -10.02 | 98.5 | -0.24 | 512x512 | yes | -
+lagrange | l4 | OK | 22.4 | 18.85 | -17 | -4.54 | 18.85 | 0 | 840x662 | no | -
+lorenz | lorenz | OK | 179.9 | 40 | -21.99 | -0.26 | 39.96 | -0.04 | 1000x840 | no | -
+magnetic | cyclotron | OK | 45.2 | 53.26 | -17 | -10.55 | 53.28 | 0.024 | 840x1092 | yes | -
+mandelbrot | mandelbrot | OK | 34.9 | 81.15 | -17 | -11.17 | 81 | -0.146 | 640x640 | yes | -
+montecarlo | sweep | OK | 96.2 | 81.18 | -17.2 | -0.26 | 81 | -0.185 | 840x1183 | yes | -
+oscillator | iterate | OK | 171.1 | 82.69 | -17 | -4.45 | 82.7 | 0.01 | 1226x656 | yes | -
+pendulum | double | OK | 81 | 20 | -17 | -3.71 | 20 | 0 | 960x932 | no | -
+primes | ulam | OK | 3.5 | 10 | -17 | -0.71 | 10 | 0 | 1200x1200 | no | -
+quantum | qho | OK | 157.6 | 12.55 | -17 | -10.56 | 12.55 | 0 | 1200x600 | no | -
+quantum_statistics | spectrum | OK | 22.4 | 31.04 | -17 | -4.87 | 31 | -0.035 | 1240x760 | yes | -
+quantum_tunnelling | barrier | OK | 18.5 | 47.13 | -17 | -4.4 | 2.58 | 0.03 | 1040x394 | yes | -
+qubit | gates | OK | 155 | 23 | -17 | -4.17 | 22.91 | -0.085 | 1040x1040 | yes | -
+relativity | chirp | OK | 122.7 | 28.96 (+3 more WAV) | -24.57 | -0.26 | 3.6 | 0.02 | 1600x800 | no | -
+resonance | galilean | OK | 65.3 | 56.93 | -17 | -2.77 | 33 | 0 | 920x920 | yes | -
+scattering | scatter | OK | 96.2 | 44.18 | -17 | -4.23 | 20.02 | 0.02 | 920x920 | yes | -
+signal | chord | OK | 63.6 | 39.67 (+3 more WAV) | -17 | -2.87 | 3 | 0 | 1600x800 | yes | -
+thermo | distribution | OK | 35.6 | 31.23 | -17 | -6.24 | 31.31 | 0.08 | 1200x800 | yes | -
+trajectory | voices | OK | 139 | 65.45 | -17 | -8.27 | 65.4 | -0.055 | 1200x760 | yes | -
+waves | ripple | OK | 64.8 | 20 | -17 | -6.67 | 20.02 | 0.02 | 280x280 | no | -
+
+== Pendulum frame clipping (margin >= 3 px on every frame) ==
+[PASS] double_animation.gif: 500 frames, 960x932 px, worst margins top 119, bottom 37, left 37, right 37 px, 0 frames under the margin
+
+== demo.wl ==
+demo.wl time limit: 3600 s (--demo-timeout-seconds)
+demo.wl | OK | 2963.3 s | passed 37/37 | -
+demo.wl skipped steps: no step skipped.
+
+== Messages ==
+none
+
+Summary: 34 of 34 apps wrote a WAV; every GIF export succeeded; demo.wl OK, 37/37 runs passed, no step skipped.
+The smoke test process ended at 15:41.

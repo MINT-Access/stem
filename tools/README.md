@@ -36,6 +36,10 @@ a machine nobody is watching: console to `smoke_console_<...>.txt`, a
 heartbeat file every 10 s (time, app being run), and one line appended to
 the report when wolframscript ends, with its exit code and, if the kernel was
 killed, the signal (`tools/smoke_test.sh --quick`).
+On macOS `smoke_test.sh` starts itself again under `caffeinate -i -s`
+(unless it already runs under caffeinate), so the machine does not
+idle-sleep during the run; a sleeping Mac stops the kernel, which added
+about 15 minutes to each of four apps on 2026-12-19.
 The report from the development Mac is kept in
 `docs/smoke_test_MacOSX-ARM64_2026-10-07.txt` for comparison.
 

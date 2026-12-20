@@ -314,3 +314,185 @@ docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt:
   `docs/RELEASE_NOTES_v1.9.0_EVIDENCE.md`, this file,
   `docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt`.
 - Moved: `docs/archive/RELEASE_NOTES_v1.8.0.md`.
+
+---
+
+# Platform close-out (appended 20 December 2026)
+
+Sections 1 to 10 above are as written on 19 December, before the commit
+(`4c9c9f5`). "Nothing is committed" in the first paragraph was true
+then; this part is again not committed. Section 9 and the first and
+third items of section 10 are superseded by sections 11 and 12.
+
+## 11. Windows and Linux at v1.9.0
+
+Six reports from 19 December are in `docs/`, as received, not edited:
+
+| Platform | Smoke report | demo report | lorenz experiments |
+|---|---|---|---|
+| Ubuntu 26.04.1 LTS, x86-64, Wolfram 15.0.0 | `smoke_test_Linux-x86-64_2026-12-19_1355.txt` | `demo_report_Linux-x86-64_2026-12-19.md` | `lorenz_experiments_Linux-x86-64_2026-12-19.txt` |
+| Windows 11 25H2 on an ARM64 host, Wolfram Engine x86-64 15.0.0 under emulation (Parallels) | `smoke_test_Windows-x86-64_2026-12-19_2000.txt` | `demo_report_Windows-x86-64_2026-12-19.md` | `lorenz_experiments_Windows-x86-64_2026-12-19.txt` |
+
+I did not run anything on those machines; what follows is read from the
+six files.
+
+**Results.**
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Smoke test, apps OK and wrote a WAV | 34 of 34 | 34 of 34 | 34 of 34 |
+| GIF exports | all succeeded | all succeeded | all succeeded |
+| Pendulum frame clipping | PASS, 500 frames | PASS, 500 frames | PASS, 500 frames |
+| demo.wl inside the smoke test | 37/37, 701.4 s | 37/37, 2963.3 s | 37/37, 2456.2 s |
+| Messages | none | none | none |
+| Smoke run, start to end | 10:18 to 10:44 | 13:55 to 15:41 | 20:00 to 21:33 |
+| App time, 34 apps | 697 s | 2715 s | 2630 s |
+| lorenz/experiments.wl | 12 of 12, 810 s | 12 of 12, 2827 s (sum of the runs) | 12 of 12, 3825 s (sum of the runs) |
+| `[PASS]` / `[FAIL]` lines in the experiments log | 30 / 0 | 30 / 0 | 30 / 0 |
+
+The demo reports list 37 runs, each PASS (Linux 2963.1 s, Windows
+2454.9 s in the report's own total).
+
+**Speed against the Mac**
+(`docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt`), per-app seconds,
+the 33 apps common to the reports other than asteroids (live data):
+
+| | Median factor | Smallest | Largest | demo.wl |
+|---|---|---|---|---|
+| Linux | 3.85 | 3.0 | 7.1 | 4.22 |
+| Windows | 3.50 | 0.61 | 13.6 | 3.50 |
+
+README and the release notes give the medians as 3.9 and 3.5. On
+Windows one app ran faster than on the Mac (factor 0.61) and one 13.6
+times slower; the per-app factors scatter far more there than on Linux.
+
+**What measures differently, Mac against Linux and Windows.**
+
+- *Loudness column:* two apps. lorenz −21.92 (Mac) against −21.99
+  (Linux and Windows); montecarlo −17.01 against −17.20. Every other
+  app reads −17 on all three (relativity −24.57 on all three).
+- *henon:* peak −1.76 dBFS (Mac) against −1.08 (Linux and Windows).
+- For lorenz, montecarlo and henon, Linux and Windows agree in every
+  column of the report (WAV length, loudness, peak, GIF length and
+  size).
+- *Other apps:* the WAV length differs in 24 apps and the peak in 24,
+  Mac against the other two. I read this as the narration voice: the Mac
+  speaks through `say`, Linux and Windows through `SpeechSynthesize[]`
+  (the reports' environment blocks), so the spoken parts differ in
+  length and level. lorenz has no narration in its default mode, so its
+  difference is the run itself. For henon the smoke line alone does not
+  separate the two causes: its WAV length differs too (30.95 s against
+  32.66 s), as for the other narrated apps. I did not compare the
+  sonified parts sample by sample across platforms; the files are not
+  here.
+- *Linux against Windows:* the peak differs in 12 apps, by 0.01 to
+  0.22 dB; nothing else differs.
+
+**Lorenz checks 1 to 10 on the three platforms.** Every check passes on
+every platform, in every one of the runs that compute it. The measured
+values are identical on Linux and Windows (the `[PASS]` lines of the
+two logs are the same text) and differ from the Mac's in six checks:
+
+| Check | Mac | Linux and Windows |
+|---|---|---|
+| 1, mean slope over 20 pairs | 0.8747 | 0.8907 |
+| 2, slope at ρ = 20 | −0.1551 | −0.1552 |
+| 7, maxima in 500 time units | 666, 1.332 per unit | 663, 1.326 per unit |
+| 8, largest spread away from the cusp | 0.0513 over 47 bins | 0.0063 over 48 bins |
+| 9, bins with \|slope\| > 1 | 48 of 48 (1.096 to 11.9) | 49 of 49 (1.124 to 5.4) |
+| 10, cusp | z_n = 38.552, largest z_{n+1} 47.157 | z_n = 38.563, largest z_{n+1} 46.05 |
+
+Checks 3 to 6 (the Lyapunov sweep, a fixed-step Runge-Kutta) print the
+same text on all three.
+
+**A wording I did not take literally.** The task's sentence says "every
+correctness check identical on all three". The verdicts are identical;
+the measured values are not (the table above). The release notes
+therefore say that every check has the same result on all three, and
+name the checks whose values differ on the Mac. The figures in the
+release notes' check table and in lorenz/README.md are the Mac's.
+Change the sentence if you meant it differently.
+
+**Texts.**
+
+- README.md, "Supported platforms": three platforms at v1.9.0, 34 of 34,
+  demo 37/37, lorenz experiments 12 of 12 on each; Windows named as
+  "Windows 11 on an ARM64 host, Wolfram Engine x86-64 under emulation
+  (Parallels)"; the median factor per platform; links to the six
+  reports. The v1.7.0 and v1.6.0 report links and the Linux notes stay
+  as the earlier record. The "pending" bullet is gone.
+- RELEASE_NOTES_v1.9.0.md, "Supported platforms": the same, plus the
+  sentence on lorenz, montecarlo and henon, the checks, and the demo
+  page's secondary recordings (36 files from 7 October, before v1.8.0,
+  to be regenerated; section 2).
+- docs/RELEASE_NOTES_v1.9.0_EVIDENCE.md: the platform lines name the six
+  reports and this section.
+- "Checked for this release" in the release notes still describes the
+  Mac runs of 19 December and is unchanged.
+
+**Not covered by the six reports:** `--simulation.speech.language=de` on
+Windows and Linux (trajectory ran in its default, English, mode), and
+the video tool's UTF-8 title decoding. Both stay on the open list.
+
+## 12. `tools/smoke_test.sh` under `caffeinate`
+
+- On Darwin the script starts itself again as
+  `caffeinate -i -s tools/smoke_test.sh <arguments>` and prints one
+  line saying so. It does not when it already runs under caffeinate.
+- **How "already under it" is recognised.** On this macOS (26.7.3)
+  `caffeinate <command>` puts the command in its own place and holds
+  the assertion from a child process, so the script's parent is the
+  shell, not caffeinate. A first version that looked only at the parent
+  started caffeinate a second time. The script now treats three cases
+  as "already": the variable `STEM_SMOKE_CAFFEINATED` is set (its own
+  second start), a child process named caffeinate exists, or the parent
+  is caffeinate.
+- **Tested** on a scratch copy of the block: started plainly it prints
+  the line and restarts once, with the arguments kept (one with a space
+  included); started as `caffeinate -i -s <script>` it does not restart.
+- **Quick run through the wrapper**, started plainly
+  (`smoke_test_MacOSX-ARM64_2026-12-20_0035.txt`, repository root, not
+  filed): the console's first line is the caffeinate sentence; `pmset -g
+  assertions` showed "caffeinate command-line tool" holding
+  PreventUserIdleSystemSleep for the run; exit 0, 00:35 to 00:43, 9 of
+  9 apps, demo.wl 4/4, Messages: none; no sleep entry in `pmset -g log`
+  for those minutes.
+- `bash -n tools/smoke_test.sh` passes. Linux is untouched by the block
+  (`uname -s` is not Darwin); it was not run there after the change.
+  `tools/smoke_test.ps1` is unchanged.
+- Noted in the script's header and in tools/README.md.
+
+## 13. Backlog
+
+docs/PRE_RELEASE_REFINEMENTS.md:
+
+- New DONE entry: Windows and Linux at v1.9.0, and sleep during long
+  Mac runs.
+- "Open after v1.9.0", now six lines:
+  - removed: the Windows and Linux runs; the sleep item;
+  - reworded: trajectory's German narration on Windows and Linux (the
+    default run passed there);
+  - added: lorenz mode prints the loudness measurement twice. Seen in
+    the Mac smoke log (`lorenz.txt`, lines 38 and 39): "the WAV was
+    aimed at -17 LUFS and measures -21.92 LUFS integrated …" and then
+    "lorenz_audio.wav measures -21.92 LUFS, below the -17 LUFS target,
+    because …". The shortfall line should carry only the reason. Not
+    changed in this pass.
+
+## 14. Found, not changed
+
+- **Two idle `wolfram` processes were alive during the Mac runs of
+  19 December**, the full smoke run included (pids 1939 and 1940,
+  started about 08:10 that day, still there on 20 December). I did not
+  start them and did not stop them; they look like a tool's standing
+  kernels, not a run. Section 7's "no other kernel running" means no
+  other kernel was computing. The run ended with exit 0 and no
+  segmentation fault.
+
+## Files changed in the close-out
+
+- `README.md`, `RELEASE_NOTES_v1.9.0.md`,
+  `docs/RELEASE_NOTES_v1.9.0_EVIDENCE.md`,
+  `docs/PRE_RELEASE_REFINEMENTS.md`, this file.
+- `tools/smoke_test.sh`, `tools/README.md`.
+- New, as received: the six reports named in section 11.

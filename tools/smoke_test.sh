@@ -26,11 +26,30 @@
 #   ends with its Summary line, only the end time is appended.
 # The wrapper exits with wolframscript's exit code.
 # A full run should be the only Wolfram kernel running on the machine: two full runs ended with exit code 139 (SIGSEGV) on 2026-12-16 while a second kernel ran (noted, not reproduced).
+# On macOS the script starts itself again under `caffeinate -i -s`, unless
+# it already runs under caffeinate, so the machine does not idle-sleep
+# during the run: a sleeping Mac stops the kernel (on 2026-12-19 four apps
+# took about 15 minutes longer each). The console says so in one line.
 # This is the way to run the smoke test on a machine nobody is watching
 # (see the README, Supported platforms, Linux).
 # ================================================================
 
 set -u
+# macOS: hold idle sleep off for the whole run (see the header). Already
+# under caffeinate means: the variable is set (the second start), or
+# caffeinate is this process's parent, or it is its child (current macOS:
+# caffeinate starts the command in its own place and holds the assertion
+# from a child process).
+if [ "$(uname -s)" = "Darwin" ] && [ -z "${STEM_SMOKE_CAFFEINATED:-}" ] && command -v caffeinate >/dev/null 2>&1; then
+  if pgrep -P "$$" -x caffeinate >/dev/null 2>&1; then :
+  else
+    case "$(ps -o comm= -p "$PPID" 2>/dev/null)" in
+      *caffeinate) ;;
+      *) echo "macOS: running under caffeinate -i -s, so the machine does not sleep during the run."
+         STEM_SMOKE_CAFFEINATED=1 exec caffeinate -i -s "$0" "$@" ;;
+    esac
+  fi
+fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
 start=$(date +%s)

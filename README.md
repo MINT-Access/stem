@@ -12,31 +12,32 @@ and producing CSV data, an animated GIF, and audio output.
 
 ## Supported platforms
 
-- **Supported**: macOS verified at v1.9.0 with a full `tools/smoke_test.wl`
-  run (34 of 34 apps, `demo.wl` 37 of 37, no Wolfram messages). Windows
-  and Linux: pending, v1.9.0 runs to follow; both were last verified at
-  v1.7.0 (33 of 33 apps, `demo.wl` 35 of 35, no Wolfram messages):
-  - macOS 26 on Apple silicon with Wolfram Engine 15.0.1, at v1.9.0
-    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt),
-    [details](docs/VERIFICATION_release_v1.9.0.md)); at v1.8.0
-    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-16_1637.txt)); at v1.7.0
+- **Supported**: macOS, Windows and Linux, each verified at v1.9.0 with a
+  full `tools/smoke_test.wl` run (34 of 34 apps, `demo.wl` 37 of 37, no
+  Wolfram messages) and `lorenz/experiments.wl` (12 of 12 runs)
+  ([details](docs/VERIFICATION_release_v1.9.0.md)):
+  - macOS 26 on Apple silicon with Wolfram Engine 15.0.1
+    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-19_1018.txt)).
+    Earlier releases: v1.8.0
+    ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-16_1637.txt)), v1.7.0
     ([smoke report](docs/smoke_test_MacOSX-ARM64_2026-12-08_2327.txt)).
-  - Windows and Linux at v1.9.0: pending. Neither was run for v1.8.0 or
-    has been run yet for v1.9.0; the reports below are the v1.7.0 runs.
-    New since then and not yet run on either system: the `trajectory`
-    app (its German narration falls back to English there), lorenz's
-    chaos modes, and the changes listed for v1.8.0
-    ([details](docs/VERIFICATION_release_v1.8.0.md)). This section is
-    updated when the two v1.9.0 reports come in.
-  - Windows 11 with the x86-64 Wolfram Engine 15.0.0, two full runs at v1.7.0
+  - Windows 11 on an ARM64 host, Wolfram Engine x86-64 under emulation
+    (Parallels), Wolfram Engine 15.0.0
+    ([smoke report](docs/smoke_test_Windows-x86-64_2026-12-19_2000.txt),
+    [demo report](docs/demo_report_Windows-x86-64_2026-12-19.md),
+    [lorenz experiments](docs/lorenz_experiments_Windows-x86-64_2026-12-19.txt)):
+    a median of 3.5 times the Mac's time per app (33 apps, asteroids
+    excluded), 3.5 times for `demo.wl`. A native x86-64 PC has not been
+    tested; it runs the same engine build. Earlier: two full runs at v1.7.0
     ([smoke report 12-10](docs/smoke_test_Windows-x86-64_2026-12-10_2221.txt),
     [smoke report 12-11](docs/smoke_test_Windows-ARM64_2026-12-11_0756.txt),
-    [demo report](docs/demo_report_Windows-x86-64_2026-12-11.md)). Tested on
-    Windows 11 on ARM64 (Parallels on Apple silicon), with the engine under
-    emulation: 3.8 to 3.9 times the Mac's time for the apps, 3.3 to 3.4
-    times for `demo.wl`. A native x86-64 PC has not been tested; it runs
-    the same engine build.
-  - Ubuntu 26.04 LTS x86-64 with Wolfram Engine 15.0.0, one full run at
+    [demo report](docs/demo_report_Windows-x86-64_2026-12-11.md)).
+  - Ubuntu 26.04 LTS x86-64 with Wolfram Engine 15.0.0
+    ([smoke report](docs/smoke_test_Linux-x86-64_2026-12-19_1355.txt),
+    [demo report](docs/demo_report_Linux-x86-64_2026-12-19.md),
+    [lorenz experiments](docs/lorenz_experiments_Linux-x86-64_2026-12-19.txt)):
+    a median of 3.9 times the Mac's time per app (33 apps, asteroids
+    excluded), 4.2 times for `demo.wl`. Earlier: one full run at
     v1.7.0 ([smoke report](docs/smoke_test_Linux-x86-64_2026-12-11_2329.txt),
     [demo report](docs/demo_report_Linux-x86-64_2026-12-12.md)): 4.0 times the
     Mac's time for the apps, 4.2 times for `demo.wl`. Two consecutive clean
